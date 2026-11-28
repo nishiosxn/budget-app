@@ -162,6 +162,8 @@ export async function connected(t,{baseline=false}={}){
  }
  async function startAssistant(h,actors,{legacy=false,port=8000,legacyVariablesOnly=false}={}){
   assert.ok([8000,8001].includes(port));
+  if(legacy)assert.equal(port,8000,"Pinned v30 listens on its original port");
+  assert.ok(![...edgeRoutes.values()].includes("http://127.0.0.1:"+port),"Port already allocated");
   const edge="http://127.0.0.1:"+port;
   const route="/functions/v1/"+(legacy?"smart-assistant":"smart-assistant-v31");
   assert.ok(!edgeRoutes.has(route));
@@ -180,9 +182,13 @@ export async function connected(t,{baseline=false}={}){
   if(!legacy&&!legacyVariablesOnly)for(const [name,value] of Object.entries(env)){
    if(name.startsWith("SMART_ASSISTANT_"))env[name.replace("SMART_ASSISTANT_","SMART_ASSISTANT_V31_")]=value;
   }
+  // Alternate listener is allowed exclusively on the verified disposable stack.
+  env.SB_TEST_EDGE_PORT=String(port);
   const entry=legacy?resolve(process.env.SB_TEST_EDGE30_ROOT,"supabase/functions/smart-assistant/index.ts"):"supabase/functions/smart-assistant-v31/index.ts";
   const processHandle=spawn("deno",["run","--allow-env","--allow-net=0.0.0.0:"+port+",127.0.0.1:54321",entry],
-   {env,stdio:"ignore"});
+   {env,stdio:["ignore","ignore","pipe"]});
+  let startupError="";
+  processHandle.stderr.on("data",chunk=>{startupError=(startupError+String(chunk)).slice(-2000)});
   let failed=false;
   processHandle.on("error",()=>{failed=true});
   t.after(()=>processHandle.kill());
@@ -190,7 +196,9 @@ export async function connected(t,{baseline=false}={}){
    if(await fetch(edge,{signal:AbortSignal.timeout(1000)}).then(r=>r.status===405,()=>false)){edgeRoutes.set(route,edge);activeEdge=edge;return;}
    await wait(150);
   }
-  throw Error("Disposable Edge Function failed to start.");
+  // Do not print process environment or credentials. Only classify the startup failure.
+  const reason=/Address already in use|EADDRINUSE/i.test(startupError)?"address already in use":/PermissionDenied|NotCapable/i.test(startupError)?"network permission denied":"no listener";
+  throw Error("Disposable Edge Function failed to start on port "+port+" ("+reason+", exit "+processHandle.exitCode+").");
  }
  function setAdmin(id,enabled=true){
   sql(enabled?"insert into public.app_admins(user_id) values("+uuid(id)+") on conflict do nothing":"delete from public.app_admins where user_id="+uuid(id));

@@ -8,8 +8,8 @@ test("v30 and the separate V3.1 endpoint coexist with disjoint pilot rosters",as
  const old=await env.session(env.users[0]),next=await env.session(env.users[1]),outsider=await env.session(env.users[2]);
  const {h:a}=await completeSetup(old,"solo");
  const {h:b}=await completeSetup(next,"solo");
- await env.startAssistant(a,[old.user.id],{legacy:true,port:8001});
- await env.startAssistant(b,[next.user.id]);
+ await env.startAssistant(a,[old.user.id],{legacy:true});
+ await env.startAssistant(b,[next.user.id],{port:8001});
  const call=(session,slug,h,body)=>session.call("/functions/v1/"+slug,{method:"POST",body:{householdId:h,...body}});
  const legacy="smart-assistant",current="smart-assistant-v31";
  for(const [session,slug,h] of [[old,legacy,a],[next,current,b]]){

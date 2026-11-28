@@ -223,7 +223,7 @@ const handle=createAssistantGateway({enabled:cfg.enabled&&allowlist.size===1&&(a
 function headers(req:Request){
  return {"Access-Control-Allow-Origin":req.headers.get("origin")===originAllowed?originAllowed:"null","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-smart-budget-sync-version, x-retry-count, traceparent, tracestate, baggage","Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json"};
 }
-Deno.serve(async req=>{
+const serveRequest=async (req:Request)=>{
  const h=headers(req);
  if(req.headers.get("origin")&&req.headers.get("origin")!==originAllowed)return new Response(null,{status:403,headers:h});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});
@@ -241,4 +241,8 @@ Deno.serve(async req=>{
  }catch{return new Response(JSON.stringify({error:"invalid_request"}),{status:400,headers:h})}
  const result=await handle({token:authorization.slice(7),body});
  return new Response(JSON.stringify(result.body),{status:result.status,headers:h});
-});
+};
+// Only the exact loopback fixture may select the second test listener.
+// Hosted execution uses the original runtime listener unchanged.
+if(supabaseUrl==="http://127.0.0.1:54321"&&env("SB_TEST_EDGE_PORT")==="8001")Deno.serve({port:8001},serveRequest);
+else Deno.serve(serveRequest);
