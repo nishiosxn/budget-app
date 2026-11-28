@@ -13,7 +13,9 @@ test("v30 and the separate V3.1 endpoint coexist with disjoint pilot rosters",as
  const call=(session,slug,h,body)=>session.call("/functions/v1/"+slug,{method:"POST",body:{householdId:h,...body}});
  const legacy="smart-assistant",current="smart-assistant-v31";
  for(const [session,slug,h] of [[old,legacy,a],[next,current,b]]){
-  const response=await verified(call(session,slug,h,{command:"J’ai dépensé 28 € chez Lidl.",context:{},localOnly:true}));
+  // v30 rejects unknown keys. Only V3.1 supports localOnly; both use the same deterministic command.
+  const request={command:"J’ai dépensé 28 € chez Lidl.",context:{},...(slug===current?{localOnly:true}:{})};
+  const response=await verified(call(session,slug,h,request),slug+" deterministic proposal");
   assert.equal(response.metering.tokens.total,0);
   assert.equal(response.result.kind,"draft");
   assert.deepEqual(await rows(session,"transactions",h),[]);
