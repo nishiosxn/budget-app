@@ -1,0 +1,52 @@
+# INACTIVE TEMPLATE. Keep outside .github/workflows until separately authorized.
+# Must be reviewed with actual recovery identity and protected environment.
+name: Smart Budget — sauvegarde applicative V3.1 (candidate)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smart-budget-encrypted-offsite
+  cancel-in-progress: false
+jobs:
+  encrypted-backup:
+    if: github.ref == 'refs/heads/main'
+    environment: smart-budget-backup-approved
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SMART_BUDGET_BACKUP_DATABASE_URL }}
+      AGE_RECIPIENT: ${{ vars.SMART_BUDGET_BACKUP_AGE_RECIPIENT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install age
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y age
+      - name: Encrypted application export
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${SUPABASE_DB_URL:?}" "${AGE_RECIPIENT:?}"
+          # Required: verify intended project/connection and all five schema names
+          # against approved target before enabling this template.
+          # Intentionally fail closed until a real recovery channel is approved.
+          echo "Not authorized for a real export"; exit 1
+          source scripts/backup-encrypted-app.sh
+          output_dir="$RUNNER_TEMP/smart-budget-offsite"
+          install -d -m 700 "$output_dir"
+          archive="$output_dir/smart-budget-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+          dump(){ docker run --rm --env SUPABASE_DB_URL postgres:17.6-alpine sh -ceu 'exec pg_dump --dbname="$SUPABASE_DB_URL" "$@"' pg_dump "$@"; }
+          sb_encrypt_app_dump "$AGE_RECIPIENT" "$archive" dump
+          sha256sum "$archive"
+      - name: Keep ciphertext only
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-budget-v31-chiffre-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/smart-budget-offsite/*.dump.age
+          if-no-files-found: error
+          retention-days: 60
+      - name: Cleanup
+        if: always()
+        run: rm -f "$RUNNER_TEMP/smart-budget-offsite/"*.dump.age

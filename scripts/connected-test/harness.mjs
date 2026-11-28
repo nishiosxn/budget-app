@@ -9,7 +9,8 @@ import {resolve,sep,extname} from "node:path";
 export async function connected(t,{baseline=false}={}){
  const status=JSON.parse(await fs.readFile(process.env.SB_STACK_STATUS,"utf8"));
  const origin="http://127.0.0.1:54321";
- const edge="http://127.0.0.1:8000";
+ const edgeRoutes=new Map();
+ let activeEdge=null;
  assert.equal(status.API_URL,origin,"A disposable local Supabase stack is required");
  assert.match(status.DB_URL,/^postgresql:\/\/postgres:postgres@127\.0\.0\.1:54322\/postgres$/);
  assert.ok(status.ANON_KEY&&status.SERVICE_ROLE_KEY&&status.ANON_KEY!==status.SERVICE_ROLE_KEY);
@@ -49,7 +50,9 @@ export async function connected(t,{baseline=false}={}){
     const body=route.request().postDataJSON();
     if(body?.email==="testtest@id.budget-foyer.example.com")return route.continue({postData:JSON.stringify({...body,email:user.email})});
    }
-   if(!["/__assistant_for_test","/functions/v1/smart-assistant"].includes(url.pathname))return route.continue();
+   if(!["/__assistant_for_test","/functions/v1/smart-assistant","/functions/v1/smart-assistant-v31"].includes(url.pathname))return route.continue();
+   const edge=url.pathname==="/__assistant_for_test"?activeEdge:edgeRoutes.get(url.pathname);
+   if(!edge)return route.abort();
    // Same-origin bridge to the real local Edge process, without modifying its production CORS policy.
    const headers=await route.request().allHeaders();
    delete headers.origin;delete headers.host;
@@ -157,7 +160,11 @@ export async function connected(t,{baseline=false}={}){
     };
    }),{anon:status.ANON_KEY,h})};
  }
- async function startAssistant(h,actors,{legacy=false}={}){
+ async function startAssistant(h,actors,{legacy=false,port=8000,legacyVariablesOnly=false}={}){
+  assert.ok([8000,8001].includes(port));
+  const edge="http://127.0.0.1:"+port;
+  const route="/functions/v1/"+(legacy?"smart-assistant":"smart-assistant-v31");
+  assert.ok(!edgeRoutes.has(route));
   if(legacy){assert.equal(actors.length,1);assert.ok(process.env.SB_TEST_EDGE30_ROOT,"Pinned v30 source is required");}
   if(!legacy)for(const id of actors)sql("insert into private.v31_pilot_rule_members(household_id,user_id) values("+uuid(h)+","+uuid(id)+") on conflict do nothing");
   const env={...process.env,SUPABASE_URL:origin,SUPABASE_ANON_KEY:status.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:status.SERVICE_ROLE_KEY,
@@ -167,14 +174,20 @@ export async function connected(t,{baseline=false}={}){
    // v30 requires nonempty provider config even for local commands. These are deliberately fake;
    // Deno network permissions below deny all access to the real provider.
    SMART_ASSISTANT_FREE_PLAN_CONFIRMED:legacy?"true":"false",SMART_ASSISTANT_CF_ACCOUNT_ID:legacy?"00000000000000000000000000000000":"",SMART_ASSISTANT_CF_TOKEN:legacy?"fixture-only-not-a-credential":""};
-  const entry=legacy?resolve(process.env.SB_TEST_EDGE30_ROOT,"supabase/functions/smart-assistant/index.ts"):"supabase/functions/smart-assistant/index.ts";
-  const processHandle=spawn("deno",["run","--allow-env","--allow-net=0.0.0.0:8000,127.0.0.1:54321",entry],
+  // Never inherit V3.1 pilot configuration from the runner. The legacy-only
+  // negative test deliberately sets only the old names.
+  for(const name of Object.keys(env))if(name.startsWith("SMART_ASSISTANT_V31_"))delete env[name];
+  if(!legacy&&!legacyVariablesOnly)for(const [name,value] of Object.entries(env)){
+   if(name.startsWith("SMART_ASSISTANT_"))env[name.replace("SMART_ASSISTANT_","SMART_ASSISTANT_V31_")]=value;
+  }
+  const entry=legacy?resolve(process.env.SB_TEST_EDGE30_ROOT,"supabase/functions/smart-assistant/index.ts"):"supabase/functions/smart-assistant-v31/index.ts";
+  const processHandle=spawn("deno",["run","--allow-env","--allow-net=0.0.0.0:"+port+",127.0.0.1:54321",entry],
    {env,stdio:"ignore"});
   let failed=false;
   processHandle.on("error",()=>{failed=true});
   t.after(()=>processHandle.kill());
   for(let i=0;i<50&&!failed&&processHandle.exitCode===null;i++){
-   if(await fetch(edge,{signal:AbortSignal.timeout(1000)}).then(r=>r.status===405,()=>false))return;
+   if(await fetch(edge,{signal:AbortSignal.timeout(1000)}).then(r=>r.status===405,()=>false)){edgeRoutes.set(route,edge);activeEdge=edge;return;}
    await wait(150);
   }
   throw Error("Disposable Edge Function failed to start.");

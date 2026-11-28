@@ -276,7 +276,7 @@
  const iconPaths={cart:"M3 3h2l3 12h11l3-8H6M9 20h.01M18 20h.01",food:"M4 3v6a3 3 0 0 0 6 0V3M7 3v18M20 3c-3 0-5 3-5 6v4h5M20 3v18",home:"M3 10l9-7 9 7v10H3zM9 20v-6h6v6",game:"M7 7h10c3 0 5 3 5 7 0 2-1 3-3 3l-4-3H9l-4 3c-2 0-3-1-3-3 0-4 2-7 5-7zM7 9v4M5 11h4M16 10h.01M19 12h.01",transfer:"M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4",income:"M5 5l14 14M5 5v9M5 5h9",card:"M3 5h18v14H3zM3 10h18M6 15h4",fuel:"M4 21V3h10v18M4 11h10M14 13h2l2 3h2V7l-3-3",car:"M4 16l2-8h12l2 8v3H4zM4 16h16M7 19v2M17 19v2",health:"M12 3v18M3 12h18",shirt:"M8 3l4 3 4-3 5 4-4 4v10H7V11L3 7z",gift:"M3 9h18v12H3zM12 9v12M2 5h20v4H2zM12 5C5-3 2 6 12 5c10 1 7-8 0 0",saving:"M12 3l8 5v5c0 5-3 8-8 9-5-1-8-4-8-9V8zM9 13l2 2 4-4"};
  function icon(key){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",iconPaths[key]||iconPaths.card);svg.append(path);return svg}
  async function savePilotCategory(requestId,command,draft){
-  return json("/functions/v1/smart-assistant",{method:"POST",headers:headers(session.token),body:JSON.stringify({action:"confirm_category",householdId:session.householdId,requestId,command,draft})});
+  return json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify({action:"confirm_category",householdId:session.householdId,requestId,command,draft})});
  }
  function categoryExplicitIntent(command){
   return typeof command==="string"&&/^(?:crée|cree|créer|creer|ajoute)\s+(?:(?:une|la)\s+)?cat[ée]gorie\b/iu.test(command.trim());
@@ -286,7 +286,7 @@
   try{
    return globalThis.createSmartBudgetAssistantConfirmation?.({identity,storage:localStorage,send:async body=>{
     if(session!==identity)throw Error("Session modifiée.");
-    const response=await json("/functions/v1/smart-assistant",{method:"POST",headers:headers(identity.token),body:JSON.stringify(body)});
+    const response=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(identity.token),body:JSON.stringify(body)});
     if(session!==identity)throw Error("Session modifiée.");
     return response;
    }})||null;
@@ -449,7 +449,7 @@
        requestId,draft:checked.value};
       const atom=atomicEnabled(ctx);
       const response=atom?await saveAtomicDraft(requestId,sourceCommand,checked.value,[],ctx):
-       await json("/functions/v1/smart-assistant",{method:"POST",headers:headers(session.token),body:JSON.stringify(req)});
+       await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify(req)});
       const committed=response.body?.commit;
       if(response.ok&&committed?.requestId===requestId&&
          (atom?committed.kind==="batch"&&committed.count===1:mode==="create"?committed.kind==="category"&&committed.expenseCreated===true:committed.count===1)){
@@ -742,10 +742,10 @@
   return ctx.solo&&ctx.actor==="B"&&entries.every(({op:o})=>["expense","income"].includes(o.kind)&&o.frequency==="once"&&o.categoryId!==null&&o.owner==="B");
  }
  async function saveBatchDraft(requestId,command,draft,expectedPlans){
-  return json("/functions/v1/smart-assistant",{method:"POST",headers:headers(session.token),body:JSON.stringify({action:"confirm_batch",householdId:session.householdId,requestId,command,draft,expectedPlans})});
+  return json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify({action:"confirm_batch",householdId:session.householdId,requestId,command,draft,expectedPlans})});
  }
  async function savePilotDraft(requestId,draft,ctx){
-  return json("/functions/v1/smart-assistant",{method:"POST",headers:headers(session.token),body:JSON.stringify({action:ctx.movementCommit===true?"confirm_movements":"confirm",householdId:session.householdId,requestId,draft})});
+  return json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify({action:ctx.movementCommit===true?"confirm_movements":"confirm",householdId:session.householdId,requestId,draft})});
  }
  function setSavingPilot(value){
   if(value)confirmationStarted=true;
@@ -937,7 +937,7 @@
  }
  async function refreshQuota(){
   if(!session)return;const current=++usageRequest,token=session.token,householdId=session.householdId;
-  try{const r=await json("/functions/v1/smart-assistant",{method:"POST",headers:headers(token),body:JSON.stringify({householdId,action:"usage"})});
+  try{const r=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(token),body:JSON.stringify({householdId,action:"usage"})});
    if(current!==usageRequest||!session||session.token!==token)return;
    if(!r.ok||!displayQuota(r.body.quota))$("pilotQuotaText").textContent="Quota indisponible";
   }catch{if(current===usageRequest&&session?.token===token)$("pilotQuotaText").textContent="Quota indisponible"}
@@ -952,7 +952,7 @@
    try{
     const active=await appSession.current();
     // Usage verifies the server-side allowlist before any category data is requested.
-    const check=await json("/functions/v1/smart-assistant",{method:"POST",headers:headers(active.token),body:JSON.stringify({householdId:active.householdId,action:"usage"})});
+    const check=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(active.token),body:JSON.stringify({householdId:active.householdId,action:"usage"})});
     if(at!==generation)return;
     if(check.status===403||check.status===401)throw Error("Ce foyer n’a pas accès au pilote de test.");
     if(!check.ok&&check.body?.error!=="quota_unavailable")throw Error("Assistant indisponible pour le moment.");
@@ -987,7 +987,7 @@
   const command=input.value.trim();if(!command)return;if(!await askDiscard()||busy||send.disabled)return;$("pilotAssistant").dataset.state="analysis";$("pilotExamples").open=false;
   pendingReview=null;status.dataset.source="";result.replaceChildren();$("pilotSubmittedText").textContent=command;$("pilotSubmitted").hidden=false;const current=++epoch;busy=true;send.disabled=true;status.textContent="Analyse de ta demande…";
   let receivedResponse=false;
-  try{const r=await json("/functions/v1/smart-assistant",{method:"POST",headers:headers(session.token),body:JSON.stringify({householdId:session.householdId,command,context:appSession?appSession.context():{},...(appSession&&!$("allowGemma").checked?{localOnly:true}:{}),...(history.length?{history}:{})})});
+  try{const r=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify({householdId:session.householdId,command,context:appSession?appSession.context():{},...(appSession&&!$("allowGemma").checked?{localOnly:true}:{}),...(history.length?{history}:{})})});
    if(current!==epoch)return;
    receivedResponse=true;
    if(r.body.metering)displayLastMeter(r.body.metering);

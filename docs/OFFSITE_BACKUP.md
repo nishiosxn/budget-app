@@ -90,3 +90,8 @@ Le relevé 8D.1 n'a pas vérifié la configuration active de ce workflow ni sa r
 ## Recette automatisée 8D.2
 
 La CI connectée exécute `scripts/connected-test/backup-drill.sh` sur la pile locale après les tests métier. Clé age éphémère, flux chiffré, restauration dans une base distincte du même cluster, contrôle des empreintes des données et du schéma puis récupération des reçus. Aucun dump clair sur disque, aucune archive ni clé dans les artefacts. La reconstitution d'identités Auth fictives ne vaut pas restauration des comptes Auth réels ni validation des secrets de l'export quotidien. Aucun changement de la tâche de production dans ce lot. CI à confirmer.
+
+
+## 8E.4 — candidat distinct, non activé
+
+Le workflow historique est inchangé. Le modèle inactif `docs/ops/offsite-backup-v31.yml` contient un arrêt explicite avant tout export réel. Le script commun `scripts/backup-encrypted-app.sh` chiffre en flux les cinq schémas applicatifs, préserve propriétaires et ACL, exclut publications/subscriptions et vérifie l'en-tête age. La CI jetable utilise ce même script puis restaure, compare les droits et vérifie qu'une archive tronquée est rejetée. Les identités Auth fictives sont reconstituées ; ce n'est pas la sauvegarde complète Auth/Storage, ni la preuve de l'archive réelle. Le modèle ne doit pas être activé sans cible vérifiée, environnement protégé, récupération indépendante autorisée et preuve de déchiffrement/restauration. Aucune clé privée dans GitHub ou ChatGPT.

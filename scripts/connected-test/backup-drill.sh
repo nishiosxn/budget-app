@@ -27,11 +27,14 @@ psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -X -v ON_ERROR_ST
 psql_source -At -f - < scripts/connected-test/backup-fingerprint.sql > "$tmp/source.txt"
 age-keygen -o "$tmp/identity.agekey" 2>/dev/null
 recipient="$(age-keygen -y "$tmp/identity.agekey")"
-pg pg_dump -h 127.0.0.1 -U postgres -d "$source_db" -Fc \
- --schema=public --schema=private --schema=smart_assistant_private \
- --schema=smart_budget_backups --schema=incident_backup_20261116 \
- --no-publications --no-subscriptions | age -r "$recipient" -o "$tmp/fixture.dump.age"
-test -s "$tmp/fixture.dump.age"
+source scripts/backup-encrypted-app.sh
+sb_encrypt_app_dump "$recipient" "$tmp/fixture.dump.age" pg pg_dump -h 127.0.0.1 -U postgres -d "$source_db"
+# A corrupted archive must not decrypt successfully. No plaintext output retained.
+cp "$tmp/fixture.dump.age" "$tmp/truncated.dump.age"
+truncate -s -32 "$tmp/truncated.dump.age"
+if age -d -i "$tmp/identity.agekey" "$tmp/truncated.dump.age" >/dev/null 2>&1; then
+ echo "Truncated ciphertext unexpectedly decrypted"; exit 1
+fi
 pg createdb -h 127.0.0.1 -U postgres -T template0 "$restore_db"
 created=true
 # Application-schema drill: synthetic auth identities reconstituted separately.
