@@ -170,6 +170,6 @@ test("UX2.4 confirmation and undo cannot cross the authenticated actor",()=>{
  f.click(clear);assert.equal(f.saves(),1);
  const after=structuredClone(f.state);
  f.evalApp('cloudSession.user.id="fixture-user"');f.undo();
- assert.deepEqual(f.state,after);
+ assert.deepEqual(structuredClone(f.state),after);
  assert.equal(f.saves(),1);
 });
