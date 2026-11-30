@@ -7,7 +7,7 @@ function makeContext(){
  const context=vm.createContext({
   console,
   window:{addEventListener(){}},
-  activeHouseholdId:"test-household",
+  activeHouseholdId:"test-household",cloudSession:{user:{id:"fixture-user"}},
   cloneData:value=>structuredClone(value),
   normalizeHousehold:value=>({
    name:value?.name||"Foyer test",
