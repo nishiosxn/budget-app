@@ -9,8 +9,9 @@ function prototypeSectionCategories(type,section){
  if(section==="__savings__")return visibleSavingCategories();
  return visibleExpenseCategories().filter(c=>categorySectionOf(c)===section);
 }
-function revertPrototypeAdjustments(ids,household){
- if(!ids.length||activeHouseholdId!==household)return;
+function categoryActor(){return typeof cloudSession==="undefined"?null:cloudSession?.user?.id||null}
+function revertPrototypeAdjustments(ids,household,actor){
+ if(!ids.length||activeHouseholdId!==household||categoryActor()!==actor)return;
  const created=new Set(ids);
  const remaining=state.transactions.filter(t=>!t.adjustment||!created.has(t.id));
  if(remaining.length===state.transactions.length)return;
@@ -28,7 +29,7 @@ function prototypeBulkActual(type,section,operation){
  const categories=prototypeSectionCategories(type,section);
  const totals=totalsByCategory(type);
  const group=type==="income"?"Revenus":section==="__savings__"?"Épargne":section;
- const groupId="bulk-"+uid(),created=[],household=activeHouseholdId;
+ const groupId="bulk-"+uid(),created=[],household=activeHouseholdId,actor=categoryActor();
  const label=operation==="fill-empty"?"Remplissage d’un montant vide":"Remise du réel à zéro";
  const meta={bulkGroupId:groupId,bulkLabel:group+" · "+label};
  const monthTransactions=operation==="clear"?getMonthTransactions():[];
@@ -66,17 +67,18 @@ function prototypeBulkActual(type,section,operation){
  saveState();render();
  const message=operation==="fill-empty"?changed+" montant"+(changed>1?"s":"")+" vide"+(changed>1?"s":"")+" complété"+(changed>1?"s":""):
   changed+" réel"+(changed>1?"s":"")+" remis à zéro · opérations conservées";
- showUndoToast(message,()=>revertPrototypeAdjustments(created,household));
+ showUndoToast(message,()=>revertPrototypeAdjustments(created,household,actor));
  return changed;
 }
 function prototypeFillOne(id,type,button){
  const c=categoryCurrentView(id,type);
  if(!c||Number(c.budget||0)<=.005)return;
  const current=Number(totalsByCategory(type)[id]||0),planned=Number(c.budget);
+ const fingerprint=JSON.stringify([categoryActor(),activeHouseholdId,state.selectedMonth,id,type,planned,current,c.owner,c.name]);
  if(Math.abs(current-planned)<.005)return;
  if(Math.abs(current)>=.005&&button?.dataset.demoArmed!=="true"){
   button.dataset.demoArmed="true";
-  button.dataset.initialReal=String(current);
+  button.dataset.initialReal=String(current);button.dataset.fillFingerprint=fingerprint;
   const baseLabel=button.getAttribute?.("aria-label")||"Aligner sur le prévu";
   button.textContent="Confirmer";
   button.setAttribute("aria-label","Confirmer l’alignement du réel de "+c.name+" sur "+euro(planned));
@@ -88,15 +90,15 @@ function prototypeFillOne(id,type,button){
   }},4500);
   return;
  }
- if(button?.dataset.demoArmed==="true"&&Math.abs(Number(button.dataset.initialReal)-current)>=.005){
+ if(button?.dataset.demoArmed==="true"&&button.dataset.fillFingerprint!==fingerprint){
   button.dataset.demoArmed="false";
   render();return;
  }
  const created=prototypeWriteActual(id,planned,type,"Réel aligné au prévu (confirmé)");
  if(!created)return;
- const household=activeHouseholdId;
+ const household=activeHouseholdId,actor=categoryActor();
  saveState();render();
- showUndoToast(c.name+" : réel aligné au prévu",()=>revertPrototypeAdjustments([created],household));
+ showUndoToast(c.name+" : réel aligné au prévu",()=>revertPrototypeAdjustments([created],household,actor));
 }
 function prototypeSettingsField(id){return document.getElementById(id)}
 function openCategorySettings(id,type="expense",focusField="name"){
@@ -187,7 +189,7 @@ function cancelCategoryClear(){
  const {button,label,text,timer}=pendingCategoryClear;
  pendingCategoryClear=null;
  clearTimeout(timer);
- button.querySelector("span").textContent=text;
+ const span=button.querySelector("span");if(span)span.textContent=text;
  button.setAttribute("aria-label",label);
 }
 function confirmCategoryClear(button){
@@ -195,7 +197,7 @@ function confirmCategoryClear(button){
  const categories=prototypeSectionCategories(type,section);
  const ids=new Set(categories.map(c=>c.id));
  const fingerprint=JSON.stringify([
-  activeHouseholdId,state.selectedMonth,[...ids],
+  categoryActor(),activeHouseholdId,state.selectedMonth,[...ids],
   getMonthTransactions().filter(t=>t.type===type&&ids.has(t.category))
    .map(t=>[t.id,transactionOwner(t),t.amount])
  ]);

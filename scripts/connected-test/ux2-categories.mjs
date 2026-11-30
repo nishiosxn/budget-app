@@ -71,6 +71,24 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  assert.equal(await grid.locator(".category-group").count(),3);
  console.log("UX2_BASELINE_HOVER_KEYBOARD_FILTER_OK");
  const chart=page.locator("#categoryDistribution");
+ await chart.locator('[data-bd-scope="saving"]').click();
+ assert.match(await chart.locator(".bd-total").innerText(),/20,00/);
+ await chart.locator(".bd-legend-row").first().click();
+ assert.equal(await grid.locator(".category-group").count(),1);
+ assert.equal(await row("saving").isVisible(),true);
+ assert.equal(await row("groceries").count(),0);
+ await chart.locator('[data-bd-action="clear"]').click();
+ await chart.locator('[data-bd-scope="expense"]').click();
+ await chart.locator(".bd-zero-filter").click();
+ assert.equal(await row("transport").isVisible(),true);
+ assert.equal(await row("groceries").count(),0);
+ await grid.locator("[data-clear-category-filter]").click();
+ await chart.locator('[data-bd-level="category"]').click();
+ await chart.locator("[data-bd-sort-trigger]").click();
+ await page.keyboard.press("ArrowDown");await page.keyboard.press("Enter");
+ assert.match(await chart.locator("[data-bd-sort-trigger]").innerText(),/Ordre des catégories/);
+ await chart.locator('[data-bd-level="family"]').click();
+ console.log("UX24_SCOPE_ZERO_SORT_OK");
  const toggle=id=>page.locator('[aria-labelledby="'+id+'"] .cg-disclosure');
  const boxFor=async selector=>{const b=await page.locator(selector).boundingBox();assert.ok(b,selector);return b};
  const checkDesktop=async()=>{
@@ -107,7 +125,7 @@ test("UX2 baseline: actual category page, read-only interactions and local house
   await page.waitForFunction(t=>document.documentElement.dataset.budgetTheme===t,theme);
   await page.evaluate(()=>window.scrollTo(0,0));await settle();
   if(width<=1120){
-   await shot("ux23-collapsed-"+width+"-"+theme);
+   await shot("ux24-collapsed-"+width+"-"+theme);
    for(const id of ["cg-revenues","cg-savings"]){const b=toggle(id);if(await b.getAttribute("aria-expanded")==="false")await b.click()}
    await page.evaluate(()=>window.scrollTo(0,0));await settle();
   }else await checkDesktop();
@@ -130,7 +148,7 @@ test("UX2 baseline: actual category page, read-only interactions and local house
   assert.ok(data.minActionHeight>=43.9&&data.minActionWidth>=43.9,JSON.stringify(data));
   measurements.push({theme,width,...data});
   console.log("UX23_LAYOUT",JSON.stringify({browserName,theme,width,...data}));
-  await shot("ux23-expanded-"+width+"-"+theme);
+  await shot("ux24-expanded-"+width+"-"+theme);
   if(width<=1120)for(const id of ["cg-revenues","cg-savings"])await toggle(id).click();
  }
  await page.setViewportSize({width:390,height:844});await settle();
@@ -147,6 +165,16 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  assert.match(await page.locator(".sb-follow-tip").innerText(),/125,00/);
  await shot("ux2-reference-touch-390-dark");
  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ await page.keyboard.press("Escape");
+ await chart.locator(".bd-segment").first().scrollIntoViewIfNeeded();
+ const segbox=await chart.locator(".bd-segment").first().boundingBox();assert.ok(segbox);
+ const start={x:segbox.x+segbox.width/2,y:segbox.y+segbox.height/2};
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[start]});
+ await page.locator(".sb-follow-tip.is-visible").waitFor();
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:start.x+20,y:start.y+25}]});
+ await settle();await shot("ux24-chart-touch");
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ assert.equal(await page.evaluate(()=>SmartBudgetCategoryDistribution.filter()),null);
  await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:false});await cdp.detach();
  }else{
   // WebKit does not expose Chromium CDP touch injection. Check real mouse and keyboard at mobile width.

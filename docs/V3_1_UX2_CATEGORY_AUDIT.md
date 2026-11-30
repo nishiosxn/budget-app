@@ -40,3 +40,6 @@ Répartition pleine largeur, colonne revenus/épargne à gauche, dépenses à dr
 
 ## UX 2.3 — Densité et montants
 Grammaire commune des lignes, réel dominant et prévu secondaire, jauge fine centrée dans une cible physique de 44 px, actions 44 px y compris clavier et boutons de montants. Familles sans catégorie : libellé explicite, ajout, archives et réactivation conservés ; seules les actions de masse sans cible disparaissent. Avertissements adaptés au thème, dépassement exprimé textuellement. Aucun changement de calcul, de stockage, de contrôle financier ou de moteur de geste. Recette Chromium et WebKit locale ; glissement tactile injecté via CDP Chromium uniquement. Les interactions de répartition et actions groupées restent le lot 2.4.
+
+## UX 2.4 — Répartition et interactions
+Bilan distinct revenus, dépenses, épargne et non affecté/suraffecté, vue Épargne séparée, filtre des enveloppes à zéro, tri conservé et focus restauré après reconstruction. Aucune modification du calcul des montants réels ni de la persistance ; le graphique reste en lecture seule. Détection du segment selon ses limites, annulation du geste si le DOM est remplacé, garde de confirmation et annulation liées à l'utilisateur et au foyer. Légende accessible pour les segments très étroits. Recette sur base locale et deux navigateurs ; aucun déploiement.

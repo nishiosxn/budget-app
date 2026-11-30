@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  root.classList.add("sb-follow-enabled");
 
  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")||null;
- let active=null,pressed=null,frame=0,lastFrame=0,linger=0,suppressChartClick=false;
+ let active=null,pressed=null,frame=0,lastFrame=0,linger=0,suppressChartClick=false,suppressTimer=0;
  let current={x:0,y:0},target={x:0,y:0},tipSize={width:0,height:0};
  const chartApi=()=>window.SmartBudgetCategoryDistribution;
  const cancelLinger=()=>{if(linger){clearTimeout(linger);linger=0}};
@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  function nearestSegment(track,x){
   const segments=[...track.querySelectorAll(".bd-segment[data-bd-key]")];
   return segments.reduce((best,el)=>{
-   const b=el.getBoundingClientRect(),distance=Math.abs(x-(b.left+b.right)/2);
+   const b=el.getBoundingClientRect(),distance=x<b.left?b.left-x:x>b.right?x-b.right:0;
    return distance<best.distance?{element:el,distance}:best;
   },{element:null,distance:Infinity}).element;
  }
@@ -160,12 +160,13 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!element){if(active)hideCategoryTooltip();return}
   cancelLinger();
   pressed={id:event.pointerId,element,current:element,startX:event.clientX,startY:event.clientY,moved:false};
-  suppressChartClick=false;
+  clearTimeout(suppressTimer);suppressChartClick=false;
   try{element.setPointerCapture?.(event.pointerId)}catch{}
   showCategoryTooltip(element,event.clientX,event.clientY,"touch");
  }
  function touchMove(event){
   if(!pressed||event.pointerId!==pressed.id)return;
+  if(!pressed.element.isConnected){pressed=null;hideCategoryTooltip();return}
   if(Math.hypot(event.clientX-pressed.startX,event.clientY-pressed.startY)>9){
    pressed.moved=true;
   }
@@ -189,7 +190,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(info.moved&&info.element.matches(".bd-segment")){
    // A swipe is an inspection gesture, not a category-filter click.
    suppressChartClick=true;
-   setTimeout(()=>{suppressChartClick=false},650);
+   clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>{suppressChartClick=false},650);
   }
   cancelLinger();
   linger=setTimeout(hideCategoryTooltip,info.moved?900:1800);
@@ -240,6 +241,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
  });
  const observer=new MutationObserver(()=>{
+  if(pressed&&!pressed.element.isConnected)pressed=null;
   if(active&&!active.element.isConnected)hideCategoryTooltip();
  });
  observer.observe(chart,{childList:true});
