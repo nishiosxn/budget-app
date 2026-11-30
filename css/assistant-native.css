@@ -64,3 +64,15 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
  #nativeAssistant .pilot-op-top{grid-template-columns:auto minmax(0,1fr)}
  #nativeAssistant .pilot-op-money{grid-column:2}
 }
+
+/* The extra assistant and alerts invalidate the old nth-child mobile ordering. */
+@media(max-width:56.25rem){
+ #overview.view.active>#budgetAlerts{order:-1}
+ #overview.view.active>#nativeAssistant{order:0}
+ #overview.view.active>.hero-grid{order:1}
+ #overview.view.active>.two-col.section{order:2}
+ #overview.view.active>.section-head{order:3}
+ #overview.view.active>.people{order:4}
+ #overview.view.active>.section-head:has(+.budget-sections){order:5}
+ #overview.view.active>.budget-sections{order:6}
+}
