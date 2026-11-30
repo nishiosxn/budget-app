@@ -63,6 +63,7 @@ begin
  assert public.budget_builder_setup(pending_h)->>'requestId'=stage_req::text;
  assert not exists(select from public.categories where household_id=h);
  assert not exists(select from public.smart_assistant_household_rules where household_id=h);
+ assert not exists(select from public.financial_goals where household_id=h);
  begin
   perform public.budget_builder_setup(h);
   raise exception 'Cross-household Builder access accepted';
@@ -71,6 +72,7 @@ begin
  perform set_config('request.jwt.claim.sub',a::text,true);
  assert public.budget_builder_setup(h,'commit',setup_req)->>'status'='complete';
  assert (select rules->>'backup-fixture' from public.smart_assistant_household_rules where household_id=h)='rule:groceries';
+ assert (select saved_cents from public.financial_goals where household_id=h and name='Objectif sauvegarde fictif')=25000;
  reset role;
  assert (select count(*) from public.transactions where household_id=h)=before_count;
  assert not exists(select from public.categories where household_id=pending_h);

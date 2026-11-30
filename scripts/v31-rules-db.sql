@@ -50,6 +50,45 @@ do $$ begin
  begin perform public.edit_smart_assistant_rule('10000000-0000-4000-8000-000000000002',0,'set','test','rule:food');raise exception 'non-pilot own household edit accepted';exception when insufficient_privilege then null;end;
  assert not has_table_privilege('authenticated','private.v31_pilot_rule_members','insert');
 end $$;
+reset role;
+\ir ../supabase/migrations/20261130213000_financial_goals.sql
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+do $$
+declare h uuid:='10000000-0000-4000-8000-000000000001'; g uuid:='60000000-0000-4000-8000-000000000001'; r jsonb;
+begin
+ r:=public.edit_financial_goal(h,g,0,'save','Projet fictif',120000,10000,'2027-06-01');
+ assert r->>'status'='ok';
+ assert (select revision from public.financial_goals where id=g)=1;
+ assert public.edit_financial_goal(h,g,0,'save','Ancien',120000,5000,'2027-06-01')->>'status'='conflict';
+ assert not has_table_privilege('authenticated','public.financial_goals','UPDATE');
+ assert not has_function_privilege('anon','public.edit_financial_goal(uuid,uuid,bigint,text,text,bigint,bigint,date)','execute');
+end $$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+do $$
+declare h uuid:='10000000-0000-4000-8000-000000000001'; g uuid:='60000000-0000-4000-8000-000000000001';
+begin
+ assert (select saved_cents from public.financial_goals where id=g)=10000;
+ assert public.edit_financial_goal(h,g,1,'save','Projet fictif',120000,20000,'2027-06-01')->>'status'='ok';
+end $$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',true);
+do $$
+begin
+ assert not exists(select from public.financial_goals);
+ begin
+  perform public.edit_financial_goal('10000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001',2,'archive');
+  raise exception 'cross-household goal accepted';
+ exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+do $$
+declare h uuid:='10000000-0000-4000-8000-000000000001'; g uuid:='60000000-0000-4000-8000-000000000001';
+begin
+ assert public.edit_financial_goal(h,g,2,'archive')->>'status'='ok';
+ assert (select archived_at is not null from public.financial_goals where id=g);
+ assert public.edit_financial_goal(h,g,3,'save','Ancien',120000,0,'2027-06-01')->>'status'='conflict';
+end $$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',true);
 \ir v31-movements-db.sql
 \ir v31-backup-db.sql
 \ir v31-atomic-review-db.sql

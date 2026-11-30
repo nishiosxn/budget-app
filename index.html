@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux8a" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux7-goals1" />
   <link rel="stylesheet" href="css/assistant-native.css?v=ux3-order2" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -228,6 +228,20 @@
           <h3>Objectifs mensuels d’épargne</h3>
           <p>Les objectifs correspondent aux enveloppes d’épargne déjà définies dans Catégories. Ils ne constituent pas une nouvelle écriture.</p>
           <div id="trackingSavingGoals"></div>
+          <section id="financialGoals" aria-labelledby="financialGoalsTitle">
+            <h3 id="financialGoalsTitle">Objectifs personnalisés</h3>
+            <p>Les montants mis de côté sont déclaratifs. Ils n’ajoutent aucun revenu, dépense ou transfert au budget.</p>
+            <p id="financialGoalStatus" role="status" aria-live="polite">Connecte-toi pour consulter les objectifs du foyer.</p>
+            <div class="financial-goal-actions"><button type="button" class="btn btn-ghost" id="financialGoalAdd" disabled>Nouvel objectif</button><button type="button" class="btn btn-ghost" id="financialGoalRefresh">Actualiser</button></div>
+            <form id="financialGoalForm" hidden>
+              <label>Nom<input id="financialGoalName" class="category-form-input" maxlength="80" required></label>
+              <label>Montant cible (€)<input id="financialGoalTarget" class="category-form-input" type="number" min=".01" max="10000000" step=".01" inputmode="decimal" required></label>
+              <label>Montant déjà mis de côté (€)<input id="financialGoalSaved" class="category-form-input" type="number" min="0" max="10000000" step=".01" inputmode="decimal" required></label>
+              <label>Échéance<input id="financialGoalDue" class="category-form-input" type="date" min="2000-01-01" max="2100-12-31" required></label>
+              <div class="financial-goal-actions"><button id="financialGoalSave" class="btn btn-income" type="submit">Enregistrer l’objectif</button><button id="financialGoalCancel" class="btn btn-ghost" type="button">Annuler</button></div>
+            </form>
+            <div id="financialGoalList"></div>
+          </section>
         </div>
       </details>
       <div class="section-head tracking-section-head"><h2>Détail par mois</h2><span>Comparaison avec le mois précédent</span></div>
@@ -560,6 +574,7 @@
 <script src="js/transactions.js?v=ux5" defer></script>
 <script src="js/settings.js?v=ux4" defer></script>
 <script src="js/tracking.js?v=ux7" defer></script>
+<script src="js/financial-goals.js?v=ux7-goals1" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>

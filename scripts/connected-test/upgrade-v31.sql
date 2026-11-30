@@ -23,6 +23,7 @@ create temporary table preexisting_before as table preexisting_ledger;
 \ir ../../supabase/migrations/20261127193000_assistant_confirm_movements.sql
 \ir ../../supabase/migrations/20261127210000_budget_builder_atomic.sql
 \ir ../../supabase/migrations/20261127220000_assistant_atomic_review.sql
+\ir ../../supabase/migrations/20261130213000_financial_goals.sql
 do $$ begin
  assert (select count(*) from preexisting_before)=1;
  assert (select count(*) from preexisting_ledger)=1;

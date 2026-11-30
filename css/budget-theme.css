@@ -352,3 +352,16 @@
  #settingsBackdrop .appearance-colors{grid-template-columns:repeat(2,minmax(0,1fr))}
  #history .history-filter-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+#financialGoals{display:grid;gap:.75rem;padding-top:1rem;border-top:1px solid var(--line);min-width:0}
+#financialGoals [hidden]{display:none!important}
+#financialGoalForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:.75rem;border:1px solid var(--line);border-radius:.625rem;background:var(--panel)}
+#financialGoalForm label{display:grid;gap:.375rem;color:var(--text);font-size:.875rem;min-width:0}
+#financialGoalForm input{min-height:44px;min-width:0;width:100%;font-family:inherit;font-size:max(16px,1rem)}
+#financialGoalForm .financial-goal-actions{grid-column:1/-1}
+.financial-goal-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.financial-goal-actions .btn{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.financial-goal-row{display:grid;gap:.5rem;padding:.875rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.financial-goal-row h4{margin:0;font-size:1rem}
+.financial-goal-row progress{width:100%;height:.5rem;accent-color:var(--accent-ink)}
+@media(max-width:40rem){#financialGoalForm{grid-template-columns:minmax(0,1fr)}}

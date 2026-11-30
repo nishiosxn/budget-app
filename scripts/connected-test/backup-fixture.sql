@@ -33,6 +33,7 @@ begin
  assert public.budget_builder_setup(h,'commit',setup_req)->>'status'='complete';
  insert into private.v31_pilot_rule_members values(h,a);
  assert public.edit_smart_assistant_rule(h,0,'set','backup-fixture','rule:groceries')->>'revision'='1';
+ assert public.edit_financial_goal(h,'8d200000-0000-4000-8000-000000000009',0,'save','Objectif sauvegarde fictif',100000,25000,'2027-06-01')->>'status'='ok';
  select updated_at into strict rev from public.categories where household_id=h and legacy_id='backup-food';
  actions:=jsonb_build_array(jsonb_build_object('kind','expense','categoryId','backup-food','categoryVersion',rev,
  'date','2025-01-10','frequency','once','owner','B','label','Reçu sauvegarde fictif','amountCents',1234));
