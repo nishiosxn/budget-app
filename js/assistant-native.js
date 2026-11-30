@@ -64,30 +64,31 @@ function receiptVerified(receipt,expected){
  if(!same(expected))throw Error("Session modifiée.");
  localStorage.setItem(reconcilePrefix(expected)+receipt.requestId,"1");
 }
-function reconcile(expected=identity()){
+function reconcile(expected=identity(),force=false){
  if(!expected||!same(expected))return Promise.resolve("inactive");
  let keys;try{keys=reconcileIds(expected)}catch{showReconcile("Reçu à vérifier : stockage indisponible.");return Promise.resolve("error")}
- if(!keys.length)return Promise.resolve("synced");
- if(reconcileJob?.scope===scope(expected))return reconcileJob.promise;
- const entry={scope:scope(expected),promise:null};
+ if(!keys.length&&!force)return Promise.resolve("synced");
+ if(reconcileJob?.scope===scope(expected)){if(force)reconcileJob.again=true;return reconcileJob.promise}
+ const entry={scope:scope(expected),promise:null,again:false,finished:false};
  showReconcile("Reçu vérifié · actualisation du budget en attente.");
  entry.promise=Promise.resolve().then(async()=>{
   const outcome=typeof cloudReconcileRemote==="function"?await cloudReconcileRemote(true):"error";
   if(!same(expected))return "inactive";
   if(outcome==="synced"){
+   entry.finished=true;
    for(const key of keys)localStorage.removeItem(key);
    showReconcile(reconcileIds(expected).length?"Reçu vérifié · actualisation en attente.":"Reçu vérifié · budget actualisé.");
   }else if(outcome==="conflict")showReconcile("Reçu vérifié · résous le conflit de synchronisation avant l’actualisation.");
   else if(outcome==="offline")showReconcile("Reçu vérifié · actualisation à la reconnexion.");
   else showReconcile("Reçu vérifié · actualisation du budget en attente.");
   return outcome;
- }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.");return "error"}).finally(()=>{if(reconcileJob===entry)reconcileJob=null});
+ }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.");return "error"}).finally(()=>{if(reconcileJob===entry){reconcileJob=null;if(entry.finished&&same(expected)&&(entry.again||reconcileIds(expected).length))queueMicrotask(()=>void reconcile(expected,entry.again))}});
  reconcileJob=entry;return entry.promise;
 }
 onChange(()=>{reconcileJob=null;showReconcile("");const active=identity();if(active)void reconcile(active)});
 window.addEventListener("online",()=>void reconcile());
 window.addEventListener("focus",()=>void reconcile());
-window.addEventListener("storage",e=>{const active=identity();if(active&&e.key?.startsWith(reconcilePrefix(active)))void reconcile(active)});
+window.addEventListener("storage",e=>{const active=identity();if(active&&e.newValue&&e.key?.startsWith(reconcilePrefix(active)))void reconcile(active,true)});
 window.addEventListener("smart-budget:reconcile",e=>{
  const active=identity();if(active&&e.detail?.scope===JSON.stringify([active.userId,active.householdId])&&e.detail.outcome==="synced"&&!reconcileJob)void reconcile(active);
 });
