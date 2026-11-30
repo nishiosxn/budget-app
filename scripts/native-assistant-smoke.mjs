@@ -5,12 +5,14 @@ import path from "node:path";
 import {chromium} from "playwright";
 import "../supabase/functions/_shared/smart-assistant-core.js";
 import {localConversation} from "../supabase/functions/smart-assistant-v31/conversation.mjs";
+import {createAtomicReview} from "../supabase/functions/smart-assistant/atomic-review.mjs";
 const core=globalThis.SmartBudgetAssistantCore;
 
 const origin="http://127.0.0.1:4173",root=process.cwd();
 const H="11111111-1111-4111-8111-111111111111",U="22222222-2222-4222-8222-222222222222",H2="33333333-3333-4333-8333-333333333333";
-const ctx={today:"2026-11-30",firstMonth:"2026-01",lastMonth:"2027-12",selectedMonth:"2026-11",solo:true,actor:"B",members:{B:"Martin"},categories:[{id:"groceries",name:"Courses",kind:"expense",owner:"B"}],atomicReview:true,movementCommit:true};
+const ctx={today:"2026-11-30",firstMonth:"2026-01",lastMonth:"2027-12",selectedMonth:"2026-11",solo:true,actor:"B",members:{B:"Martin"},categories:[{id:"groceries",name:"Courses",kind:"expense",owner:"B"}],atomicReview:false,movementCommit:true};
 const fixture=`
+globalThis.__SB_NATIVE_ATOMIC_FIXTURE__=true;
 var cloudSyncReady=true,activeHouseholdId="${H}",cloudSession={user:{id:"${U}"}},state={selectedMonth:"2026-11"};
 const SUPABASE_PROJECT_URL=location.origin,SUPABASE_PUBLISHABLE_KEY="fictional";
 const cloudClient={auth:{getSession:async()=>({data:{session:{user:cloudSession.user,access_token:"fixture"}}}),onAuthStateChange:()=>({})}};
@@ -27,6 +29,17 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
  const errors=[],requests=[],external=[];let failNext=false;
+ const records=new Map(),written=[],atomicCalls=[];let loseReceipt=false;
+ const version="2026-11-30T00:00:00Z";
+ const atomic=createAtomicReview({validateReview:core.validateReview,validateMixedDraft:core.validateMixedDraft,validateCategoryDraft:core.validateCategoryDraft,recognize:core.quickCommand,normalizeCategory:core.normalizeCategory,write:async({action,householdId,userId,requestId,actions})=>{
+  const key=householdId+":"+userId+":"+requestId;
+  let record=records.get(key);
+  if(action==="prepare"){if(!record){record={status:"prepared",actions};records.set(key,record)}return {status:record.status,...(record.receipt||{})}}
+  if(!record)return {status:"missing"};
+  if(action==="commit"&&record.status==="prepared"){record.status="complete";record.receipt={count:record.actions.length,categoriesCreated:record.actions.filter(a=>a.kind==="create_category").length};written.push(...record.actions)}
+  if(action==="commit"&&loseReceipt){loseReceipt=false;throw Error("fixture response lost")}
+  return {status:record.status,...(record.receipt||{})};
+ }});
  page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
   const u=new URL(route.request().url());
@@ -38,10 +51,16 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   if(u.pathname==="/functions/v1/smart-assistant-v31"){
    const b=route.request().postDataJSON();requests.push(b);
    if(b.action==="usage")return route.fulfill({json:{quota:{units:0,requests:0}}});
+   if(["prepare_atomic","commit_atomic","status_atomic"].includes(b.action)){
+    atomicCalls.push(b);assert.equal(b.householdId,H2);
+    const r=await atomic({action:b.action.replace("_atomic",""),householdId:b.householdId,userId:U,requestId:b.requestId,command:b.command,draft:b.draft,expectedPlans:b.expectedPlans,categoryVersions:b.categoryVersions,context:ctx});
+    return route.fulfill({status:r.status,json:r.body});
+   }
    assert.equal(b.localOnly,true);assert.equal(b.action,undefined);
    if(b.command==="panne"&&failNext){failNext=false;return route.fulfill({status:503,json:{error:"model_unavailable"}})}
    if(b.command==="annulation"){await new Promise(r=>setTimeout(r,700));return route.fulfill({json:{context:ctx,result:{kind:"answer",message:"Réponse annulée à ne pas afficher"},metering:{source:"local-rules"}}}).catch(()=>{})}
    if(b.command==="retard"){await new Promise(r=>setTimeout(r,650));return route.fulfill({json:{context:ctx,result:{kind:"answer",message:"Ancienne réponse confidentielle"},metering:{source:"local-rules"}}})}
+   if(ctx.atomicReview){const parsed=core.quickCommand(b.command,ctx);if(parsed?.ok)return route.fulfill({json:{context:ctx,result:parsed.value,planPreviews:(parsed.value.operations||[]).flatMap((op,index)=>op.kind==="plan"?[{index,beforeCents:20000,budgetVersion:version}]:[]),categorySuggestions:parsed.suggestions||[],...(parsed.missingCategory?{missingCategory:parsed.missingCategory}:{}),metering:{source:"local-rules"}}});}
    const follow=localConversation(b.command,ctx,b.history||[],core);if(follow?.ok)return route.fulfill({json:{context:ctx,result:follow.value,planPreviews:[],categorySuggestions:[],metering:{source:"local-rules"}}});
    return route.fulfill({json:{context:ctx,result:{kind:"draft",operations:[{kind:"expense",categoryId:"groceries",owner:"B",amountCents:3500,date:"2026-11-30",label:"Lidl",frequency:"once"}]},planPreviews:[],categorySuggestions:[],metering:{source:"local-rules"}}});
   }
@@ -114,6 +133,42 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
    console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.responseVisible&&m.gap<=32&&m.width<=width+1,JSON.stringify({width,theme,m}));
    await reset();
   }
+  // Atomic fixture only, after the entire read-only UX 1C.3 regression suite.
+  ctx.atomicReview=true;ctx.selectedMonth="2026-10";
+  ctx.categories=[
+   {...ctx.categories[0],version},
+   {id:"salary",name:"Salaire",kind:"income",owner:"B",version},
+   {id:"savings",name:"Épargne",kind:"saving",owner:"B",version}
+  ];
+  await page.setViewportSize({width:1440,height:900});
+  const confirm=()=>page.locator("#sbAssistantResult .pilot-review-actions .sb-assistant-send");
+  const cases=[
+   "J'ai dépensé 35 € chez Lidl",
+   "J'ai reçu 100 € de salaire",
+   "J'ai mis 20 euros de côté",
+   "Ajoute 10 € au budget Courses",
+   "Diminue le budget Courses de 5 €",
+   "Mets le budget Courses à 0 €",
+   "Crée une catégorie Lego avec un budget de 60 €"
+  ];
+  for(const command of cases){
+   const parsed=core.quickCommand(command,ctx);assert.ok(parsed?.ok&&["draft","categoryDraft","mixedDraft"].includes(parsed.value.kind),"Fixture parser: "+command);
+   const before=written.length,calls=atomicCalls.length;
+   await submit(command);assert.equal(atomicCalls.length,calls,"no write before confirmation");
+   await confirm().click();await page.waitForFunction(()=>!document.getElementById("send").disabled);
+   assert.ok(written.length>before,"receipt for "+command);
+   assert.equal(atomicCalls[calls].action,"prepare_atomic");assert.equal(atomicCalls[calls+1].action,"commit_atomic");
+   assert.equal(atomicCalls[calls].requestId,atomicCalls[calls+1].requestId);
+   console.log("NATIVE_ATOMIC_OK",command);
+  }
+  await submit("J'ai dépensé 35 € chez Lidl");
+  const before=written.length,calls=atomicCalls.length;loseReceipt=true;
+  await confirm().click();await page.getByText("Confirmation à vérifier.",{exact:true}).waitFor();
+  assert.equal(written.length,before+1);
+  await confirm().click();await page.waitForFunction(()=>!document.getElementById("send").disabled);
+  assert.equal(written.length,before+1);
+  assert.equal(atomicCalls[calls+2].action,"status_atomic");assert.equal(atomicCalls[calls].requestId,atomicCalls[calls+2].requestId);
+  console.log("NATIVE_ATOMIC_RECOVERY_OK");
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await browser.close()}
 });
