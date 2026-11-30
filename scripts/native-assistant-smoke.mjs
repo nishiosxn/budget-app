@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {readFile,mkdir} from "node:fs/promises";
 import path from "node:path";
 import {chromium} from "playwright";
+import "../supabase/functions/_shared/smart-assistant-core.js";
+import {localConversation} from "../supabase/functions/smart-assistant-v31/conversation.mjs";
+const core=globalThis.SmartBudgetAssistantCore;
 
 const origin="http://127.0.0.1:4173",root=process.cwd();
 const H="11111111-1111-4111-8111-111111111111",U="22222222-2222-4222-8222-222222222222",H2="33333333-3333-4333-8333-333333333333";
@@ -23,7 +26,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
- const errors=[],requests=[],external=[];
+ const errors=[],requests=[],external=[];let failNext=false;
  page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
   const u=new URL(route.request().url());
@@ -36,7 +39,10 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
    const b=route.request().postDataJSON();requests.push(b);
    if(b.action==="usage")return route.fulfill({json:{quota:{units:0,requests:0}}});
    assert.equal(b.localOnly,true);assert.equal(b.action,undefined);
+   if(b.command==="panne"&&failNext){failNext=false;return route.fulfill({status:503,json:{error:"model_unavailable"}})}
+   if(b.command==="annulation"){await new Promise(r=>setTimeout(r,700));return route.fulfill({json:{context:ctx,result:{kind:"answer",message:"Réponse annulée à ne pas afficher"},metering:{source:"local-rules"}}}).catch(()=>{})}
    if(b.command==="retard"){await new Promise(r=>setTimeout(r,650));return route.fulfill({json:{context:ctx,result:{kind:"answer",message:"Ancienne réponse confidentielle"},metering:{source:"local-rules"}}})}
+   const follow=localConversation(b.command,ctx,b.history||[],core);if(follow?.ok)return route.fulfill({json:{context:ctx,result:follow.value,planPreviews:[],categorySuggestions:[],metering:{source:"local-rules"}}});
    return route.fulfill({json:{context:ctx,result:{kind:"draft",operations:[{kind:"expense",categoryId:"groceries",owner:"B",amountCents:3500,date:"2026-11-30",label:"Lidl",frequency:"once"}]},planPreviews:[],categorySuggestions:[],metering:{source:"local-rules"}}});
   }
   if(u.pathname.startsWith("/rest/v1/")){
@@ -61,6 +67,26 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(await page.getByRole("button",{name:"Confirmation indisponible"}).isDisabled(),true);
   assert.equal(requests.filter(b=>b.command).length,1);
   assert.equal(requests.find(b=>b.command).context.selectedMonth,"2026-11");
+  const submit=async command=>{await input.fill(command);await send.click();await page.waitForFunction(()=>!document.getElementById("send").disabled)};
+  await submit("Finalement 42 €, et c’était hier");
+  assert.match(await page.locator("#sbAssistantResult").textContent(),/42[,.]00/);
+  assert.equal(requests.filter(b=>b.command).at(-1).history.length,1);
+  await submit("Finalement demain");assert.match(await page.locator("#sbAssistantResult").textContent(),/Précise/);
+  await submit("43 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/43[,.]00/);
+  assert.equal(requests.filter(b=>b.command).at(-1).history.length,2);
+  await submit("Finalement 44 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/44[,.]00/);
+  assert.ok(requests.filter(b=>b.command).every(b=>(b.history||[]).length<=2));
+  await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();
+  await submit("J’ai dépensé chez Lidl");assert.match(await page.locator("#sbAssistantResult").textContent(),/Quel montant/);
+  await submit("18,50 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/18[,.]50/);
+  await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();
+  failNext=true;await submit("panne");assert.equal(await input.inputValue(),"panne");assert.match(await page.locator("#sbAssistantStatus").textContent(),/conservée/);
+  await submit("panne");assert.match(await page.locator("#sbAssistantResult").textContent(),/Lidl/);
+  await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();
+  await input.fill("annulation");const cancelling=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="annulation");await send.click();await cancelling;await page.locator("#cancel").click();await page.waitForTimeout(800);
+  assert.match(await page.locator("#sbAssistantStatus").textContent(),/annulée/);assert.equal(await input.inputValue(),"annulation");assert.ok(!(await page.locator("#sbAssistantResult").textContent()).includes("Réponse annulée"));
+  await input.fill("");await submit("J’ai dépensé 35 € chez Lidl");assert.equal(requests.filter(b=>b.command).at(-1).history,undefined);
+  console.log("NATIVE_CONVERSATION_OK bounded correction clarification retry cancellation");
   const blocked=await page.evaluate(async()=>{try{await SmartBudgetNativeSession.read("/functions/v1/smart-assistant-v31",{method:"POST",body:JSON.stringify({householdId:activeHouseholdId,action:"commit_atomic"})},null);return false}catch{return true}});
   assert.equal(blocked,true);assert.ok(!requests.some(b=>b.action&&b.action!=="usage"));
   await page.evaluate(id=>{activeHouseholdId=id},H2);
