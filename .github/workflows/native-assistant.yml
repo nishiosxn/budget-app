@@ -8,7 +8,11 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,17 +35,33 @@ jobs:
           node --check js/cloud-load.js
           node --check js/cloud-sync-v25.js
           node --test scripts/native-sync.test.mjs
-      - name: Install Chromium test runner
+      - name: Install browser test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.55.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ matrix.browser }}
       - name: Native fixture tests (no production access)
-        run: NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/native-assistant-smoke.mjs
+        run: SB_NATIVE_BROWSER=${{ matrix.browser }} NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/native-assistant-smoke.mjs
       - name: Preserve screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native-assistant-visual
+          name: native-assistant-visual-${{ matrix.browser }}
           path: ${{ runner.temp }}/native-visual
           if-no-files-found: warn
           retention-days: 7
+
+  integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Complete repository unit tests
+        run: node --test scripts/*.test.mjs
+      - name: Application integrity and isolated package
+        if: always()
+        run: |
+          node scripts/validate.mjs
+          node scripts/prepare-v31-preview.mjs "$RUNNER_TEMP/smart-budget-native-recipe"
