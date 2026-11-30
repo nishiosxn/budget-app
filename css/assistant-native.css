@@ -1,0 +1,66 @@
+/* Native assistant: styles scoped to the budget, no standalone page styles. */
+#nativeAssistant{margin-block:0 .875rem;min-inline-size:0}
+#nativeAssistant [hidden],#settingsBackdrop .settings-assistant-options [hidden]{display:none!important}
+#nativeAssistant .sb-assistant{position:relative;background:transparent;border:0;box-shadow:none;padding:0;margin:0;display:grid;gap:.5rem;min-width:0}
+#nativeAssistant #sbAssistantForm{min-width:0;gap:0}
+#nativeAssistant .sb-assistant-composer{display:grid;grid-template-columns:auto minmax(0,1fr) max-content;align-items:center;gap:.5rem;padding:.25rem .375rem .25rem .625rem;border-radius:1.5rem}
+#nativeAssistant .sb-assistant-symbol{inline-size:2rem;block-size:2rem;border-radius:.625rem;flex:none;display:grid;place-items:center;background:var(--accent);color:white}
+#nativeAssistant .sb-assistant-symbol svg{inline-size:1.125rem;block-size:1.125rem}
+#nativeAssistant #sbAssistantInput{min-inline-size:0;min-block-size:44px;line-height:1.375rem;padding:.6875rem 0;box-sizing:border-box;font-size:1rem;resize:none;max-block-size:11.25rem}
+#nativeAssistant .sb-assistant-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:.25rem}
+#nativeAssistant .sb-assistant-iconbtn{flex:none;inline-size:max(44px,2.75rem);block-size:max(44px,2.75rem);min-inline-size:44px;min-block-size:44px;box-sizing:border-box}
+#nativeAssistant #pilotExamples>summary{display:none}
+#nativeAssistant :is(#sbAssistantStatus,#sbAssistantResult):empty{display:none}
+#nativeAssistant #sbAssistantResult{display:grid;gap:.5rem;min-width:0}
+#nativeAssistant :is(.pilot-op,.pilot-category-card,.pilot-submitted,.pilot-review){background:var(--panel);border:1px solid var(--line);border-radius:.875rem;padding:.75rem;min-width:0;display:grid;gap:.5rem;overflow-wrap:anywhere}
+#nativeAssistant .pilot-review{background:transparent;border:0;padding:0}
+#nativeAssistant .pilot-op-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.5rem}
+#nativeAssistant .pilot-op-icon{width:2.5rem;height:2.5rem;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);border-radius:.625rem}
+#nativeAssistant .pilot-op-icon svg,#nativeAssistant .pilot-compact-action svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nativeAssistant :is(.pilot-review-total,.pilot-review-actions,.pilot-op-controls,.pilot-exp-budget-head,.pilot-exp-budget-foot,.pilot-editor-actions){display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+#nativeAssistant :is(.pilot-op-meta,.pilot-review-message,.pilot-submitted>span,.pilot-editor-field,.pilot-expense-budget){color:var(--muted);font-size:.875rem;line-height:1.4;margin:0}
+#nativeAssistant :is(.pilot-op-money,.pilot-review-total strong){font-variant-numeric:tabular-nums;white-space:nowrap}
+#nativeAssistant :is(.pilot-operation-editor,.pilot-editor-field){display:grid;gap:.5rem;min-width:0}
+#nativeAssistant .pilot-operation-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nativeAssistant .pilot-editor-wide{grid-column:1/-1}
+#nativeAssistant .pilot-editor-field :is(input,select){min-width:0;width:100%;font-size:1rem}
+#nativeAssistant :is(.pilot-review-actions,.pilot-op-controls,.pilot-editor-actions) button{min-height:44px;white-space:normal}
+#nativeAssistant .pilot-exp-budget-track,#nativeAssistant .pilot-category-progress{height:.375rem;background:var(--line);border-radius:1rem;overflow:hidden}
+#nativeAssistant .pilot-exp-budget-track span,#nativeAssistant .pilot-category-progress>span{display:block;height:100%;background:var(--accent)}
+#nativeAssistant #pilotDiscardDialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:1rem;max-width:min(28rem,calc(100vw - 2rem));padding:1rem}
+#nativeAssistant #pilotDiscardDialog::backdrop{background:#0007}
+#nativeAssistant #pilotDiscardDialog button{min-height:44px}
+#settingsBackdrop .settings-assistant-options{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:.75rem;padding:.75rem}
+#settingsBackdrop .settings-assistant-options summary{cursor:pointer}
+#settingsBackdrop .settings-assistant-options :is(label,.pilot-rules-footer){display:block;font-size:.875rem}
+#settingsBackdrop .settings-assistant-options :is(.pilot-rule-editor,.pilot-personal-rule){display:flex;flex-wrap:wrap;gap:.5rem}
+#settingsBackdrop .settings-assistant-options input,#settingsBackdrop .settings-assistant-options select{max-width:100%}
+html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:47.51rem){
+ html #settingsBackdrop>.modal{width:min(75rem,calc(100vw - 2.5rem));max-width:none;max-height:calc(100dvh - 2.5rem)}
+ html #settingsBackdrop .settings-modal-body{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1rem}
+ html #settingsBackdrop .cloud-account-card{grid-template-columns:repeat(6,minmax(0,1fr));gap:.625rem;align-items:start}
+ html #settingsBackdrop .cloud-account-card>div{grid-column:span 3}
+ html #settingsBackdrop .cloud-account-card>:is(button,a){grid-column:span 2;inline-size:100%;white-space:normal}
+ html #settingsBackdrop .settings-appearance{min-inline-size:0}
+}
+@media(max-width:47.5rem){
+ html #settingsBackdrop .cloud-account-card{grid-template-columns:1fr}
+ html #settingsBackdrop .cloud-account-card>*{grid-column:1/-1}
+}
+@media(min-width:72rem){
+ html .tracking-month-row .month-name{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.375rem}
+ html .tracking-month-row .month-status{justify-self:start}
+}
+@media(max-width:71.99rem){
+ html .tracking-month-row .month-name{display:flex;align-items:flex-start;flex-direction:column;gap:.25rem}
+}
+
+@media(max-width:32rem){
+ #nativeAssistant .sb-assistant-composer{gap:.25rem;padding-inline:.375rem}
+ #nativeAssistant .sb-assistant-suggestions{display:flex;flex-wrap:wrap;gap:.375rem}
+ #nativeAssistant .sb-assistant-suggestions button{flex:1 1 7rem;min-width:0;font-size:.75rem}
+ #nativeAssistant .pilot-operation-editor{grid-template-columns:1fr}
+ #nativeAssistant .pilot-op-top{grid-template-columns:auto minmax(0,1fr)}
+ #nativeAssistant .pilot-op-money{grid-column:2}
+}
