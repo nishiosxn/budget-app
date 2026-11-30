@@ -30,7 +30,7 @@ function fixture(){
   ]
  };
  const box=vm.createContext({
-  document,state,activeHouseholdId:"test-household",normalizeHousehold:x=>x,householdIsSolo:()=>false,
+  document,state,activeHouseholdId:"test-household",cloudSession:{user:{id:"fixture-user"}},normalizeHousehold:x=>x,householdIsSolo:()=>false,
   window:{addEventListener(){}},cloudMonthDate:key=>key+"-01",ownerToSlot:owner=>owner==="common"?null:owner,
   categorySectionOf:c=>c.section,transactionDateForSelectedMonth:()=>evalApp("monthKey(state.selectedMonth)+'-01'"),
   saveState:()=>{saves++},render:()=>{},showUndoToast:(_message,action)=>{undo=action},
