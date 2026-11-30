@@ -14,9 +14,9 @@ test("native static fictional demo",async t=>{
  const browser=await (process.env.DEMO_BROWSER==="webkit"?webkit:chromium).launch();t.after(()=>browser.close());
  const context=await browser.newContext({serviceWorkers:"block",reducedMotion:"reduce"}),external=[],errors=[];
  await context.route("**/*",route=>{if(new URL(route.request().url()).origin!==origin){external.push(route.request().url());return route.abort()}return route.continue()});
- const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
+ const page=await context.newPage();page.on("pageerror",e=>{errors.push(e.message);console.log("DEMO_PAGE_ERROR",e.stack||e.message)});page.on("console",m=>{if(m.type()==="error"||m.type()==="warning")console.log("DEMO_CONSOLE",m.type(),m.text())});page.on("response",r=>{if(r.status()>=400)console.log("DEMO_HTTP",r.status(),r.url())});
  await page.addInitScript(()=>localStorage.setItem("budget-foyer-v2.5","PRODUCTION_SENTINEL"));
- await page.goto(origin+"/");await page.waitForFunction(()=>typeof cloudSyncReady!=="undefined"&&cloudSyncReady,null,{timeout:20000});
+ await page.goto(origin+"/");try{await page.waitForFunction(()=>typeof cloudSyncReady!=="undefined"&&cloudSyncReady,null,{timeout:10000})}catch(e){console.log("DEMO_BOOT",await page.evaluate(()=>({status:document.body.innerText.slice(0,2000),sdk:typeof SmartBudgetDemo,storage:typeof demoStorage,ready:typeof cloudSyncReady==="undefined"?null:cloudSyncReady})));throw e}
  const db=()=>page.evaluate(()=>JSON.parse(demoStorage.getItem("db")));
  const snapshot=()=>page.evaluate(()=>{const d=JSON.parse(demoStorage.getItem("db"));return JSON.stringify([d.categories,d.budgets,d.transactions,d.recurrences])});
  const snap=async name=>{if(process.env.DEMO_VISUAL){await fs.mkdir(process.env.DEMO_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.DEMO_VISUAL,name+".png"),animations:"disabled"})}};
