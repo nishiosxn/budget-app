@@ -62,7 +62,9 @@ test("fictional demo actual frontend, no network or production storage",async t=
    await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
    await page.waitForFunction(theme=>document.documentElement.dataset.budgetTheme===theme,theme);
    for(const name of ["overview","categories","history","tracking"]){await tab(name);await capture(device+"-"+theme+"-"+name,"#"+name+".view.active")}
-   await tab("overview");await page.locator("#settingsBtn").click();await capture(device+"-"+theme+"-settings","#settingsBackdrop.open");await page.keyboard.press("Escape");
+   await tab("overview");await page.locator("#settingsBtn").click();await capture(device+"-"+theme+"-settings","#settingsBackdrop.open");
+   assert.ok(await page.locator("#importBtn").isDisabled());assert.ok(await page.locator("#migrateLocalBtn").isDisabled());assert.equal(await page.locator(".cloud-admin-link").getAttribute("aria-disabled"),"true");
+   if(theme==="dark"){const contrast=await page.evaluate(()=>{const l=rgb=>{const a=rgb.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]};return [["#cloudActiveHousehold",".cloud-account-card"],["#settingsTitle","#settingsBackdrop>.modal>.modal-head"],[".cloud-account-card span",".cloud-account-card"]].map(([fg,bg])=>{const a=l(getComputedStyle(document.querySelector(fg)).color),b=l(getComputedStyle(document.querySelector(bg)).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})});assert.ok(contrast.every(x=>x>=4.5),JSON.stringify(contrast));console.log("DEMO_DARK_SETTINGS_CONTRAST",device,contrast)}await page.keyboard.press("Escape");
   }
  }
  await page.setViewportSize({width:1440,height:900});await page.emulateMedia({colorScheme:"light",reducedMotion:"reduce"});await tab("overview");
