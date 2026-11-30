@@ -4,7 +4,8 @@ Application web personnelle de suivi de budget mensuel, seul ou à deux.
 
 ## Accès
 
-- **Application publiée** : https://nishiosxn.github.io/budget-app/
+- **Application publiée (référence V3.0.2)** : https://nishiosxn.github.io/budget-app/
+- **Archive V2.8.1** : https://nishiosxn.github.io/budget-app/v2.8.1/
 - **Préversion V3.0 validée par l'utilisateur** : https://nishiosxn.github.io/budget-app/v3.0/
 - **Préversion V2.9 conservée** : https://nishiosxn.github.io/budget-app/v2.9/
 - **Snapshot V2.6** : https://nishiosxn.github.io/budget-app/v2.6/
@@ -43,7 +44,7 @@ Le dépôt est public. Aucun historique de transactions personnelles ne doit êt
 
 - GitHub Actions : export quotidien via `pg_dump`, chiffré en flux avec `age`, dépôt **public** mais artefacts exclusivement chiffrés, rétention 60 jours.
 - Nécessite la clé publique et l'URL de base déclarées volontairement en GitHub Actions ; la clé privée reste sur le PC de l'utilisateur.
-- **Pas encore activé / vérifié** avant le premier run réel et le déchiffrement d'un artefact.
+- Historique main : export chiffré et déchiffrement local avec `pg_restore --list` documentés le 16 novembre 2026. La fraîcheur, la couverture des objets V3.1 et la récupération indépendante au moment de la publication restent à vérifier.
 - Guide : [docs/OFFSITE_BACKUP.md](docs/OFFSITE_BACKUP.md).
 
 ## Lot V2.9 — historique et sécurité

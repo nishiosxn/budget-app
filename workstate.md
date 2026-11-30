@@ -1,5 +1,11 @@
 # Workstate — Budget foyer
 
+## Livraison V3.1 — réconciliation de main (30 novembre 2026)
+
+- Comparaison des arbres Git : les 82 fichiers de main V3.0.2 sont présents dans le candidat. Main et develop 463ae1b4beafbf96fc47d4fc16972dd434a181ea (ancêtre du candidat) sont identiques pour tous les fichiers applicatifs ; seules quatre documentations différaient. Les 30 commits propres à main sont incorporés comme second parent de la réconciliation. Aucun reset ni remplacement de main.
+- Hotfixs historiques PR #43 (recherche iOS) et #45 (saisies tactiles) déjà intégrés dans develop ; CSS, tests et zoom manuel conservés. Les gardes cloud V2.7.1, en-tête de version et hydratation V2.8.1 sont conservés ; libellé de relance sécurisé restauré. Historique de publication V3.0 et sauvegarde chiffrée conservé dans les documents.
+- Livraison de production non exécutée. Le SHA résultant doit passer les workflows complets avant publication ; gh-pages et la base hébergée restent inchangés.
+
 ## Lot 8D.6 — dossier de livraison et couverture checkpoint (CI à confirmer)
 
 - d3d747f : 343 tests Node, PostgreSQL verts (46090338537), reprise checkpoint et rejet incompatible validés ; paquet 74 fichiers. Recette connectée 46090338533 en cours. Le test solo corrigé passe, protection de révision intacte.

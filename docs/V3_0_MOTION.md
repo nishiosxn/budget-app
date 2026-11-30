@@ -3,8 +3,8 @@
 ## Base et isolation
 - Base du code: `develop`, avec la V2.9 (historique et récurrences).
 - Travail isolé: `work/v3.0-motion-ux`.
-- Production à la racine de GitHub Pages: **V2.8.1 inchangée**.
-- Préversion `/v2.9/`: **inchangée**. La V3.0 ne sera pas publiée sans validation.
+- Production après la release : **V3.0** à la racine ; ancienne production conservée dans `/v2.8.1/`.
+- Préversions `/v2.9/` et `/v3.0/` : **inchangées**. La V3.0 a été validée explicitement le 17 novembre 2026 avant la release.
 
 ## Implémentations
 1. Démarrage: le tracé blanc du logo Smart Budget original se révèle progressivement depuis le haut, le long de sa forme, sans anneau externe. Progression liée à la session, au foyer, aux données et au rendu; animation de finition discrète. Pourcentage = étapes, pas estimation de temps ou d'octets réseau.
