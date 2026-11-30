@@ -24,6 +24,13 @@ jobs:
           node --check supabase/functions/smart-assistant-v31/conversation.mjs
           node --check supabase/functions/smart-assistant/gateway.mjs
           node --test scripts/native-conversation.test.mjs
+      - name: Multi-session synchronization contract (fake database)
+        run: |
+          node --check js/cloud-reconcile.js
+          node --check js/cloud-realtime.js
+          node --check js/cloud-load.js
+          node --check js/cloud-sync-v25.js
+          node --test scripts/native-sync.test.mjs
       - name: Install Chromium test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.55.0
