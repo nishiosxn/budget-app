@@ -155,7 +155,7 @@ begin
 end $$;
 
 -- Normal new registrations work only after explicit release activation.
-do $
+do $$
 declare newcomer uuid:=gen_random_uuid(); h uuid;begin
  insert into auth.users values(newcomer);
  perform set_config('request.jwt.claim.sub',newcomer::text,true);
