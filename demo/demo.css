@@ -61,3 +61,10 @@ html #overview .sb-assistant .sb-assistant-composer{position:relative;isolation:
 html #overview .sb-assistant .sb-assistant-actions{position:relative;z-index:2;pointer-events:auto}
 html #overview .sb-assistant .sb-assistant-actions button{position:relative;pointer-events:auto}
 html #overview .sb-assistant .sb-assistant-actions button svg{pointer-events:none}
+
+/* The compact overview section has no click action of its own.
+   Only its actual controls participate in hit testing. */
+html #overview .demo-compact-assistant{pointer-events:none;overflow:visible}
+html #overview .demo-compact-assistant :is(form,.sb-assistant-composer,.sb-assistant-suggestions,#sbAssistantStatus,#sbAssistantResult,textarea,button){pointer-events:auto}
+html #overview .demo-compact-assistant .demo-assistant-title{pointer-events:none}
+html #overview .demo-compact-assistant .sb-assistant-composer{overflow:visible}
