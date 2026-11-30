@@ -1,0 +1,35 @@
+name: UX 1C native assistant (isolated tests only)
+on:
+  push:
+    branches: [work/v3.1-native-assistant]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check js/assistant-native.js
+          node --check preview/assistant/live/live-ui.js
+          node --check scripts/native-assistant-smoke.mjs
+      - name: Install Chromium test runner
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Native fixture tests (no production access)
+        run: NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/native-assistant-smoke.mjs
+      - name: Preserve screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-assistant-visual
+          path: ${{ runner.temp }}/native-visual
+          if-no-files-found: warn
+          retention-days: 7
