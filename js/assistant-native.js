@@ -6,32 +6,35 @@ const form=root.querySelector("form"),input=root.querySelector("textarea"),statu
 const identity=()=>cloudSyncReady&&cloudClient&&cloudSession?.user?.id&&activeHouseholdId?{userId:cloudSession.user.id,householdId:activeHouseholdId,month:monthKey(state.selectedMonth)}:null;
 const scope=i=>i?JSON.stringify([i.userId,i.householdId,i.month]):"";
 const same=i=>!!i&&scope(i)===scope(identity());
+// A request cannot cross an observed identity transition, even if the user switches back.
+let scopeGeneration=0,lastScope=scope(identity());
+function observeScope(){const next=scope(identity());if(next!==lastScope){lastScope=next;scopeGeneration++}return scopeGeneration}
 async function current(){
- const before=identity();if(!before)throw Error("Foyer indisponible.");
+ const generation=observeScope(),before=identity();if(!before)throw Error("Foyer indisponible.");
  const {data,error}=await cloudClient.auth.getSession(),auth=data?.session;
- if(error||!same(before)||auth?.user?.id!==before.userId||!auth.access_token)throw Error("Session modifiée.");
- return {...before,token:auth.access_token};
+ if(error||generation!==observeScope()||!same(before)||auth?.user?.id!==before.userId||!auth.access_token)throw Error("Session modifiée.");
+ return {...before,token:auth.access_token,generation};
 }
 function onChange(fn){
  let previous=scope(identity());
- const verify=()=>{const next=scope(identity());if(next!==previous){previous=next;fn()}};
+ const verify=()=>{observeScope();const next=scope(identity());if(next!==previous){previous=next;fn()}};
  setInterval(verify,200);window.addEventListener("storage",verify);window.addEventListener("pageshow",verify);
  cloudClient?.auth.onAuthStateChange(verify);
 }
 async function read(path,options,expected){
- const active=await current();if(expected&&!same(expected))throw Error("Session modifiée.");
+ const active=await current();if(expected&&(!same(expected)||expected.generation!==active.generation))throw Error("Session modifiée.");
  const url=new URL(path,SUPABASE_PROJECT_URL),method=options.method||"GET";
  let body;
  if(method==="POST"&&url.pathname==="/functions/v1/smart-assistant-v31"){
   body=JSON.parse(options.body);
-  if(body.householdId!==active.householdId||!(body.action==="usage"&&Object.keys(body).length===2||!Object.hasOwn(body,"action")&&typeof body.command==="string"&&body.localOnly===true))throw Error("Écriture ou traitement externe interdit.");
- }else if(method==="GET"&&/^\/rest\/v1\/(categories|budgets|transactions|recurrences|smart_assistant_household_rules)$/.test(url.pathname)&&url.searchParams.get("household_id")==="eq."+active.householdId){
+  if(body.householdId!==active.householdId||!(body.action==="usage"&&Object.keys(body).length===2||!Object.hasOwn(body,"action")&&typeof body.command==="string"&&body.command.trim().length>0&&body.command.length<=1600&&body.localOnly===true&&Object.keys(body).every(k=>["householdId","command","context","localOnly","history"].includes(k))&&(!Object.hasOwn(body,"history")||Array.isArray(body.history)&&body.history.length<=2)))throw Error("Écriture ou traitement externe interdit.");
+ }else if(method==="GET"&&/^\/rest\/v1\/(categories|budgets|transactions|recurrences|smart_assistant_household_rules)$/.test(url.pathname)&&url.searchParams.getAll("household_id").length===1&&url.searchParams.get("household_id")==="eq."+active.householdId){
   // Read only within the current household.
  }else throw Error("Transport non autorisé.");
  if(url.origin!==new URL(SUPABASE_PROJECT_URL).origin||!same(active))throw Error("Session modifiée.");
- const r=await fetch(url.href,{method,headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000)});
+ const r=await fetch(url.href,{method,headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",redirect:"error",signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000)});
  let value;try{value=await r.json()}catch{value={}}
- if(!same(active))throw Error("Session modifiée.");
+ if(!same(active)||active.generation!==observeScope())throw Error("Session modifiée.");
  return {ok:r.ok,status:r.status,body:value};
 }
 // UX 1C.4 only: the production transport remains read-only until reconciliation (1C.5).
@@ -41,14 +44,14 @@ async function confirm(body,expected){
  if(!fixtureAtomic||!expected||!same(expected))throw Error("Confirmation native indisponible.");
  const active=await current();
  const validId=v=>typeof v==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
- if(!same(expected)||body.householdId!==active.householdId||!validId(body.requestId))throw Error("Confirmation hors foyer.");
+ if(!same(expected)||expected.generation!==active.generation||body.householdId!==active.householdId||!validId(body.requestId))throw Error("Confirmation hors foyer.");
  const keys=Object.keys(body).sort().join(",");
  if(body.action==="prepare_atomic"){
   if(keys!=="action,categoryVersions,command,draft,expectedPlans,householdId,requestId"||typeof body.command!=="string"||!body.command.trim()||body.command.length>1600||!body.draft||!Array.isArray(body.expectedPlans)||!Array.isArray(body.categoryVersions))throw Error("Préparation invalide.");
  }else if(!["commit_atomic","status_atomic"].includes(body.action)||keys!=="action,householdId,requestId")throw Error("Action non autorisée.");
- const r=await fetch(new URL("/functions/v1/smart-assistant-v31",location.origin),{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(45000)});
+ const r=await fetch(new URL("/functions/v1/smart-assistant-v31",location.origin),{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(45000)});
  let value;try{value=await r.json()}catch{value={}}
- if(!same(expected))throw Error("Session modifiée.");
+ if(!same(expected)||active.generation!==observeScope())throw Error("Session modifiée.");
  return {ok:r.ok,status:r.status,body:value};
 }
 // Only receipt IDs, never prompts or amounts, survive reload for the current household.
@@ -93,8 +96,8 @@ window.addEventListener("smart-budget:reconcile",e=>{
 });
 globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,confirm,fixtureAtomic,receiptVerified,reconcile,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
 const scripts=["js/assistant-core.js","preview/assistant/live/category-rules.js","js/assistant-voice.js","preview/assistant/live/review-editor.js","preview/assistant/live/interaction.js","assistant/shared-rules.js","preview/assistant/live/confirmation.js","preview/assistant/live/live-ui.js"];
-const loaded=new Set();let pending=null;
-function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c6";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
+const loaded=new Set();let pending=null,queuedSubmit=false;
+function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c7";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
 function prepare(){
  if(pending)return pending;
  const job=(async()=>{try{for(const path of scripts)if(!loaded.has(path))await load(path);
@@ -107,8 +110,9 @@ form.addEventListener("submit",e=>{
  if(globalThis.SmartBudgetNativeController?.isReady())return;
  e.preventDefault();e.stopImmediatePropagation();
  const before=scope(identity()),command=input.value;
- if(!command.trim())return;
- void prepare().then(ok=>{if(ok&&before&&before===scope(identity())&&input.value===command&&globalThis.SmartBudgetNativeController.isReady())form.requestSubmit()});
+ if(!command.trim()||queuedSubmit)return;
+ queuedSubmit=true;const generation=observeScope();
+ void prepare().then(ok=>{if(ok&&generation===observeScope()&&before&&before===scope(identity())&&input.value===command&&globalThis.SmartBudgetNativeController.isReady())form.requestSubmit()}).finally(()=>{queuedSubmit=false});
 },true);
 root.addEventListener("click",e=>{
  if(globalThis.SmartBudgetNativeController?.isReady())return;
