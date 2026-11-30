@@ -5,8 +5,13 @@ import {createHash} from "node:crypto";
 import {buildPreview,allowedPath} from "./prepare-v31-preview.mjs";
 import {execFileSync} from "node:child_process";
 const pin="773b30c02afe9e45a4cf9512688700f1e26249ea";
-const changed=execFileSync("git",["diff","--name-only",pin,"HEAD"],{encoding:"utf8"}).split("\n").filter(Boolean);
-if(changed.some(allowedPath))throw Error("The demo must use the exact candidate frontend");
+const lock=JSON.parse(fs.readFileSync(new URL("../demo/candidate-lock.json",import.meta.url),"utf8"));
+if(lock.candidate!==pin)throw Error("Unexpected candidate lock");
+const extras=new Set(["supabase/functions/smart-assistant-v31/conversation.mjs","supabase/functions/smart-assistant/atomic-review.mjs"]);
+const tracked=execFileSync("git",["ls-tree","-rz","--full-tree","HEAD"],{encoding:"utf8",maxBuffer:32*1024*1024}).split("\0").filter(Boolean);
+const actual=Object.fromEntries(tracked.map(line=>{const m=line.match(/^\d+ blob ([0-9a-f]{40})\t(.+)$/s);return m?[m[2],m[1]]:["",""]}).filter(([p])=>allowedPath(p)||extras.has(p)));
+const canonical=files=>JSON.stringify(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)));
+if(canonical(actual)!==canonical(lock.files))throw Error("The demo must use the exact candidate frontend and validators");
 const out=path.resolve(process.argv[2]||"");
 if(!process.argv[2])throw Error("New output directory required");
 const source=buildPreview({output:out});
@@ -42,7 +47,7 @@ fs.rmSync(path.join(out,"sw.js"));fs.rmSync(path.join(out,"manifest.webmanifest"
 // Remove manifest link, admin page, and worker registration. The demo is not installable.
 fs.rmSync(path.join(out,"admin"),{recursive:true});
 fs.rmSync(path.join(out,"assistant","index.html"));
-for(const [source,name] of [["supabase/functions/smart-assistant-v31/conversation.mjs","conversation.mjs"],["supabase/functions/smart-assistant/atomic-review.mjs","atomic-review.mjs"]])fs.writeFileSync(path.join(out,"demo",name),execFileSync("git",["show",pin+":"+source]));
+for(const [source,name] of [["supabase/functions/smart-assistant-v31/conversation.mjs","conversation.mjs"],["supabase/functions/smart-assistant/atomic-review.mjs","atomic-review.mjs"]])fs.writeFileSync(path.join(out,"demo",name),execFileSync("git",["show","HEAD:"+source]));
 const index=path.join(out,"index.html");
 fs.writeFileSync(index,fs.readFileSync(index,"utf8").replace(/<link\b[^>]*rel=["']manifest["'][^>]*>/gi,"").replace(/href=["']admin\/["']/g,'href="#"'));
 const hashes=Object.fromEntries(walk(out).filter(f=>!f.endsWith("preview-source.json")).sort().map(f=>[path.relative(out,f),createHash("sha256").update(fs.readFileSync(f)).digest("hex")]));
