@@ -44,14 +44,21 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  assert.ok(await frame.locator(".demo-watch-track.full").count()>=2);
  const overviewLayout=await inner.evaluate(()=>{
   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
-  const rows=[...document.querySelectorAll(".demo-watch-row")].map(e=>({track:rect(e.querySelector(".demo-watch-track")),badge:rect(e.querySelector(".watch-pill")),empty:e.querySelector(".demo-watch-track.empty")?parseFloat(e.querySelector(".demo-watch-track i").style.width):null}));
+  const rows=[...document.querySelectorAll(".demo-watch-row")].map(e=>({track:rect(e.querySelector(".demo-watch-track")),badge:rect(e.querySelector(".demo-watch-status")),empty:e.querySelector(".demo-watch-track.is-unbudgeted")?parseFloat(e.querySelector(".demo-watch-track i").style.width):null}));
   const people=[...document.querySelectorAll(".demo-account-identity")].map(e=>({name:rect(e.querySelector(".person-name")),avatar:rect(e.querySelector(".avatar"))}));
   return {rows,people,shell:rect(document.querySelector("main.shell"))};
  });
- for(const r of overviewLayout.rows){for(const k of ["x","right"])assert.ok(Math.abs(r.track[k]-overviewLayout.rows[0].track[k])<1.5,JSON.stringify(overviewLayout.rows));for(const k of ["x","right"])assert.ok(Math.abs(r.badge[k]-overviewLayout.rows[0].badge[k])<1.5);if(r.empty!==null)assert.equal(r.empty,0)}
+ for(const r of overviewLayout.rows){for(const k of ["x","right"])assert.ok(Math.abs(r.track[k]-overviewLayout.rows[0].track[k])<1.5,JSON.stringify(overviewLayout.rows));assert.ok(Math.abs(r.badge.right-overviewLayout.rows[0].badge.right)<1.5);assert.ok(r.badge.w<=160&&r.badge.h<=42,JSON.stringify(r));assert.ok(r.track.h>0&&r.track.h<=8,JSON.stringify(r));if(r.empty!==null)assert.equal(r.empty,0)}
  for(const p of overviewLayout.people){assert.ok(Math.abs(p.name.y+p.name.h/2-p.avatar.y-p.avatar.h/2)<1.5);assert.ok(p.name.right<=p.avatar.x)}
  assert.ok(overviewLayout.shell.w>1280);
  if(process.env.NATIVE_VISUAL){await fs.promises.mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-overview.png"),fullPage:true,animations:"disabled"})}
+
+ if(process.env.NATIVE_VISUAL){
+  await frame.locator("#topCategories").screenshot({path:path.join(process.env.NATIVE_VISUAL,"watch-initial.png"),animations:"disabled"});
+  await frame.locator("#quickThemeBtn").click();
+  await frame.locator("#topCategories").screenshot({path:path.join(process.env.NATIVE_VISUAL,"watch-other-theme.png"),animations:"disabled"});
+  await frame.locator("#quickThemeBtn").click();
+ }
  await frame.locator('[data-tab="categories"]').click();await frame.locator("#categoryDistribution .bd-segment").first().waitFor();
  assert.ok(await frame.locator(".demo-dist-savings .demo-dist-bar").count()>=2);
  assert.ok(await frame.locator(".demo-dist-right .demo-budget-track").count()>=4);
