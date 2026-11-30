@@ -659,6 +659,7 @@ async function cloudResolveConflict(preference){
  }finally{
   if(localButton)localButton.disabled=false;
   if(remoteButton)remoteButton.disabled=false;
+  if(!cloudSyncConflict&&typeof cloudReconcileRemote==="function")void cloudReconcileRemote(true);
  }
 }
 
