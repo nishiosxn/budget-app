@@ -78,10 +78,12 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
    await page.evaluate(theme=>document.documentElement.dataset.budgetTheme=theme,theme);
    const m=await page.locator("#nativeAssistant .sb-assistant-composer").evaluate(el=>{
     const rect=x=>x.getBoundingClientRect(),a=rect(el.querySelector("textarea")),b=rect(el.querySelector(".sb-assistant-actions")),s=rect(el.querySelector(".sb-assistant-symbol"));
-    return {width:document.documentElement.scrollWidth,buttons:[...el.querySelectorAll("button")].every(x=>rect(x).width>=44&&rect(x).height>=44),aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5&&s.right<=a.left+2&&a.right<=b.left+2};
+    const root=document.querySelector("#nativeAssistant"),hero=document.querySelector(".hero-grid");
+    const overflow=[...document.querySelectorAll("body *")].filter(x=>{const r=rect(x),style=getComputedStyle(x);return r.width>0&&r.right>innerWidth+1&&style.visibility!=="hidden"&&style.display!=="none"}).map(x=>({tag:x.tagName,id:x.id,cls:String(x.className).slice(0,100),right:Math.round(rect(x).right),width:Math.round(rect(x).width),scroll:x.scrollWidth})).slice(0,20);
+    return {width:document.documentElement.scrollWidth,placement:rect(root).bottom<=rect(hero).top+1,overflow,buttons:[...el.querySelectorAll("button")].every(x=>rect(x).width>=44&&rect(x).height>=44),aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5&&s.right<=a.left+2&&a.right<=b.left+2};
    });
-   assert.ok(m.buttons&&m.aligned&&m.width<=width+1,JSON.stringify({width,theme,m}));
    if(process.env.NATIVE_VISUAL){await mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,width+"-"+theme+".png")})}
+   console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.width<=width+1,JSON.stringify({width,theme,m}));
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await browser.close()}
