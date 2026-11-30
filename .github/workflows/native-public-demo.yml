@@ -22,8 +22,10 @@ jobs:
           const manifest=await fetch(origin+'/preview-source.json',{cache:'no-store'});assert.equal(manifest.status,200);
           const data=await manifest.json();assert.equal(data.sourceSha,'dac080dddaac5ecf62140aed6ca852a2d23d7a4f');assert.equal(data.baseCandidate,'773b30c02afe9e45a4cf9512688700f1e26249ea');assert.equal(data.network,false);
           for(const [path,expected] of Object.entries(data.files)){
-            const response=await fetch(origin+'/'+path);assert.equal(response.status,200,path);
-            assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),expected,path);
+            const response=await fetch(origin+'/'+path+'?build='+data.sourceSha,{cache:'no-store',headers:{'Cache-Control':'no-cache','Accept-Encoding':'identity'}});assert.equal(response.status,200,path);
+            const bytes=Buffer.from(await response.arrayBuffer()),actual=createHash('sha256').update(bytes).digest('hex');
+            if(actual!==expected)console.log('PUBLIC_ASSET_MISMATCH',path,actual,expected,bytes.length,Object.fromEntries(response.headers));
+            assert.equal(actual,expected,path);
           }
           console.log('PUBLIC_MANIFEST_VERIFIED',data.sourceSha,Object.keys(data.files).length,data.packageSha256);
           JS
