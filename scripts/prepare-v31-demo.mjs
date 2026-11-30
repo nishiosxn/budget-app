@@ -2,7 +2,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
-import {buildPreview} from "./prepare-v31-preview.mjs";
+import {buildPreview,allowedPath} from "./prepare-v31-preview.mjs";
+import {execFileSync} from "node:child_process";
+const pin="311f4ba8413ad7a055927ffd478f4d10b0d2e1b0";
+const changed=execFileSync("git",["diff","--name-only",pin,"HEAD"],{encoding:"utf8"}).split("\n").filter(Boolean);
+if(changed.some(allowedPath))throw Error("The demo must use the exact candidate frontend");
 const out=path.resolve(process.argv[2]||"");
 if(!process.argv[2])throw Error("New output directory required");
 const source=buildPreview({output:out});
