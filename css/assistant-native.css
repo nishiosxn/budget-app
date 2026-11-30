@@ -70,11 +70,12 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
  #overview.view.active>#budgetAlerts{order:-1}
  #overview.view.active>#nativeAssistant{order:0}
  #overview.view.active>.hero-grid{order:1}
- #overview.view.active>.two-col.section{order:2}
+ #overview.view.active>.overview-ledger{order:2}
  #overview.view.active>.section-head{order:3}
  #overview.view.active>.people{order:4}
  #overview.view.active>.section-head:has(+.budget-sections){order:5}
  #overview.view.active>.budget-sections{order:6}
+ #overview.view.active>.two-col.section{order:7}
 }
 
 /* Align the month popover to its right edge on tablet; closed popovers

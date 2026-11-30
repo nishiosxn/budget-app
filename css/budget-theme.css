@@ -237,7 +237,7 @@
 #overview .overview-alert-action:last-child{border-bottom:0}
 #overview .overview-alert-action:focus-visible,#overview .person-opening:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:.375rem}
 #overview .person-opening{min-height:44px}
-@media(max-width:40rem){#overview .overview-ledger{grid-template-columns:1fr;margin-block:.5rem}#overview .overview-ledger{order:2}#overview>.two-col.section{order:5}#overview .overview-indicator{padding:.875rem}}
+@media(max-width:40rem){#overview .overview-ledger{grid-template-columns:1fr;margin-block:.5rem}#overview .overview-indicator{padding:.875rem}}
 @media(prefers-reduced-motion:reduce){#overview .overview-alert-action{transition:none}}
 
 /* UX4 — one panel at a time; the existing account/appearance controls retain their identity. */
@@ -272,13 +272,6 @@
 }
 @media(prefers-reduced-motion:reduce){#settingsBackdrop *,#settingsBackdrop *::before,#settingsBackdrop *::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
 
-/* UX3 · keep the Assistant immediately above the main balance at mobile/tablet widths. */
-@media(max-width:56.25rem){
- #overview.view.active>*{order:0}
- #overview.view.active>.two-col.section{order:1}
- #overview.view.active>.overview-ledger{order:0}
- #overview.view.active>.section-head,#overview.view.active>.people,#overview.view.active>.budget-sections{order:0}
-}
 /* UX5 · date ledger and explicit, non-destructive entry actions. */
 #history .history-day-heading{margin:0;padding:1rem .25rem .5rem;color:var(--muted);font-size:.875rem;line-height:1.4;font-weight:650;text-transform:none;border-bottom:1px solid var(--line)}
 #history .history-row{grid-template-columns:2.5rem minmax(0,1fr) auto auto;gap:.5rem;padding-block:.625rem}
