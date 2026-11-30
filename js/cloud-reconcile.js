@@ -13,8 +13,8 @@ function createCloudReconciler(io){
  async function drain(){
   const identity=syncScope();
   if(!identity)return "inactive";
-  if(job&&job.scope===identity)return job.promise;
-  const entry={scope:identity,promise:null},at=generation;
+  if(job&&job.scope===identity&&job.generation===generation)return job.promise;
+  const entry={scope:identity,generation,promise:null},at=generation;
   const active=()=>io.scope()===identity&&at===generation;
   entry.promise=Promise.resolve().then(async()=>{
    if(!active())return "inactive";
