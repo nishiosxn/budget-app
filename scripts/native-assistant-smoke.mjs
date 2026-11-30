@@ -141,11 +141,13 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.ok(!(await page.locator("#sbAssistantResult").textContent()).includes("Ancienne réponse"));
   await page.waitForFunction(()=>!document.getElementById("send").disabled);
   assert.equal(page.url(),origin+"/");
+  const settleTheme=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   for(const width of [320,390,768,1440,1920])for(const theme of ["light","dark"]){
    await page.setViewportSize({width,height:900});
    await page.evaluate(theme=>document.documentElement.dataset.budgetTheme=theme,theme);
    await input.fill("J’ai dépensé 35 € chez Lidl");await send.click();await page.getByText("Lidl",{exact:true}).first().waitFor({timeout:15000});
    await page.locator(".pilot-expense-budget[aria-busy=true]").waitFor({state:"detached"});
+   await settleTheme();
    const m=await page.locator("#nativeAssistant .sb-assistant-composer").evaluate(el=>{
     const rect=x=>x.getBoundingClientRect(),a=rect(el.querySelector("textarea")),b=rect(el.querySelector(".sb-assistant-actions")),s=rect(el.querySelector(".sb-assistant-symbol"));
     const root=document.querySelector("#nativeAssistant"),hero=document.querySelector(".hero-grid");
@@ -161,9 +163,9 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
     function bg(el){for(let n=el;n;n=n.parentElement){const v=rgba(getComputedStyle(n).backgroundColor);if(v[3]===255)return v}return [255,255,255,255]}
     function ratio(el,pseudo){const a=luminance(rgba(getComputedStyle(el,pseudo||null).color)),b=luminance(bg(el));return Math.round((Math.max(a,b)+.05)/(Math.min(a,b)+.05)*100)/100}
     const root=document.getElementById("nativeAssistant"),field=root.querySelector("textarea"),button=root.querySelector("#send"),meta=root.querySelector(".pilot-op-meta"),money=root.querySelector(".pilot-op-money");
-    return {placeholder:ratio(field,"::placeholder"),meta:ratio(meta),amount:ratio(money),send:ratio(button),font:parseFloat(getComputedStyle(field).fontSize),motion:getComputedStyle(root.querySelector(".pilot-review")).animationName,targets:[...root.querySelectorAll(".pilot-review-actions button,.pilot-compact-action")].filter(x=>x.getBoundingClientRect().width>0).every(x=>x.getBoundingClientRect().height>=44)};
+    return {title:ratio(document.querySelector(".brand h1")),prompt:ratio(root.querySelector("#pilotSubmittedText")),label:ratio(root.querySelector(".pilot-op-info>strong")),placeholder:ratio(field,"::placeholder"),meta:ratio(meta),amount:ratio(money),send:ratio(button),font:parseFloat(getComputedStyle(field).fontSize),motion:getComputedStyle(root.querySelector(".pilot-review")).animationName,targets:[...root.querySelectorAll(".pilot-review-actions button,.pilot-compact-action")].filter(x=>x.getBoundingClientRect().width>0).every(x=>x.getBoundingClientRect().height>=44)};
    });
-   assert.ok(a11y.placeholder>=4.5&&a11y.meta>=4.5&&a11y.amount>=4.5&&a11y.send>=4.5&&a11y.font>=16&&a11y.motion==="none"&&a11y.targets,JSON.stringify({width,theme,a11y}));
+   assert.ok(a11y.title>=4.5&&a11y.prompt>=4.5&&a11y.label>=4.5&&a11y.placeholder>=4.5&&a11y.meta>=4.5&&a11y.amount>=4.5&&a11y.send>=4.5&&a11y.font>=16&&a11y.motion==="none"&&a11y.targets,JSON.stringify({width,theme,a11y}));
    console.log("NATIVE_UNSLOP_ACCESSIBILITY",JSON.stringify({width,theme,a11y}));
    console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.responseVisible&&m.gap<=32&&m.width<=width+1,JSON.stringify({width,theme,m}));
    await reset();
@@ -232,7 +234,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.match(projection,/200[,.]00/);assert.match(projection,/210[,.]00/);
   const cancelCalls=atomicCalls.length,cancelWrites=written.length;
   for(const [width,theme] of [[1440,"dark"],[390,"light"],[320,"dark"]]){
-   await page.setViewportSize({width,height:900});await page.evaluate(t=>document.documentElement.dataset.budgetTheme=t,theme);
+   await page.setViewportSize({width,height:900});await page.evaluate(t=>document.documentElement.dataset.budgetTheme=t,theme);await settleTheme();
    const layout=await page.locator(".pilot-op-money").evaluate(el=>{
     const a=el.querySelector(".pilot-old-amount"),b=a.nextElementSibling,d=el.querySelector(".pilot-budget-delta"),r=x=>x.getBoundingClientRect();
     return {gap:r(b).left-r(a).right,separate:r(d).top>=Math.max(r(a).bottom,r(b).bottom)-1,strike:getComputedStyle(a).textDecorationLine.includes("line-through"),overflow:document.documentElement.scrollWidth>innerWidth};
