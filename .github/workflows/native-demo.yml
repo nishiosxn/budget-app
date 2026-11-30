@@ -1,0 +1,31 @@
+name: Native fictional demo acceptance
+on:
+  push:
+    branches: [work/v3.1-demo-native-1c8]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/prepare-v31-demo.mjs "$RUNNER_TEMP/native-demo"
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - run: DEMO_ROOT="$RUNNER_TEMP/native-demo" DEMO_VISUAL="$RUNNER_TEMP/native-visual" node --test --test-timeout=150000 scripts/native-demo-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-demo-visual
+          path: ${{ runner.temp }}/native-visual
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-demo-build
+          path: ${{ runner.temp }}/native-demo
