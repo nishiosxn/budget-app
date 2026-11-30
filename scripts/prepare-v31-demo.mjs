@@ -1,0 +1,38 @@
+// Build only. No deployment, network access or real credentials.
+import fs from "node:fs";
+import path from "node:path";
+import {createHash} from "node:crypto";
+import {buildPreview} from "./prepare-v31-preview.mjs";
+const out=path.resolve(process.argv[2]||"");
+if(!process.argv[2])throw Error("New output directory required");
+const source=buildPreview({output:out});
+const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
+const policy="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+for(const f of walk(out)){
+ if(!/\.(?:js|html|css)$/.test(f))continue;
+ let s=fs.readFileSync(f,"utf8");
+ if(f.endsWith(".js"))s=s.replace(/\blocalStorage\b/g,"demoStorage").replace(/\bsessionStorage\b/g,"demoStorage");
+ if(f.endsWith("/js/supabase-client.js"))s='const SUPABASE_PUBLISHABLE_KEY="demo-only"; const cloudClient=globalThis.SmartBudgetDemo.client;\n';
+ if(f.endsWith("/js/supabase-config.js"))s='const SUPABASE_PROJECT_URL="https://demo.invalid";\n';
+ if(f.endsWith("/preview/assistant/live/config.js"))s='const PILOT_URL="https://demo.invalid"; const PILOT_PUBLIC_KEY="demo-only";\n';
+ if(f.endsWith("/preview/assistant/live/live-ui.js")||f.endsWith("/js/auth.js"))s=s.replace(/\bfetch\(/g,"globalThis.SmartBudgetDemo.fetch(");
+ if(f.endsWith("/js/pwa.js"))s=s.replace(/navigator\.serviceWorker\.register\([^;\n]+/g,"Promise.resolve()");
+ if(f.endsWith("/js/assistant-voice.js"))s=s.replace("root.SpeechRecognition||root.webkitSpeechRecognition","null");
+ if(f.endsWith(".html")){
+  const rel=path.relative(path.dirname(f),out).split(path.sep).join("/")||".";
+  s=s.replace(/<script\b[^>]*src=["']https?:[^"']+["'][^>]*>\s*<\/script>/gi,"").replace(/<link\b[^>]*href=["']https?:[^"']+["'][^>]*>/gi,"");
+  s=s.replace(/<head[^>]*>/i,m=>m+'\n<meta http-equiv="Content-Security-Policy" content="'+policy+'"><script src="'+rel+'/demo/backend.js"></script><link rel="stylesheet" href="'+rel+'/demo/demo.css">');
+  s=s.replace(/V3\.1[^<]*?(?=<\/div>)/g,m=>m.includes("synchronisation")?"V3.1 · démonstration fictive":m);
+ }
+ if(/https?:\/\/[a-z0-9.-]+\.supabase\.co\b/i.test(s))throw Error("Hosted URL in "+f);
+ fs.writeFileSync(f,s);
+}
+fs.mkdirSync(path.join(out,"demo"));for(const name of ["backend.js","demo.css"])fs.copyFileSync(path.join("demo",name),path.join(out,"demo",name));
+fs.rmSync(path.join(out,"sw.js"));fs.rmSync(path.join(out,"manifest.webmanifest"));
+// Remove manifest link, admin page, and worker registration. The demo is not installable.
+fs.rmSync(path.join(out,"admin"),{recursive:true});
+const index=path.join(out,"index.html");
+fs.writeFileSync(index,fs.readFileSync(index,"utf8").replace(/<link\b[^>]*rel=["']manifest["'][^>]*>/gi,"").replace(/href=["']admin\/["']/g,'href="#"'));
+const hashes=Object.fromEntries(walk(out).filter(f=>!f.endsWith("preview-source.json")).sort().map(f=>[path.relative(out,f),createHash("sha256").update(fs.readFileSync(f)).digest("hex")]));
+fs.writeFileSync(path.join(out,"preview-source.json"),JSON.stringify({kind:"fictional-browser-demo",sourceSha:source.sourceSha,baseCandidate:"311f4ba8413ad7a055927ffd478f4d10b0d2e1b0",deploy:false,network:false,files:hashes,packageSha256:createHash("sha256").update(JSON.stringify(hashes)).digest("hex")},null,2));
+console.log("FICTIONAL_DEMO_PACKAGE",Object.keys(hashes).length);
