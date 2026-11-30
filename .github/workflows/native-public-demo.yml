@@ -13,19 +13,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm install --no-save --no-package-lock pngjs@7.0.0
       - name: Verify published manifest and every asset hash
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {createHash} from 'node:crypto';
+          import {readFileSync} from 'node:fs';
+          import {PNG} from 'pngjs';
           const origin='https://smart-budget-v31-native.onrender.com';
           const manifest=await fetch(origin+'/preview-source.json',{cache:'no-store'});assert.equal(manifest.status,200);
           const data=await manifest.json();assert.equal(data.sourceSha,'dac080dddaac5ecf62140aed6ca852a2d23d7a4f');assert.equal(data.baseCandidate,'773b30c02afe9e45a4cf9512688700f1e26249ea');assert.equal(data.network,false);
           for(const [path,expected] of Object.entries(data.files)){
             const response=await fetch(origin+'/'+path+'?build='+data.sourceSha,{cache:'no-store',headers:{'Cache-Control':'no-cache','Accept-Encoding':'identity'}});assert.equal(response.status,200,path);
             const bytes=Buffer.from(await response.arrayBuffer()),actual=createHash('sha256').update(bytes).digest('hex');
-            if(actual!==expected)console.log('PUBLIC_ASSET_MISMATCH',path,actual,expected,bytes.length,Object.fromEntries(response.headers));
-            assert.equal(actual,expected,path);
+            if(actual!==expected){
+              const optimized=response.headers.get('cf-polished')||'';
+              if(!path.endsWith('.png')||!response.headers.get('content-type')?.startsWith('image/png')||!optimized.includes('orig_size='))assert.equal(actual,expected,path);
+              const source=readFileSync(path);assert.equal(createHash('sha256').update(source).digest('hex'),expected,path+' source');
+              assert.ok(optimized.includes('orig_size='+source.length),path+' CDN original length');
+              const a=PNG.sync.read(source),b=PNG.sync.read(bytes);
+              assert.equal(a.width,b.width,path+' width');assert.equal(a.height,b.height,path+' height');
+              assert.ok(a.data.equals(b.data),path+' decoded pixels');
+              console.log('PUBLIC_PNG_LOSSLESS_CDN',path,source.length,bytes.length,optimized);
+            }
           }
           console.log('PUBLIC_MANIFEST_VERIFIED',data.sourceSha,Object.keys(data.files).length,data.packageSha256);
           JS
