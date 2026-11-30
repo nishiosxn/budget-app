@@ -174,8 +174,8 @@
 #categories #categoryGrid .cat-budget-tile :is(button,[tabindex]):focus-visible,
 #categories #categoryDistribution .bd-segment:focus-visible,
 :is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(button,input,select,textarea,[tabindex]):focus-visible{
- outline:.125rem solid var(--ux25-focus)!important;
- outline-offset:.125rem;
+ outline:max(2px,.125rem) solid var(--ux25-focus)!important;
+ outline-offset:max(2px,.125rem);
 }
 #categories #categoryDistribution :is(.bd-toolbar,.bd-level) .is-active{
  border-color:var(--accent-ink);

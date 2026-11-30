@@ -227,6 +227,7 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
   await page.waitForFunction(()=>document.querySelector("#categorySettingsBackdrop [role=dialog]").contains(document.activeElement));
   await page.locator("#categorySettingsName").focus();
   await page.keyboard.press("Shift+Tab");
+  await shot(theme+"-"+font+"-dialog-"+width);
   const data=await page.evaluate(()=>{
    const root=document.documentElement,panel=document.querySelector("#categorySettingsBackdrop .sb-settings-modal");
    const cs=e=>getComputedStyle(e),rect=e=>e.getBoundingClientRect();
@@ -240,11 +241,13 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
    const visible=e=>e.getClientRects().length&&cs(e).visibility==="visible"&&!e.closest("[hidden]");
    const controls=[...panel.querySelectorAll("button,input,select")].filter(visible);
    const fields=[...panel.querySelectorAll("label,input,select,button")].filter(e=>visible(e)&&!e.disabled);
+   const ledger=[...document.querySelectorAll("#categories .cat-tile-owner,#categories .cat-tile-kicker,#categories .cat-tile-money-button,#categories .cat-progress-caption,#categories .bd-allocation span,#categories .bd-allocation strong")].filter(visible);
    const focused=document.activeElement,focusStyle=cs(focused);
    const target=panel.querySelector(".sb-settings-submit");
    const zero=dur=>dur.split(",").every(v=>parseFloat(v)===0);
    return {font:root.dataset.appearanceFont,theme:root.dataset.budgetTheme,color:root.style.getPropertyValue("--theme-color"),
-    fontFamily:cs(document.body).fontFamily,modalFont:cs(panel.querySelector("input")).fontFamily,
+    fontFamily:cs(document.body).fontFamily,modalFont:cs(panel.querySelector("input")).fontFamily,ledgerFont:cs(document.querySelector("#categories .cat-tile-name")).fontFamily,
+    ledgerContrast:ledger.map(e=>({label:e.textContent.trim(),ratio:contrast(e)})),
     width:innerWidth,scrollWidth:root.scrollWidth,panelWidth:rect(panel).width,
     minHeight:Math.min(...controls.map(e=>rect(e).height)),minWidth:Math.min(...controls.map(e=>rect(e).width)),
     contrast:fields.map(e=>({label:e.id||e.textContent.trim(),ratio:contrast(e)})),
@@ -254,13 +257,14 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
   });
   assert.equal(data.font,font);assert.equal(data.theme,theme);assert.equal(data.color,customColor);
   assert.equal(data.modalFont,data.fontFamily,JSON.stringify(data));
+  assert.equal(data.ledgerFont,data.fontFamily,JSON.stringify(data));
   assert.ok(data.scrollWidth<=width+1&&data.panelWidth<=width+1,JSON.stringify(data));
   assert.ok(data.minHeight>=43.9&&data.minWidth>=43.9,JSON.stringify(data));
   assert.ok(data.panelContrast>=4.5&&data.contrast.every(x=>x.ratio>=4.5),JSON.stringify(data));
+  assert.ok(data.ledgerContrast.length>0&&data.ledgerContrast.every(x=>x.ratio>=4.5),JSON.stringify(data));
   assert.equal(data.focus.id,"categorySettingsClose");
   assert.ok(data.focus.style!=="none"&&data.focus.width>=2&&data.focus.ratio>=3,JSON.stringify(data));
   assert.ok(data.reduced&&data.inert,JSON.stringify(data));
-  await shot(theme+"-"+font+"-dialog-"+width);
   await dialog.locator(".sb-settings-submit").focus();
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(()=>document.activeElement.id),"categorySettingsClose");
