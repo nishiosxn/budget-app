@@ -175,7 +175,7 @@ end $$;
 do $$
 declare
  h uuid:='10000000-0000-4000-8000-000000000001';
- actor uuid:='20000000-0000-4000-8000-000000000001';
+ actor_id uuid:='20000000-0000-4000-8000-000000000001';
  partner uuid:='20000000-0000-4000-8000-000000000002';
  outsider uuid:='20000000-0000-4000-8000-000000000003';
  req uuid:=gen_random_uuid();
@@ -185,18 +185,18 @@ begin
  assert not has_function_privilege('anon','public.v31_release_atomic_review(uuid,uuid,uuid,text,jsonb)','execute');
  assert not has_function_privilege('authenticated','public.v31_release_atomic_review(uuid,uuid,uuid,text,jsonb)','execute');
  assert not has_table_privilege('authenticated','private.v31_assistant_release','update');
- assert public.v31_release_roster(h,actor) is null;
+ assert public.v31_release_roster(h,actor_id) is null;
  update private.v31_assistant_release set enabled=true where singleton;
- assert cardinality(public.v31_release_roster(h,actor))=2;
+ assert cardinality(public.v31_release_roster(h,actor_id))=2;
  assert public.v31_release_roster(h,outsider) is null;
  payload:=jsonb_build_array(jsonb_build_object('kind','create_category','name','Release gate test','owner','B','month','2025-01','date','2025-01-10','budgetCents',1000,'expenseCents',null));
- assert public.v31_release_atomic_review(h,actor,req,'prepare',payload)->>'status'='prepared';
+ assert public.v31_release_atomic_review(h,actor_id,req,'prepare',payload)->>'status'='prepared';
  update private.v31_assistant_release set enabled=false where singleton;
- assert public.v31_release_atomic_review(h,actor,req,'commit')->>'status'='forbidden';
+ assert public.v31_release_atomic_review(h,actor_id,req,'commit')->>'status'='forbidden';
  update private.v31_assistant_release set enabled=true where singleton;
  -- Simulate a changed roster without deleting any data: swap the saved roster in the disposable fixture.
- update private.smart_assistant_reviews set release_roster=array[actor,outsider] where household_id=h and request_id=req;
- assert public.v31_release_atomic_review(h,actor,req,'commit')->>'status'='forbidden';
+ update private.smart_assistant_reviews set release_roster=array[actor_id,outsider] where household_id=h and request_id=req;
+ assert public.v31_release_atomic_review(h,actor_id,req,'commit')->>'status'='forbidden';
  assert not exists(select from public.categories where name='Release gate test');
  update private.v31_assistant_release set enabled=false where singleton;
 end $$;
