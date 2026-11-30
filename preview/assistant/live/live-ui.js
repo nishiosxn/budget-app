@@ -4,6 +4,37 @@
  const appSession=native?globalThis.SmartBudgetNativeSession:globalThis.SmartBudgetAssistantSession;
  const core=globalThis.SmartBudgetAssistantCore;
  let session=null,history=[],epoch=0,busy=false,pendingReview=null,usageRequest=0,confirmationStarted=false,atomicClient=null;
+ let analysisAbort=null;
+ const explicitCorrection=/^(?:non\b|corrige\b|rectifie\b|modifie\b|remplace\b|finalement\b|je voulais dire\b|plut[oô]t\b)/iu;
+ const shortReply=/^(?:\d{1,6}(?:[,.]\d{1,2})?\s*(?:€|euros?)|avant-hier|hier|aujourd'hui|\d{4}-\d{2}-\d{2})[.!?]?$/iu;
+ function nativePrior(command){
+  const t=core.normalizeLanguage(command);
+  if(!explicitCorrection.test(t)&&!(history.at(-1)?.result.kind==="clarify"&&shortReply.test(t)))return [];
+  const prior=history.slice(-2).map(turn=>JSON.parse(JSON.stringify(turn)));
+  // A directly edited card, rather than a stale assistant output, is authoritative for a follow-up.
+  if(pendingReview?.kind==="draft"&&prior.at(-1)?.result.kind==="draft"){
+   const checked=core.validateReview(pendingReview,ruleContext);
+   if(checked.ok)prior[prior.length-1].result=checked.value;
+  }
+  return prior;
+ }
+ function nativeContext(prior){
+  const host=$("nativeConversationContext");if(!host)return;
+  host.replaceChildren();host.hidden=!prior.length;
+  for(const turn of prior){
+   const line=document.createElement("div");line.className="native-turn";
+   const prompt=document.createElement("p");prompt.textContent=turn.command;
+   const reply=document.createElement("p");reply.className="native-turn-reply";
+   reply.textContent=turn.result.kind==="clarify"?turn.result.message:turn.result.operations.map(op=>op.label+" · "+euro(op.amountCents)+" · "+op.date).join(" / ");
+   line.append(prompt,reply);host.append(line);
+  }
+ }
+ function nativeError(message){
+  status.textContent=message+(pendingReview?" La proposition précédente est conservée.":" Ta saisie est conservée.");
+  $("pilotAssistant").dataset.state="error";$("cancel").hidden=false;
+ }
+ function stopAnalysis(){analysisAbort?.abort();analysisAbort=null;if(native){input.readOnly=false;result.inert=false;result.removeAttribute("aria-busy")}}
+
  const euro=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n/100);
  function focusInput(){requestAnimationFrame(()=>{if(session&&!$("pilotAssistant").hidden){resizeComposer();input.focus()}})}
  const confirmDiscard=message=>globalThis.SmartBudgetAssistantInteraction.confirmDiscard(message);
@@ -771,7 +802,7 @@
 
   const group=document.createElement("div");group.className="pilot-review";result.append(group);
   function active(){return !busy&&pendingReview===review&&!locked}
-  function sync(){review.operations=entries.map(e=>e.op);history=[]}
+  function sync(){review.operations=entries.map(e=>e.op);if(!native)history=[]}
   function renderEdit(card,entry,i){
    const o=entry.op,parts=o.kind==="expense"?core.expenseLabelParts(o.label):{merchant:o.label,detail:null};
    const options=(op)=>[{value:"",name:"Choisir une catégorie"},...reviewEditor.choices(op,ctx)];
@@ -916,7 +947,7 @@
   }
   draw();
  }
- function wipe(){confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
+ function wipe(){if(native){stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Smart Assistant · Que souhaites-tu faire ?";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
  function logout(){sharedRules?.reset();epoch++;usageRequest++;session=null;atomicClient=null;ruleContext=null;personalRules=Object.create(null);showRules();ruleNotice("");busy=false;send.disabled=false;$("cancel").disabled=false;$("pilotLogout").disabled=false;wipe();resetMeter();$("pilotAssistant").hidden=!native;$("pilotSession").hidden=true;if(native){status.textContent="";status.dataset.source="";$("ruleMerchant").value="";$("allowGemma").checked=false;}$("pilotLogin").hidden=false;$("pilotPassword").value="";$("pilotLoginStatus").textContent="Session terminée."}
  function headers(token){return {apikey:native?appSession.publicKey:PILOT_PUBLIC_KEY,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}
  async function json(path,options){
@@ -1007,24 +1038,30 @@
   finally{$("pilotSignIn").disabled=false}
  });
  $("pilotLogout").addEventListener("click",async()=>{if(busy)return;if(send.disabled&&pendingReview&&!window.confirm("Vérifie l’historique du foyer avant de ressaisir un lot dont l’enregistrement n’est pas vérifié. Se déconnecter ?"))return;if(!await askDiscard())return;if(input.value.trim()&&!await confirmDiscard("Se déconnecter et abandonner la demande non envoyée ?"))return;logout();if(appSession&&!native)location.assign("../")});
- $("cancel").addEventListener("click",async()=>{if(confirmationStarted&&(busy||send.disabled)||!await askDiscard())return;if(busy&&!await confirmDiscard("Interrompre l’analyse et commencer une nouvelle demande ?"))return;if(!busy&&input.value.trim()&&!await confirmDiscard("Abandonner la demande non envoyée ?"))return;epoch++;busy=false;send.disabled=false;wipe();status.textContent="Nouvelle demande."});
+ $("cancel").addEventListener("click",async()=>{if(native&&busy){epoch++;busy=false;send.disabled=false;stopAnalysis();$("pilotAssistant").dataset.state=pendingReview?"review":"initial";status.textContent="Analyse annulée. Aucune opération enregistrée.";focusInput();return}if(confirmationStarted&&(busy||send.disabled)||!await askDiscard())return;if(busy&&!await confirmDiscard("Interrompre l’analyse et commencer une nouvelle demande ?"))return;if(!busy&&input.value.trim()&&!await confirmDiscard("Abandonner la demande non envoyée ?"))return;epoch++;busy=false;send.disabled=false;wipe();status.textContent="Nouvelle demande."});
  document.querySelectorAll("[data-assistant-suggestion]").forEach(b=>b.addEventListener("click",async()=>{if(busy||send.disabled)return;if(input.value.trim()&&!await confirmDiscard("Remplacer le texte de la demande par cet exemple ?"))return;voice.stop({discard:true});input.value=b.dataset.assistantSuggestion;resizeComposer();input.focus()}));
  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
  
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(!session||busy||send.disabled||native&&!appSession.same(session))return;voice.stop();
   if(atomicClient?.pending().length){renderPendingConfirmation();return}
-  const command=input.value.trim();if(!command)return;if(!await askDiscard()||busy||send.disabled)return;$("pilotAssistant").dataset.state="analysis";$("pilotExamples").open=false;
-  pendingReview=null;status.dataset.source="";result.replaceChildren();$("pilotSubmittedText").textContent=command;$("pilotSubmitted").hidden=false;const current=++epoch;busy=true;send.disabled=true;status.textContent="Analyse de ta demande…";
+  const command=input.value.trim();if(!command)return;
+  const submittedSession=session,submitEpoch=epoch;
+  const prior=native?nativePrior(command):history;
+  const follows=native&&(explicitCorrection.test(core.normalizeLanguage(command))||prior.length>0);
+  if((!follows&&!await askDiscard())||busy||send.disabled||native&&(submitEpoch!==epoch||session!==submittedSession||!appSession.same(submittedSession)||input.value.trim()!==command))return;
+  $("pilotAssistant").dataset.state="analysis";$("pilotExamples").open=false;
+  if(!native){pendingReview=null;result.replaceChildren()}else{nativeContext(prior);$("cancel").hidden=false;input.readOnly=true;result.inert=true;result.setAttribute("aria-busy","true");analysisAbort=new AbortController()}
+  status.dataset.source="";$("pilotSubmittedText").textContent=command;$("pilotSubmitted").hidden=false;const current=++epoch;busy=true;send.disabled=true;status.textContent="Analyse de ta demande…";
   let receivedResponse=false;
-  try{const r=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify({householdId:session.householdId,command,context:appSession?appSession.context():{},...(appSession&&!$("allowGemma").checked?{localOnly:true}:{}),...(history.length?{history}:{})})});
-   if(current!==epoch)return;
+  try{const r=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify({householdId:session.householdId,command,context:appSession?appSession.context():{},...(appSession&&!$("allowGemma").checked?{localOnly:true}:{}),...(prior.length?{history:prior}:{}),}) ,...(native?{signal:analysisAbort.signal}:{})});
+   if(current!==epoch||native&&!appSession.same(submittedSession))return;
    receivedResponse=true;
    if(r.body.metering)displayLastMeter(r.body.metering);
-   void refreshQuota();
+   if(!native)void refreshQuota();
    if(r.status===401){logout();$("pilotLoginStatus").textContent="Session expirée. Reconnecte-toi.";return}
-   if(!r.ok){status.textContent=errorMessages[r.body.error]||"Erreur de la passerelle IA ("+r.status+").";return}
-   const ctx=r.body.context,checked=r.body.result?.kind==="categoryDraft"?core.validateCategoryDraft(r.body.result,ctx):r.body.result?.kind==="mixedDraft"?core.validateMixedDraft(r.body.result,ctx):r.body.result?.kind==="draft"?core.validateReview(r.body.result,ctx):core.validateResult(r.body.result,ctx);if(!checked.ok){status.textContent="Brouillon refusé : "+checked.error;return;}
+   if(!r.ok){const message=r.body.error==="local_only"&&native?"Je n’ai pas compris toute la demande. Indique le type d’opération, le montant et la catégorie ou le magasin.":errorMessages[r.body.error]||"Erreur de l’assistant ("+r.status+").";if(native)nativeError(message);else status.textContent=message;return}
+   const ctx=r.body.context,checked=r.body.result?.kind==="categoryDraft"?core.validateCategoryDraft(r.body.result,ctx):r.body.result?.kind==="mixedDraft"?core.validateMixedDraft(r.body.result,ctx):r.body.result?.kind==="draft"?core.validateReview(r.body.result,ctx):core.validateResult(r.body.result,ctx);if(!checked.ok){if(native)nativeError("Proposition refusée : "+checked.error);else status.textContent="Brouillon refusé : "+checked.error;return;}
    pendingReview=null;result.replaceChildren();input.value="";resizeComposer();const v=checked.value;
    // Analysis is complete. Render the review with its real interactive state.
    // No await between this transition and rendering; send stays disabled until finally.
@@ -1037,12 +1074,15 @@
    else if(v.kind==="query"){append(queries[v.query]+" · "+monthReviewDate(v.month+"-01",ctx)+(v.compareMonth?" / "+monthReviewDate(v.compareMonth+"-01",ctx):"")+(v.categoryId?" · "+(ctx.categories.find(c=>c.id===v.categoryId)?.name||"Catégorie"):""));append("Consultation comprise. Calcul à raccorder à l’application complète.");}
    else append(v.message);
    $("pilotAssistant").dataset.state="review";requestAnimationFrame(()=>{if(current===epoch&&result.childNodes.length)result.focus()});
-   history=["draft","clarify"].includes(v.kind)?[...history,{command,result:v}].slice(-2):[];$("cancel").hidden=false;
+   history=["draft","clarify"].includes(v.kind)?[...(native?prior:history),{command,result:JSON.parse(JSON.stringify(v))}].slice(-2):[];
+   if(native&&v.kind==="clarify"&&prior.some(t=>t.result.kind==="draft"))history=[prior.findLast(t=>t.result.kind==="draft"),{command,result:v}];
+   if(native){$("pilotAssistant").dataset.state=v.kind==="clarify"?"clarify":"review";input.placeholder=v.kind==="clarify"?"Précise ta demande…":"Smart Assistant · Que souhaites-tu faire ?";}
+   $("cancel").hidden=false;
    const local=r.body.metering?.source==="local-rules";
    status.dataset.source=local?"smart-engine":"gemma";
    const tokenCount=r.body.metering?.tokens?.total;
    status.textContent=native&&local?"":local?"Smart Engine · 0 token IA":("Gemma 4 · "+(Number.isSafeInteger(tokenCount)?new Intl.NumberFormat("fr-FR").format(tokenCount)+" tokens":"tokens non disponibles"));
-  }catch{if(current===epoch){status.textContent=receivedResponse?"Impossible d’afficher la proposition. Aucune opération enregistrée.":"Communication interrompue. Réessaie sans envoi automatique.";if(!receivedResponse)void refreshQuota()}}
-  finally{if(current===epoch){busy=false;send.disabled=false}}
+  }catch{if(current===epoch&&(!native||appSession.same(submittedSession))){const message=receivedResponse?"Impossible d’afficher la proposition. Aucune opération enregistrée.":"Communication interrompue. Réessaie sans envoi automatique.";if(native)nativeError(message);else{status.textContent=message;if(!receivedResponse)void refreshQuota()}}}
+  finally{if(current===epoch){busy=false;send.disabled=false;if(native)stopAnalysis()}}
  });
 })();
