@@ -59,14 +59,14 @@ function reconcileIds(i){
 }
 let reconcileJob=null;
 const syncNode=document.getElementById("nativeReconcileStatus");
-function showReconcile(message){syncNode.hidden=!message;syncNode.textContent=message}
+function showReconcile(message,state="pending"){syncNode.hidden=!message;document.getElementById("nativeReconcileReceipt").hidden=!message;syncNode.dataset.state=message?state:"";syncNode.textContent=message}
 function receiptVerified(receipt,expected){
  if(!same(expected))throw Error("Session modifiée.");
  localStorage.setItem(reconcilePrefix(expected)+receipt.requestId,"1");
 }
 function reconcile(expected=identity(),force=false){
  if(!expected||!same(expected))return Promise.resolve("inactive");
- let keys;try{keys=reconcileIds(expected)}catch{showReconcile("Reçu à vérifier : stockage indisponible.");return Promise.resolve("error")}
+ let keys;try{keys=reconcileIds(expected)}catch{showReconcile("Reçu à vérifier : stockage indisponible.","error");return Promise.resolve("error")}
  if(!keys.length&&!force)return Promise.resolve("synced");
  if(reconcileJob?.scope===scope(expected)){if(force)reconcileJob.again=true;return reconcileJob.promise}
  const entry={scope:scope(expected),promise:null,again:false,finished:false};
@@ -76,12 +76,12 @@ function reconcile(expected=identity(),force=false){
   if(!same(expected))return "inactive";
   if(outcome==="synced"){
    for(const key of keys)localStorage.removeItem(key);
-   showReconcile(reconcileIds(expected).length?"Reçu vérifié · actualisation en attente.":"Reçu vérifié · budget actualisé.");entry.finished=true;
-  }else if(outcome==="conflict")showReconcile("Reçu vérifié · résous le conflit de synchronisation avant l’actualisation.");
-  else if(outcome==="offline")showReconcile("Reçu vérifié · actualisation à la reconnexion.");
+   const remaining=reconcileIds(expected).length;showReconcile(remaining?"Reçu vérifié · actualisation en attente.":"Reçu vérifié · budget actualisé.",remaining?"pending":"synced");entry.finished=true;
+  }else if(outcome==="conflict")showReconcile("Reçu vérifié · résous le conflit de synchronisation avant l’actualisation.","conflict");
+  else if(outcome==="offline")showReconcile("Reçu vérifié · actualisation à la reconnexion.","offline");
   else showReconcile("Reçu vérifié · actualisation du budget en attente.");
   return outcome;
- }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.");return "error"}).finally(()=>{if(reconcileJob===entry){reconcileJob=null;try{if(entry.finished&&same(expected)&&(entry.again||reconcileIds(expected).length))queueMicrotask(()=>void reconcile(expected,entry.again))}catch{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.")}}});
+ }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.","error");return "error"}).finally(()=>{if(reconcileJob===entry){reconcileJob=null;try{if(entry.finished&&same(expected)&&(entry.again||reconcileIds(expected).length))queueMicrotask(()=>void reconcile(expected,entry.again))}catch{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.","error")}}});
  reconcileJob=entry;return entry.promise;
 }
 onChange(()=>{reconcileJob=null;showReconcile("");const active=identity();if(active)void reconcile(active)});
@@ -94,7 +94,7 @@ window.addEventListener("smart-budget:reconcile",e=>{
 globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,confirm,fixtureAtomic,receiptVerified,reconcile,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
 const scripts=["js/assistant-core.js","preview/assistant/live/category-rules.js","js/assistant-voice.js","preview/assistant/live/review-editor.js","preview/assistant/live/interaction.js","assistant/shared-rules.js","preview/assistant/live/confirmation.js","preview/assistant/live/live-ui.js"];
 const loaded=new Set();let pending=null;
-function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c5";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
+function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c6";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
 function prepare(){
  if(pending)return pending;
  const job=(async()=>{try{for(const path of scripts)if(!loaded.has(path))await load(path);
