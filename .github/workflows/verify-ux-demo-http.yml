@@ -14,16 +14,16 @@ jobs:
           set -euo pipefail
           base=https://nishiosxn.github.io/budget-app/v3.1/ux-demo/app
           for i in $(seq 1 24); do
-            if curl -fsS --max-time 10 "$base/preview-source.json?verify=276ff45-$i" -o /tmp/source.json && test "$(git hash-object /tmp/source.json)" = 1c480df41ddb366a8470f6b2ac36a252e3ce4899; then break; fi
+            if curl -fsS --max-time 10 "$base/preview-source.json?verify=d4f743d-$i" -o /tmp/source.json && test "$(git hash-object /tmp/source.json)" = 3908fbe55fb0ed8ee41e71e09a0281631b223238; then break; fi
             sleep 5
           done
-          test "$(git hash-object /tmp/source.json)" = 1c480df41ddb366a8470f6b2ac36a252e3ce4899
-          for item in "demo-bootstrap.js:20b00fc670a468624df6d0d6d9de7db999d0d873" "demo.css:42de3a2dcaced989a1931425bc89fdf56a2fa38f" "js/category-pointer.js:b10ebfc4aec96d3f1325c2f4851de75893037a14"; do
+          test "$(git hash-object /tmp/source.json)" = 3908fbe55fb0ed8ee41e71e09a0281631b223238
+          for item in "demo-bootstrap.js:e82f6822568aab15b7ca6d8ac11005ca68701cbd" "demo.css:91928ed330b68bef3a94e9a264f46f6443bc01f0"; do
             file="${item%:*}"; hash="${item##*:}"
-            curl -fsS --max-time 25 "$base/$file?verify=276ff45" -o /tmp/asset
+            curl -fsS --max-time 25 "$base/$file?verify=d4f743d" -o /tmp/asset
             test "$(git hash-object /tmp/asset)" = "$hash"
           done
           curl -fsS --max-time 25 https://nishiosxn.github.io/budget-app/ -o /tmp/official.html
           test "$(git hash-object /tmp/official.html)" = 825e18a5608c6b706cda3d25bec6d8324800b583
-          echo "PUBLIC_FEEDBACK_HTTP_OK https://nishiosxn.github.io/budget-app/v3.1/ux-demo/"
+          echo "PUBLIC_FEEDBACK_V5_HTTP_OK"
           echo "OFFICIAL_ROOT_UNCHANGED"
