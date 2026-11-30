@@ -105,6 +105,7 @@ test("UX2 baseline: actual category page, read-only interactions and local house
    return {viewport:innerWidth,scrollWidth:root.scrollWidth,pageHeight:root.scrollHeight,tileCount:tiles.length,
     minActionHeight:Math.min(...actions.map(e=>rect(e).height)),minActionWidth:Math.min(...actions.map(e=>rect(e).width)),
     outside:tiles.filter(e=>rect(e).right>innerWidth+1||rect(e).left< -1).map(e=>e.dataset.categoryRow),
+    overflowing:[...document.querySelectorAll('#categoryGrid *')].filter(e=>e instanceof HTMLElement&&visible(e)&&rect(e).right>innerWidth+1).slice(0,12).map(e=>({class:e.className,right:Math.round(rect(e).right)})),
     groupWidths:groups.map(e=>Math.round(rect(e).width)),
     groupHeights:groups.map(e=>Math.round(rect(e).height)),
     warning:tokens.getPropertyValue("--sb-warning").trim(),danger:tokens.getPropertyValue("--sb-danger").trim()};
