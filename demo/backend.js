@@ -92,9 +92,17 @@ root.addEventListener("DOMContentLoaded",()=>{
   const status=compact.querySelector("#sbAssistantStatus");
   const clearLegacy=()=>{if(status&&(/laboratoire/i.test(status.textContent)||/aucune écriture financière par l’IA/i.test(status.textContent)))status.textContent=""};
   clearLegacy();if(status)new MutationObserver(clearLegacy).observe(status,{childList:true,subtree:true,characterData:true});
+  // The retired details-based loader used inert until its toggle loaded the laboratory.
+  // This independent entry form only navigates to the already isolated full assistant.
+  form.inert=false;
   const fit=()=>{input.style.height="auto";input.style.height=Math.min(112,Math.max(44,input.scrollHeight))+"px"};
   input.addEventListener("input",fit);
-  compact.addEventListener("click",e=>{if(e.target.closest("[data-assistant-suggestion]"))queueMicrotask(fit)});
+  for(const button of compact.querySelectorAll("[data-assistant-suggestion]")){
+   button.inert=false;
+   button.addEventListener("click",()=>{input.value=button.dataset.assistantSuggestion;fit();input.focus()});
+  }
+  input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
+
   form.addEventListener("submit",e=>{
    e.preventDefault();e.stopImmediatePropagation();const command=input.value.trim();if(!command)return;
    try{storage.setItem(draftKey,JSON.stringify({command,at:Date.now()}));const link=document.querySelector("[data-open-assistant]");location.assign(link?.href||new URL("assistant/",location.href));}
