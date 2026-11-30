@@ -748,3 +748,7 @@ Retrait du wrapper grid vide et alignement du bouton Nouvelle demande en enfant 
 
 ### 31z — Protection de consommation IA
 Local : achats simples chez toute enseigne non ambiguë sans catégorie inventée, Décathlon reconnu. Edge : sortie plafonnée à 1024 tokens ; réservation conservatrice limitée à 320 neurones internes par prompt, pas d'inférence sur payload trop gros. Tests de limites et non-régressions. Les coûts réels peuvent différer des estimations.
+
+### UX8 — finition des captures et isolation de la démo
+- Captures réelles de la recette 46517052435 : regroupement des trois indicateurs sur mobile, libellés de filtres raccourcis, objectifs présentés en cartes. Aucun changement de calcul.
+- Démo : le test Chromium a atteint tous les écrans, la création d'objectif et la réponse Assistant, sans réseau externe ni erreur JS. Après ouverture directe, le stockage est volontairement neutralisé ; vérifier la sentinelle depuis la page parente plutôt que depuis le shim. Nouvelle recette requise.

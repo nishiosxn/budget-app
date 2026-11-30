@@ -31,7 +31,7 @@ function historyUpdateCategoryOptions(tx){
   options.set(t.category,catById(t.category,t.type)?.name||"Catégorie");
  }
  const entries=[...options].sort((a,b)=>a[1].localeCompare(b[1],"fr"));
- const markup='<option value="all">Toutes les catégories</option>'+entries.map(
+ const markup='<option value="all">Toutes</option>'+entries.map(
   ([id,name])=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(name)+'</option>'
  ).join("");
  if(select.innerHTML!==markup)select.innerHTML=markup;

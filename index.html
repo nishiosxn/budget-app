@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux8-full1" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux8-full2" />
   <link rel="stylesheet" href="css/assistant-native.css?v=ux3-order2" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -108,8 +108,6 @@
           <article class="card kpi"><div class="kpi-label">Épargne <span data-person-label="B">Personne 1</span></div><div class="kpi-value" id="saveB">0 €</div><div class="kpi-sub savings-sub"><span>Cumul</span><strong id="saveBCumulative">0 €</strong></div></article>
           <article class="card kpi" data-household-person="A"><div class="kpi-label">Épargne <span data-person-label="A">Personne 2</span></div><div class="kpi-value" id="saveA">0 €</div><div class="kpi-sub savings-sub"><span>Cumul</span><strong id="saveACumulative">0 €</strong></div></article>
         </div>
-      </div>
-
       <section class="overview-ledger" aria-label="Budget et comptes">
         <article class="card overview-indicator">
           <h2>Budget restant</h2>
@@ -122,6 +120,9 @@
           <p id="overviewAccountNote">Solde initial + mouvements du budget</p>
         </article>
       </section>
+      </div>
+
+
       <div class="section-head"><h2>Comptes individuels</h2><span>Soldes de départ et mouvements du mois</span></div>
       <div class="people">
         <article class="card person">
@@ -164,19 +165,19 @@
         <div class="history-filter-fields">
           <label class="history-filter-field" for="historyTypeFilter">
             <span>Type</span>
-            <select id="historyTypeFilter"><option value="all">Tous les types</option><option value="expense">Dépenses</option><option value="income">Revenus</option><option value="saving">Épargne</option></select>
+            <select id="historyTypeFilter"><option value="all">Tous</option><option value="expense">Dépenses</option><option value="income">Revenus</option><option value="saving">Épargne</option></select>
           </label>
           <label class="history-filter-field" for="historyOwnerFilter">
             <span>Personne</span>
-            <select id="historyOwnerFilter"><option value="all">Toutes les personnes</option><option value="B">Personne 1</option><option value="A">Personne 2</option><option value="common">À deux</option></select>
+            <select id="historyOwnerFilter"><option value="all">Toutes</option><option value="B">Personne 1</option><option value="A">Personne 2</option><option value="common">À deux</option></select>
           </label>
           <label class="history-filter-field" for="historyCategoryFilter">
             <span>Catégorie</span>
-            <select id="historyCategoryFilter"><option value="all">Toutes les catégories</option></select>
+            <select id="historyCategoryFilter"><option value="all">Toutes</option></select>
           </label>
           <label class="history-filter-field" for="historySortFilter">
             <span>Trier par</span>
-            <select id="historySortFilter"><option value="newest">Date · récent d’abord</option><option value="oldest">Date · ancien d’abord</option><option value="amount-desc">Montant · décroissant</option><option value="amount-asc">Montant · croissant</option></select>
+            <select id="historySortFilter"><option value="newest">Récent d’abord</option><option value="oldest">Ancien d’abord</option><option value="amount-desc">Montant ↓</option><option value="amount-asc">Montant ↑</option></select>
           </label>
         </div>
         <button id="historyResetFilters" type="button" class="history-reset-filters" hidden>Effacer les filtres</button>
@@ -570,7 +571,7 @@
 <script src="js/appearance.js?v=31as" defer></script>
 <script src="js/calculations.js" defer></script>
 <script src="js/ui.js?v=ux7" defer></script>
-<script src="js/history-filters.js?v=20261116-v29a" defer></script>
+<script src="js/history-filters.js?v=ux8-full2" defer></script>
 <script src="js/categories.js" defer></script>
 <script src="js/category-controls.js?v=ux24" defer></script>
 <script src="js/category-pointer.js?v=ux24" defer></script>

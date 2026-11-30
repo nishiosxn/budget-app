@@ -386,3 +386,20 @@
 @media(forced-colors:active){
  #overview :is(button,input,select):focus-visible,#history :is(button,input,select):focus-visible,#tracking :is(button,input,select,summary,[tabindex]):focus-visible,#settingsBackdrop :is(button,input,select,summary,[tabindex]):focus-visible{outline-color:Highlight!important}
 }
+
+/* UX8 — keep the three key balances together on narrow screens. */
+#overview .hero-grid>.overview-ledger{grid-column:1/-1;margin:0}
+@media(max-width:56.25rem){
+ #overview .hero-grid>.balance-card{grid-row:1}
+ #overview .hero-grid>.overview-ledger{grid-row:2}
+ #overview .hero-grid>.kpi-stack{grid-row:3}
+ #overview .overview-ledger{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+ #overview .overview-indicator{padding:.75rem}
+ #overview .overview-indicator h2{font-size:.8125rem}
+ #overview .overview-indicator strong{font-size:clamp(1.05rem,.85rem + 1vw,1.5rem)}
+ #overview .overview-indicator p{font-size:.75rem}
+}
+@media(max-width:22rem){#overview .overview-ledger{grid-template-columns:minmax(0,1fr)}}
+#financialGoalList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.75rem}
+#financialGoalList .financial-goal-row{border:1px solid var(--line);border-radius:.625rem;padding:.875rem;min-width:0;background:var(--panel)}
+#financialGoalList>.empty{grid-column:1/-1}

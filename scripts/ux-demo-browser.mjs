@@ -43,6 +43,8 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  assert.equal(await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).filter({visible:true}).count()===0||await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).first().isDisabled(),true);
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
  await page.goto(origin+"/demo/app/index.html");await page.getByText("démonstration isolée").waitFor();
+ assert.equal(await page.evaluate(()=>localStorage.getItem("budget-foyer-v2.5")),null);
+ await page.goto(origin+"/");
  assert.equal(await page.evaluate(()=>localStorage.getItem("budget-foyer-v2.5")),"PARENT-SENTINEL");
  console.log("UX_DEMO_ISOLATION_OK",process.env.SB_NATIVE_BROWSER||"chromium");
 });
