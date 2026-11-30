@@ -745,7 +745,7 @@
      if(!still())return;
      if(!r.ok&&[409,422].includes(r.status)){
       attempted=false;requestId=null;saveError=errorMessages[r.body?.error]||"Lot refusé, aucune écriture. Reformule la demande.";
-      if(atom){stale=true;saveError=outdatedReview;confirmationStarted=false}
+      if(atom){stale=true;saveError=outdatedReview;confirmationStarted=false;if(native){pendingReview=null;history=[];nativeIntent="";nativeContext([])}}
       status.textContent=saveError;return;
      }
      if(!r.ok||r.body.commit?.kind!=="batch"||r.body.commit?.requestId!==requestId||
@@ -944,7 +944,7 @@
      if(!still())return;
      if(!r.ok&&[409,422].includes(r.status)){
       attempted=false;requestId=null;saveError=errorMessages[r.body?.error]||"Lot refusé, aucune écriture. Actualise les budgets.";
-      if(atom){stale=true;saveError=outdatedReview;confirmationStarted=false}
+      if(atom){stale=true;saveError=outdatedReview;confirmationStarted=false;if(native){pendingReview=null;history=[];nativeIntent="";nativeContext([])}}
       status.textContent=saveError;return;
      }
      if(!r.ok||r.body.commit?.requestId!==requestId||r.body.commit?.count!==entries.length||
