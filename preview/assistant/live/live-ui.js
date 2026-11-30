@@ -467,7 +467,7 @@
    group.append(note);
    if(!locked){
     const actions=document.createElement("div");actions.className="pilot-review-actions";
-    const cancel=reviewButton("Abandonner la proposition"),confirm=reviewButton(attempted?"Réessayer":mode==="create"?"Créer et enregistrer":"Enregistrer la dépense","sb-assistant-send");
+    const cancel=reviewButton(native?"Abandonner":"Abandonner la proposition"),confirm=reviewButton(attempted?"Réessayer":mode==="create"?"Créer et enregistrer":"Enregistrer la dépense","sb-assistant-send");
     cancel.disabled=attempted||saving;
     confirm.disabled=native&&!atomicEnabled(ctx)||(attempted?saving:!active()||(mode==="create"?!buildDraft().ok:!existingDraft().ok));if(native&&!atomicEnabled(ctx))confirm.textContent="Confirmation indisponible";
     if(mode==="create")confirmButton=confirm;
@@ -552,7 +552,7 @@
    const monthly="Budget mensuel reconduit à partir de "+monthReviewDate(draft.month+"-01",ctx)+".";
    safe.textContent=created?"Catégorie créée dans le foyer de test. "+(draft.budgetCents===null?"":monthly)+(draft.expenseCents!==null?" Dépense initiale enregistrée.":""):locked?(saveError||"Simulation terminée · aucune écriture."):saveError||(canWrite?(draft.budgetCents===null?"Confirmer enregistre la catégorie"+(draft.expenseCents!==null?" et sa dépense initiale.":"."):monthly+" Confirmer enregistre "+(draft.expenseCents!==null?"la catégorie, son budget et la dépense initiale ensemble.":"la catégorie et son budget ensemble.")):"Simulation uniquement · aucune écriture sur cette demande.");
    group.append(safe);
-   const actions=document.createElement("div");actions.className="pilot-review-actions";const cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(canWrite?"Confirmer":"Simuler","sb-assistant-send");
+   const actions=document.createElement("div");actions.className="pilot-review-actions";const cancel=reviewButton(native?"Abandonner":"Abandonner la proposition"),ok=reviewButton(canWrite?"Confirmer":"Simuler","sb-assistant-send");
    cancel.disabled=locked||saving||atom&&requestId!==null;ok.disabled=native&&(!atom||!canWrite)||locked||saving||editing||canWrite&&!atom&&draft.budgetCents===null||!core.validateCategoryDraft(draft,ctx).ok;if(native&&(!atom||!canWrite)){ok.textContent="Confirmation indisponible";safe.textContent="Proposition non enregistrable pendant cette étape."; }
    if(atom&&requestId!==null)ok.textContent="Réessayer";
    cancel.addEventListener("click",async()=>{if(active()&&await askDiscard()){wipe();status.textContent="Brouillon annulé."}});
@@ -730,7 +730,7 @@
     real?"Confirmer enregistre toutes les opérations ou aucune. Budget de nouvelle catégorie reconduit chaque mois.":"Simulation uniquement · aucune écriture.");
    group.append(note);
    const actions=document.createElement("div");actions.className="pilot-review-actions";
-   const cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?"Confirmer les "+(draft.operations.length+draft.categories.length)+" opérations":"Simuler","sb-assistant-send");
+   const cancel=reviewButton(native?"Abandonner":"Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?"Confirmer les "+(draft.operations.length+draft.categories.length)+" opérations":"Simuler","sb-assistant-send");
    cancel.disabled=locked||saving||attempted;ok.disabled=native&&(!atom||!real)||locked||saving||stale||editing!==-1||!ready;if(native&&(!atom||!real)){ok.textContent="Confirmation indisponible";note.textContent="Proposition non enregistrable pendant cette étape."; }
    cancel.addEventListener("click",async()=>{if(active()&&await askDiscard()){wipe();status.textContent="Brouillon annulé."}});
    ok.addEventListener("click",async()=>{
@@ -794,7 +794,7 @@
  }
  function setSavingPilot(value){
   if(value)confirmationStarted=true;
-  if(native){input.readOnly=value;if(!value&&!atomicClient?.pending().length)confirmationStarted=false;}
+  if(native){input.readOnly=value;$("pilotAssistant").classList.toggle("native-confirming",value);result.setAttribute("aria-busy",String(value));if(!value&&!atomicClient?.pending().length)confirmationStarted=false;}
   busy=value;send.disabled=value;$("cancel").disabled=value;$("pilotLogout").disabled=value;
  }
  function renderDraft(v,ctx,previews,suggestions,sourceCommand){
@@ -926,7 +926,7 @@
    const checked=reviewEditor.validate(entries,ctx),creationKeys=[...new Set(entries.filter(e=>e.op.categoryId===null&&e.ruleKey).map(e=>e.ruleKey))];
    if(!locked&&creationKeys.length){const creation=document.createElement("p");creation.className="pilot-review-message";creation.dataset.creation="true";creation.textContent="À créer : "+creationKeys.map(k=>core.categoryRules.find(r=>r.key===k)?.name||k).join(", ");group.append(creation)}
    const note=document.createElement("p");note.className="pilot-review-message";note.dataset.invalid=String(!locked&&editing===-1&&!checked.ok);note.textContent=locked?(saved?"Enregistré dans le foyer test.":"Confirmé en simulation."):saveError|| (editing!==-1?"Applique ou annule la modification.":!checked.ok?checked.error:canSavePilot(entries,ctx)||canSaveBatch(entries,ctx)?"Ces opérations seront enregistrées ensemble dans le foyer de test.":"Simulation · opération non enregistrable avec les catégories et les capacités du pilote.");group.append(note);
-   const actions=document.createElement("div");actions.className="pilot-review-actions";const batch=canSaveBatch(entries,ctx),real=native?atomicEnabled(ctx)&&(canSavePilot(entries,ctx)||batch):canSavePilot(entries,ctx)||batch,cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?(entries.length===1?"Confirmer":"Confirmer les "+entries.length+" opérations"):"Simuler","sb-assistant-send");
+   const actions=document.createElement("div");actions.className="pilot-review-actions";const batch=canSaveBatch(entries,ctx),real=native?atomicEnabled(ctx)&&(canSavePilot(entries,ctx)||batch):canSavePilot(entries,ctx)||batch,cancel=reviewButton(native?"Abandonner":"Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?(entries.length===1?"Confirmer":"Confirmer les "+entries.length+" opérations"):"Simuler","sb-assistant-send");
    cancel.disabled=locked||attempted;ok.disabled=native&&(!atomicEnabled(ctx)||!real)||locked||busy||stale||editing!==-1||!checked.ok;if(native&&(!atomicEnabled(ctx)||!real)){ok.textContent="Confirmation indisponible";note.textContent="Proposition non enregistrable pendant cette étape."; }
    cancel.addEventListener("click",async()=>{if(active()&&await askDiscard()){wipe();status.textContent="Brouillon annulé."}});
    ok.addEventListener("click",async()=>{
@@ -962,7 +962,7 @@
   }
   draw();
  }
- function wipe(){if(native){nativeIntent="";stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Smart Assistant · Que souhaites-tu faire ?";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
+ function wipe(){if(native){$("pilotAssistant").classList.remove("native-confirming");nativeIntent="";stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Demande au Smart Assistant";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
  function logout(){if(native&&$("pilotDiscardDialog").open)$("pilotDiscardDialog").close("keep");sharedRules?.reset();epoch++;usageRequest++;session=null;atomicClient=null;ruleContext=null;personalRules=Object.create(null);showRules();ruleNotice("");busy=false;send.disabled=false;$("cancel").disabled=false;$("pilotLogout").disabled=false;wipe();resetMeter();$("pilotAssistant").hidden=!native;$("pilotSession").hidden=true;if(native){status.textContent="";status.dataset.source="";$("ruleMerchant").value="";$("allowGemma").checked=false;}$("pilotLogin").hidden=false;$("pilotPassword").value="";$("pilotLoginStatus").textContent="Session terminée."}
  function headers(token){return {apikey:native?appSession.publicKey:PILOT_PUBLIC_KEY,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}
  async function json(path,options){
@@ -1106,7 +1106,7 @@
    $("pilotAssistant").dataset.state="review";requestAnimationFrame(()=>{if(current===epoch&&result.childNodes.length)result.focus()});
    history=["draft","clarify"].includes(v.kind)?[...(native?prior:history),{command,result:JSON.parse(JSON.stringify(v))}].slice(-2):[];
    if(native&&v.kind==="clarify"&&prior.some(t=>t.result.kind==="draft"))history=[prior.findLast(t=>t.result.kind==="draft"),{command,result:v}];
-   if(native){$("pilotAssistant").dataset.state=v.kind==="clarify"?"clarify":"review";input.placeholder=v.kind==="clarify"?"Précise ta demande…":"Smart Assistant · Que souhaites-tu faire ?";}
+   if(native){$("pilotAssistant").dataset.state=v.kind==="clarify"?"clarify":"review";input.placeholder=v.kind==="clarify"?"Précise ta demande…":"Demande au Smart Assistant";}
    $("cancel").hidden=false;
    const local=r.body.metering?.source==="local-rules";
    status.dataset.source=local?"smart-engine":"gemma";
