@@ -18,7 +18,7 @@ const SUPABASE_PROJECT_URL=location.origin,SUPABASE_PUBLISHABLE_KEY="fictional";
 const cloudClient={auth:{getSession:async()=>({data:{session:{user:cloudSession.user,access_token:"fixture"}}}),onAuthStateChange:()=>({})}};
 const monthKey=x=>x;
 // Isolated adapter for browser receipt lifecycle; actual V2.5 pipeline is tested in native-sync.test.mjs.
-var fixtureSyncOutcome="synced",fixtureSyncReads=0;
+var fixtureSyncOutcome=sessionStorage.getItem("fixtureSyncOutcome")||"synced",fixtureSyncReads=0;
 async function cloudReconcileRemote(){fixtureSyncReads++;return fixtureSyncOutcome;}
 document.getElementById("sbBootScreen")?.remove();
 document.querySelectorAll(".cloud-gate.open").forEach(el=>el.classList.remove("open"));
@@ -227,10 +227,13 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   const marker=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("smart-budget:assistant-reconcile:")));
   assert.equal(marker.length,1);assert.ok(marker[0].includes(H2));assert.equal(written.length,syncWrites+1);
   assert.equal(atomicCalls.length,syncCalls+2);
-  await page.evaluate(id=>{activeHouseholdId=id},H);
+  await page.evaluate(()=>sessionStorage.setItem("fixtureSyncOutcome","offline"));
+  await page.reload(); // new runtime; starts in H, not the receipt household H2
   await page.waitForFunction(()=>document.getElementById("nativeReconcileStatus").hidden);
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),marker[0]),"1");
-  await page.evaluate(id=>{fixtureSyncOutcome="synced";activeHouseholdId=id},H2);
+  await page.evaluate(id=>{activeHouseholdId=id},H2);
+  await page.getByText("Reçu vérifié · actualisation à la reconnexion.",{exact:true}).waitFor();
+  await page.evaluate(()=>{fixtureSyncOutcome="synced";sessionStorage.removeItem("fixtureSyncOutcome");window.dispatchEvent(new Event("online"))});
   await page.getByText("Reçu vérifié · budget actualisé.",{exact:true}).waitFor();
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),marker[0]),null);
   assert.equal(atomicCalls.length,syncCalls+2);assert.equal(written.length,syncWrites+1);
