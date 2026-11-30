@@ -312,3 +312,27 @@
 #tracking .tracking-month-row.empty{opacity:1}
 @media(max-width:40rem){#tracking .tracking-month-choice{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#history *,#tracking *{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
+
+/* UX7 — a read-only calendar based on the same synced recurring occurrences and envelopes. */
+#tracking .tracking-calendar-card{padding:1rem;margin-block:1rem;color:var(--text);background:var(--panel)}
+#tracking .tracking-calendar-card summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;font-size:1.0625rem;font-weight:650;cursor:pointer;list-style:none}
+#tracking .tracking-calendar-card summary::-webkit-details-marker{display:none}
+#tracking .tracking-calendar-card summary::after{content:"＋";color:var(--muted)}
+#tracking .tracking-calendar-card[open] summary::after{content:"−"}
+#tracking .tracking-calendar-card summary span,#tracking .tracking-calendar-content p{color:var(--muted);font-size:.875rem;line-height:1.45;font-weight:400}
+#tracking .tracking-calendar-content{display:grid;gap:.75rem;padding-top:1rem;border-top:1px solid var(--line);min-width:0}
+#tracking .tracking-calendar-content h3,#tracking .tracking-calendar-content p{margin:0}
+#tracking .tracking-calendar-content h3{font-size:1rem;line-height:1.35}
+#tracking .tracking-calendar-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+#tracking .tracking-calendar-totals>div{display:grid;gap:.375rem;padding:.75rem;background:var(--panel-2);border-radius:.625rem;min-width:0;overflow-wrap:anywhere}
+#tracking .tracking-calendar-totals span,#tracking .tracking-calendar-entry span,#tracking .tracking-saving-goal span{font-size:.8125rem;color:var(--muted);line-height:1.35}
+#tracking .tracking-calendar-totals strong,#tracking .tracking-calendar-entry strong{font-variant-numeric:tabular-nums;font-size:1rem;overflow-wrap:anywhere}
+#tracking .tracking-calendar-days h4{margin:.75rem 0 .25rem;font-size:.875rem;color:var(--muted);font-weight:650}
+#tracking .tracking-calendar-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8rem);gap:.75rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+#tracking .tracking-calendar-entry>div{display:grid;gap:.25rem;min-width:0;overflow-wrap:anywhere}
+#tracking .tracking-calendar-entry>div:last-child{text-align:right}
+#tracking .tracking-saving-goal{display:grid;gap:.5rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+#tracking .tracking-saving-goal>div{display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;overflow-wrap:anywhere}
+#tracking .tracking-saving-goal progress{width:100%;height:.5rem;accent-color:var(--accent-ink)}
+#tracking .tracking-calendar-card summary:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+@media(max-width:40rem){#tracking .tracking-calendar-totals{grid-template-columns:minmax(0,1fr)}}

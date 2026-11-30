@@ -84,6 +84,12 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  assert.equal(await two.locator("#trackingMonthDetail h3").textContent(),await two.evaluate(()=>annualMetrics(trackingYear).months[0].label));
  assert.equal(await two.evaluate(()=>state.selectedMonth),yearMonthBefore);
  await visual.shot(two,"ux6-selected-month");
+ const beforeCalendar=await two.evaluate(()=>JSON.stringify(state.transactions));
+ await two.locator("#trackingCalendar summary").click();
+ assert.equal(await two.locator("#trackingCalendarMonth").textContent(),await two.locator("#trackingMonthDetail h3").textContent());
+ assert.equal(await two.locator("[data-calendar-occurrence]").count(),await two.evaluate(()=>annualMetrics(trackingYear).months[0].tx.filter(t=>t.recurringOccurrence===true).length));
+ assert.equal(await two.evaluate(()=>JSON.stringify(state.transactions)),beforeCalendar);
+ await visual.shot(two,"ux7-calendar");
  await two.locator('[data-tab="overview"]').click();
  await two.waitForFunction(()=>document.getElementById("overviewBudgetRemaining").textContent===euro(Math.round((metrics().plannedExpense-metrics().expense)*100)/100));
  assert.equal(await two.locator("#overviewAccountTotal").textContent(),await two.evaluate(()=>{const m=metrics(),solo=householdIsSolo();return m.openingBDefined&&(solo||m.openingADefined)?euro(m.accountBalanceB+(solo?0:m.accountBalanceA)):"—"}));

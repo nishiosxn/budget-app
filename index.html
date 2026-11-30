@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux56" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux7" />
   <link rel="stylesheet" href="css/assistant-native.css?v=1c6" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -117,9 +117,9 @@
           <p>Budget dépenses prévu − dépenses réelles</p>
         </article>
         <article class="card overview-indicator">
-          <h2>Solde bancaire du foyer</h2>
+          <h2>Solde bancaire estimé du foyer</h2>
           <strong id="overviewAccountTotal">—</strong>
-          <p id="overviewAccountNote">Solde initial + mouvements enregistrés</p>
+          <p id="overviewAccountNote">Solde initial + mouvements du budget</p>
         </article>
       </section>
       <div class="section-head"><h2>Comptes individuels</h2><span>Soldes de départ et mouvements du mois</span></div>
@@ -218,6 +218,18 @@
         <section id="trackingMonthDetail" class="tracking-month-detail" aria-live="polite" aria-label="Bilan du mois sélectionné"></section>
       </article>
 
+      <details class="card tracking-calendar-card" id="trackingCalendar">
+        <summary>Calendrier et objectifs <span>Échéances et épargne prévues</span></summary>
+        <div class="tracking-calendar-content">
+          <h3 id="trackingCalendarMonth"></h3>
+          <p>Les échéances proviennent des récurrences existantes. Le calendrier ne crée aucune opération et ne confirme pas les mouvements bancaires.</p>
+          <div class="tracking-calendar-totals" id="trackingCalendarTotals"></div>
+          <div id="trackingCalendarDays" class="tracking-calendar-days"></div>
+          <h3>Objectifs mensuels d’épargne</h3>
+          <p>Les objectifs correspondent aux enveloppes d’épargne déjà définies dans Catégories. Ils ne constituent pas une nouvelle écriture.</p>
+          <div id="trackingSavingGoals"></div>
+        </div>
+      </details>
       <div class="section-head tracking-section-head"><h2>Détail par mois</h2><span>Comparaison avec le mois précédent</span></div>
       <article class="card tracking-table-card">
         <div class="tracking-table-head"><span>Mois</span><span>Revenus</span><span>Dépenses</span><span>Épargne</span><span>Reste</span><span>Cumul</span><span>Évolution</span></div>
@@ -539,7 +551,7 @@
 <script src="js/storage.js" defer></script>
 <script src="js/appearance.js?v=31as" defer></script>
 <script src="js/calculations.js" defer></script>
-<script src="js/ui.js?v=ux56" defer></script>
+<script src="js/ui.js?v=ux7" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
 <script src="js/categories.js" defer></script>
 <script src="js/category-controls.js?v=ux24" defer></script>
@@ -547,7 +559,7 @@
 <script src="js/category-distribution.js?v=ux24" defer></script>
 <script src="js/transactions.js?v=ux5" defer></script>
 <script src="js/settings.js?v=ux4" defer></script>
-<script src="js/tracking.js?v=ux6" defer></script>
+<script src="js/tracking.js?v=ux7" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>

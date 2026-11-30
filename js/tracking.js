@@ -60,6 +60,36 @@ function selectTrackingMonth(key,months=annualMetrics(trackingYear).months){
   dot.classList.toggle("is-selected-month",selected);
  });
  document.querySelectorAll("#trackingMonths [data-tracking-month]").forEach(row=>row.classList.toggle("current-selected",row.dataset.trackingMonth===key));
+ renderTrackingCalendar(m);
+}
+function trackingSchedule(m,today){
+ // Expand only the existing occurrences returned by the financial model (honors overrides, exclusions and termination).
+ // No persistence, synthetic transaction, or additional summation into the monthly ledger.
+ const entries=m.tx.filter(t=>t.recurringOccurrence===true).map(t=>{
+  const c=catById(t.category,t.type),kind=t.type==="income"?"income":c?.saving?"saving":"expense";
+  return {date:String(t.date),id:String(t.id),kind,name:transactionTitle(t),owner:ownerLabel(transactionOwner(t)),amount:Number(t.amount)||0,status:t.date>today?"À venir":t.date===today?"Aujourd’hui":"Échéance passée"};
+ }).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+ return {entries,totals:Object.fromEntries(["income","expense","saving"].map(kind=>[kind,sum(entries.filter(e=>e.kind===kind).map(e=>e.amount))]))};
+}
+function renderTrackingCalendar(m){
+ const host=document.getElementById("trackingCalendar");if(!host)return;
+ const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+ const schedule=trackingSchedule(m,today),labels={income:"Revenus prévus",expense:"Prélèvements prévus",saving:"Épargne prévue"};
+ document.getElementById("trackingCalendarMonth").textContent=m.label;
+ document.getElementById("trackingCalendarTotals").innerHTML=Object.entries(schedule.totals).map(([kind,amount])=>'<div><span>'+labels[kind]+'</span><strong>'+euro(amount)+'</strong></div>').join("");
+ let previous="";
+ document.getElementById("trackingCalendarDays").innerHTML=schedule.entries.length?schedule.entries.map(e=>{
+  const date=new Date(e.date+"T12:00:00"),heading=e.date!==previous?'<h4>'+escapeHtml(date.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}))+'</h4>':"";
+  previous=e.date;
+  return heading+'<div class="tracking-calendar-entry" data-calendar-occurrence="'+escapeHtml(e.id)+'"><div><strong>'+escapeHtml(e.name)+'</strong><span>'+escapeHtml(e.owner)+' · '+escapeHtml(e.status)+'</span></div><div><span>'+labels[e.kind]+'</span><strong>'+euro(e.amount)+'</strong></div></div>';
+ }).join(""):'<p class="empty">Aucune échéance récurrente ce mois-ci.</p>';
+ const goals=visibleSavingCategories(m.label).filter(c=>c.budget>0);
+ const future=m.key>today.slice(0,7);
+ document.getElementById("trackingSavingGoals").innerHTML=goals.length?goals.map(c=>{
+  const amount=future?0:sum(m.tx.filter(t=>t.type==="expense"&&t.category===c.id&&t.date<=today).map(t=>Number(t.amount)||0)),target=Number(c.budget)||0;
+  const pct=Math.max(0,Math.min(100,Math.round(amount/target*100)));
+  return '<div class="tracking-saving-goal"><div><strong>'+escapeHtml(c.name)+'</strong><span>Objectif '+euro(target)+'</span></div><progress max="100" value="'+pct+'" aria-label="'+escapeHtml(c.name)+'"></progress><p>'+(future?"Mois à venir":euro(amount)+" comptabilisés à date · reste "+euro(Math.max(0,target-amount)))+'</p></div>';
+ }).join(""):'<p class="empty">Aucun objectif d’épargne prévu pour ce mois.</p>';
 }
 function renderTracking(){
  const yearEl=document.getElementById("trackingYear");if(!yearEl)return;
