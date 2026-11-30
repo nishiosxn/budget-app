@@ -177,6 +177,34 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(written.length,before+1);
   assert.equal(atomicCalls[calls+2].action,"status_atomic");assert.equal(atomicCalls[calls].requestId,atomicCalls[calls+2].requestId);
   console.log("NATIVE_ATOMIC_RECOVERY_OK");
+  // Manual edition is a draft operation; the accepted value must be in the actual prepare request.
+  await submit("J'ai dépensé 35 € chez Lidl");
+  const editBefore=written.length,editCalls=atomicCalls.length;
+  await page.getByRole("button",{name:"Modifier",exact:true}).click();
+  await page.getByLabel("Montant (€)",{exact:true}).fill("42,50");
+  assert.ok(await confirm().isDisabled());
+  await page.getByRole("button",{name:"Appliquer",exact:true}).click();
+  await page.locator(".pilot-operation-editor").waitFor({state:"detached"});
+  assert.match(await page.locator("#sbAssistantResult").textContent(),/42[,.]50/);
+  assert.equal(atomicCalls.length,editCalls);
+  await confirm().click();await page.waitForFunction(()=>!document.getElementById("send").disabled);
+  assert.equal(written.length,editBefore+1);assert.equal(written.at(-1).amountCents,4250);
+  assert.equal(atomicCalls[editCalls].draft.operations[0].amountCents,4250);
+  console.log("NATIVE_ATOMIC_EDIT_OK");
+  await submit("Ajoute 10 € au budget Courses");
+  const projection=await page.locator(".pilot-op-money").textContent();
+  assert.match(projection,/200[,.]00/);assert.match(projection,/210[,.]00/);
+  const cancelCalls=atomicCalls.length,cancelWrites=written.length;
+  if(process.env.NATIVE_VISUAL){await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"atomic-budget-desktop-dark.png")});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.dataset.budgetTheme="light");await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"atomic-budget-mobile-light.png")});await page.setViewportSize({width:1440,height:900});}
+  await reset();assert.equal(atomicCalls.length,cancelCalls);assert.equal(written.length,cancelWrites);
+  console.log("NATIVE_ATOMIC_PROJECTION_CANCEL_OK");
+  await submit("J'ai dépensé 35 € chez Lidl");
+  const staleCalls=atomicCalls.length,staleWrites=written.length;
+  ctx.categories=ctx.categories.map(c=>c.id==="groceries"?{...c,version:"2026-11-30T01:00:00Z"}:c);
+  await confirm().click();await page.waitForFunction(()=>!document.getElementById("send").disabled);
+  assert.equal(written.length,staleWrites);assert.equal(atomicCalls.length,staleCalls+1);assert.equal(atomicCalls.at(-1).action,"prepare_atomic");
+  assert.match(await page.locator("#sbAssistantStatus").textContent(),/périmée|refusée/);
+  console.log("NATIVE_ATOMIC_STALE_OK");
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await browser.close()}
 });
