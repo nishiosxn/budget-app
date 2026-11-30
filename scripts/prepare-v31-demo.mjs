@@ -20,7 +20,7 @@ for(const f of walk(out)){
  if(f.endsWith("/js/supabase-config.js"))s='const SUPABASE_PROJECT_URL="https://demo.invalid";\n';
  if(f.endsWith("/preview/assistant/live/config.js"))s='const PILOT_URL="https://demo.invalid"; const PILOT_PUBLIC_KEY="demo-only";\n';
  if(f.endsWith("/preview/assistant/live/live-ui.js")||f.endsWith("/js/auth.js"))s=s.replace(/\bfetch\(/g,"globalThis.SmartBudgetDemo.fetch(");
- if(f.endsWith("/js/pwa.js"))s=s.replace(/navigator\.serviceWorker\.register\([^;\n]+/g,"Promise.resolve()");
+ if(f.endsWith("/js/pwa.js")){s=s.replace(/navigator\.serviceWorker\.register\([^;\n]+/g,"Promise.resolve()");s=s.replace("function schedulePrompt(){","function schedulePrompt(){return;");}
  if(f.endsWith("/js/assistant-voice.js"))s=s.replace("root.SpeechRecognition||root.webkitSpeechRecognition","null");
  if(f.endsWith(".html")){
   const rel=path.relative(path.dirname(f),out).split(path.sep).join("/")||".";

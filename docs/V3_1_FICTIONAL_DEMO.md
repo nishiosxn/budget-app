@@ -5,3 +5,8 @@ Base 311f4ba8413ad7a055927ffd478f4d10b0d2e1b0, RC1 625717f préservé. Branche d
 ## Recette élargie — suite de la démonstration
 
 La première CI (46422162338, 72 fichiers, artefact 15378683244) a réussi. Extension ciblée sans reprise des audits RC1 : parcours réel Builder jusqu'au bilan puis confirmation, reprise du checkpoint en rechargeant, mensualisation annuelle, Assistant mixte création/budget/dépense sans écriture avant accord, captures desktop/mobile et thèmes. Ajout d'un mois précédent fictif ; correction du scope des budgets récurrents dans l'adaptateur exclusivement. Le constructeur refuse toute divergence du frontend suivi par rapport au candidat 311f4ba. Résultats de cette extension à vérifier dans la CI ; les captures ne constituent pas encore une revue visuelle. Aucune publication, aucune modification des candidats.
+
+
+## Revue des rendus et recette complémentaire
+
+CI 46422692910 verte, parcours couple intégral/reprise, Assistant dépense et création mixte validés. Huit captures téléchargées et réellement examinées : plusieurs affichent encore le chargement ou une transition au lieu de l'écran attendu. La capture attend maintenant la disparition du logo et des classes de transition, puis la visibilité de l'écran attendu ; le test vérifie les dimensions et débordements horizontaux. Les quatre combinaisons desktop/mobile clair/sombre sont couvertes pour les quatre onglets, les paramètres, l'Assistant et le Builder. Le déclencheur d'installation PWA est désactivé dans le paquet non installable. Tests supplémentaires : CRUD de mouvements, récurrence, annulation et remplissage groupé, rechargement, Builder solo complet. Nouvelle CI à confirmer et captures à examiner, aucun changement de frontend source. Aucune publication.
