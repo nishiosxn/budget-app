@@ -41,7 +41,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   }
   if(u.pathname.startsWith("/rest/v1/")){
    assert.equal(route.request().method(),"GET");
-   assert.ok(["eq."+H,"eq."+H2].includes(u.searchParams.get("household_id")));
+   assert.ok(["eq."+H,"eq."+H2].includes(u.searchParams.get("household_id")),"Unexpected mock household: "+u.searchParams.get("household_id"));
    return route.fulfill({json:[]});
   }
   const file=path.resolve(root,"."+u.pathname);
@@ -63,9 +63,9 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(requests.find(b=>b.command).context.selectedMonth,"2026-11");
   const blocked=await page.evaluate(async()=>{try{await SmartBudgetNativeSession.read("/functions/v1/smart-assistant-v31",{method:"POST",body:JSON.stringify({householdId:activeHouseholdId,action:"commit_atomic"})},null);return false}catch{return true}});
   assert.equal(blocked,true);assert.ok(!requests.some(b=>b.action&&b.action!=="usage"));
-  await page.evaluate(()=>{activeHouseholdId="${H2}"});
+  await page.evaluate(id=>{activeHouseholdId=id},H2);
   await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
-  await input.fill("retard");await send.click();
+  await input.fill("retard");const delayedRequest=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="retard");await send.click();await delayedRequest;
   await page.waitForFunction(()=>document.getElementById("sbAssistantStatus").textContent.includes("Analyse"));
   await page.evaluate(()=>{state.selectedMonth="2026-10"});
   await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
