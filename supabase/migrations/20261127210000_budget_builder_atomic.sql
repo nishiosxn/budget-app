@@ -1,3 +1,13 @@
+-- The production release gate is closed until an explicit operator decision.
+-- No client or migration automatically enables it.
+create table private.v31_builder_release (
+ singleton boolean primary key default true check(singleton),
+ enabled boolean not null default false
+);
+alter table private.v31_builder_release enable row level security;
+revoke all on private.v31_builder_release from public,anon,authenticated;
+insert into private.v31_builder_release(singleton,enabled) values(true,false);
+
 -- A separate explicit account allowlist permits new personal pilot households.
 -- Never populated automatically by migrations or browser code.
 create table private.v31_pilot_builder_users (
@@ -27,7 +37,10 @@ declare
 begin
  if actor is null then raise insufficient_privilege; end if;
  perform 1 from private.v31_pilot_builder_users p where p.user_id=actor for share;
- if not found then raise insufficient_privilege; end if;
+ if not found then
+  perform 1 from private.v31_builder_release where singleton and enabled for share;
+  if not found then raise insufficient_privilege; end if;
+ end if;
  -- Same lock as ensure_personal_household, including for older clients.
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text,0));
  select m.household_id into household from public.household_members m
@@ -71,9 +84,12 @@ begin
  end if;
  perform 1 from private.v31_pilot_builder_users p where p.user_id=actor for share;
  if not found then
-  -- A normal existing or completed household still loads without pilot access.
-  if p_action='status' and setup.completed_at is not null then return jsonb_build_object('status','unavailable');end if;
-  raise insufficient_privilege;
+  perform 1 from private.v31_builder_release where singleton and enabled for share;
+  if not found then
+   -- A normal existing or completed household still loads without pilot access.
+   if p_action='status' and setup.completed_at is not null then return jsonb_build_object('status','unavailable');end if;
+   raise insufficient_privilege;
+  end if;
  end if;
  if setup.completed_at is not null then
   return jsonb_build_object('status','complete','requestId',setup.request_id);

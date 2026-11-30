@@ -16,8 +16,19 @@ const cfg={enabled:env("SMART_ASSISTANT_V31_ENABLED")==="true",model:env("SMART_
 const uuidPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const allowlist=new Set(env("SMART_ASSISTANT_V31_TEST_HOUSEHOLDS").split(",").map(s=>s.trim()).filter(x=>uuidPattern.test(x)));
 const allowedUsers=new Set(env("SMART_ASSISTANT_V31_TEST_USERS").split(",").map(s=>s.trim()).filter(x=>uuidPattern.test(x)));
-const extendedMovements=env("SMART_ASSISTANT_V31_EXTENDED_MOVEMENTS")==="true";
-const atomicReviewEnabled=extendedMovements&&env("SMART_ASSISTANT_V31_ATOMIC_REVIEW")==="true";
+// Hosted production uses an explicit database gate, not extra secrets or browser flags.
+const releaseMode=supabaseUrl==="https://bqbemjxwdctyovtlpxpm.supabase.co"||
+ (supabaseUrl==="http://127.0.0.1:54321"&&env("SB_TEST_RELEASE_GATE")==="1");
+const extendedMovements=releaseMode||env("SMART_ASSISTANT_V31_EXTENDED_MOVEMENTS")==="true";
+const atomicReviewEnabled=releaseMode||extendedMovements&&env("SMART_ASSISTANT_V31_ATOMIC_REVIEW")==="true";
+async function releaseRoster(householdId:string,userId:string){
+ const key=env("SUPABASE_SERVICE_ROLE_KEY");if(!key)return null;
+ const r=await fetch(supabaseUrl+"/rest/v1/rpc/v31_release_roster",{method:"POST",
+  headers:{...headersFor(key),apikey:key},body:JSON.stringify({p_household:householdId,p_actor:userId}),signal:timeout()});
+ if(!r.ok)throw Error("Release authorization unavailable");
+ const roster=await r.json();
+ return Array.isArray(roster)&&roster.length>=1&&roster.length<=2&&roster.every(id=>typeof id==="string"&&uuidPattern.test(id))&&roster.includes(userId)?roster:null;
+}
 const monthPattern=/^\d{4}-(0[1-9]|1[0-2])$/;
 const headersFor=(token:string)=>({apikey:publishable,Authorization:"Bearer "+token,"Content-Type":"application/json"});
 const timeout=()=>AbortSignal.timeout(10000);
@@ -34,12 +45,14 @@ function nowInParis(){
  return [get("year"),get("month"),get("day")].join("-");
 }
 async function authorize(token:string,householdId:string,input:Record<string,unknown>){
- if(!allowlist.has(householdId)||!supabaseUrl||!publishable)return null;
+ if((!releaseMode&&!allowlist.has(householdId))||!supabaseUrl||!publishable)return null;
  // Verify the bearer token with Supabase Auth; never trust user_metadata or body ownership.
  const a=await fetch(supabaseUrl+"/auth/v1/user",{headers:headersFor(token),signal:timeout()});
  if(!a.ok)return null;
  const user=await a.json();
- if(!uuidPattern.test(user?.id||"")||!allowedUsers.has(user.id))return null;
+ if(!uuidPattern.test(user?.id||"")||(!releaseMode&&!allowedUsers.has(user.id)))return null;
+ const roster=releaseMode?await releaseRoster(householdId,user.id):[...allowedUsers];
+ if(!roster)return null;
  const member=await rest(token,"/rest/v1/household_members",{select:"slot",household_id:"eq."+householdId,user_id:"eq."+user.id,limit:"2"});
  if(!Array.isArray(member)||member.length!==1||!["A","B"].includes(member[0].slot))return null;
  const [households,rows]=await Promise.all([
@@ -50,7 +63,7 @@ async function authorize(token:string,householdId:string,input:Record<string,unk
  const h=households[0],solo=h.household_mode==="solo",actor=member[0].slot;
  if(solo?actor!=="B":!extendedMovements||h.household_mode!=="couple")return null;
  const pilotMembers=await rest(token,"/rest/v1/household_members",{select:"user_id",household_id:"eq."+householdId,limit:"3"});
- if(!Array.isArray(pilotMembers)||pilotMembers.length!==(solo?1:2)||pilotMembers.length!==allowedUsers.size||pilotMembers.some((m:{user_id:string})=>!allowedUsers.has(m.user_id)))return null;
+ if(!Array.isArray(pilotMembers)||pilotMembers.length!==(solo?1:2)||pilotMembers.length!==roster.length||pilotMembers.some((m:{user_id:string})=>!roster.includes(m.user_id)))return null;
  const current=nowInParis(),currentMonth=current.slice(0,7);
  const selectedMonth=typeof input.selectedMonth==="string"&&monthPattern.test(input.selectedMonth)?input.selectedMonth:currentMonth;
  const categories=rows.map(row=>({id:row.legacy_id||row.id,name:String(row.name).slice(0,120),kind:row.type==="income"?"income":row.is_saving?"saving":"expense",owner:solo?"B":row.owner_slot==="A"||row.owner_slot==="B"?row.owner_slot:"common",createdFrom:String(row.created_from).slice(0,7),hiddenMonths:(Array.isArray(row.excluded_months)?row.excluded_months:[]).filter(x=>typeof x==="string"&&monthPattern.test(x)).slice(0,240)})).filter(c=>c.id&&monthPattern.test(c.createdFrom));
@@ -209,18 +222,18 @@ const atomicReview=createAtomicReview({
  normalizeCategory:(globalThis as any).SmartBudgetAssistantCore.normalizeCategory,
  write:async ({action,householdId,userId,requestId,actions}:any)=>{
   const key=env("SUPABASE_SERVICE_ROLE_KEY");
-  if(!atomicReviewEnabled||!key||!allowlist.has(householdId)||!allowedUsers.has(userId))
+  if(!atomicReviewEnabled||!key||(!releaseMode&&(!allowlist.has(householdId)||!allowedUsers.has(userId))))
    return {status:"forbidden"};
-  const r=await fetch(supabaseUrl+"/rest/v1/rpc/smart_assistant_atomic_review",{
+  const r=await fetch(supabaseUrl+"/rest/v1/rpc/"+(releaseMode?"v31_release_atomic_review":"smart_assistant_atomic_review"),{
    method:"POST",headers:{...headersFor(key),apikey:key,"x-smart-budget-sync-version":"20261116-hf1"},
-   body:JSON.stringify({p_household:householdId,p_actor:userId,p_roster:[...allowedUsers],p_request:requestId,p_action:action,p_actions:actions}),
+   body:JSON.stringify({p_household:householdId,p_actor:userId,...(releaseMode?{}:{p_roster:[...allowedUsers]}),p_request:requestId,p_action:action,p_actions:actions}),
    signal:timeout()
   });
   if(!r.ok)throw Error("Atomic review RPC unavailable");
   return await r.json();
  }
 });
-const handle=createAssistantGateway({enabled:cfg.enabled&&allowlist.size===1&&(allowedUsers.size===1||extendedMovements&&allowedUsers.size===2),providerEnabled:false,model:cfg.model,authorize,reserve,infer,validate,validateReview,normalizeDraft,normalizeProvider,quickExpense,quickConversation:(command:string,context:unknown,history:unknown[])=>localConversation(command,context,history,(globalThis as any).SmartBudgetAssistantCore),planPreview,queryPreview,getQuota,commitTransactions,commitCategory,commitBatch,commitMovements,atomicReview});
+const handle=createAssistantGateway({enabled:releaseMode||cfg.enabled&&allowlist.size===1&&(allowedUsers.size===1||extendedMovements&&allowedUsers.size===2),providerEnabled:false,model:cfg.model,authorize,reserve,infer,validate,validateReview,normalizeDraft,normalizeProvider,quickExpense,quickConversation:(command:string,context:unknown,history:unknown[])=>localConversation(command,context,history,(globalThis as any).SmartBudgetAssistantCore),planPreview,queryPreview,getQuota,commitTransactions:releaseMode?null:commitTransactions,commitCategory:releaseMode?null:commitCategory,commitBatch:releaseMode?null:commitBatch,commitMovements:releaseMode?null:commitMovements,atomicReview});
 function headers(req:Request){
  return {"Access-Control-Allow-Origin":req.headers.get("origin")===originAllowed?originAllowed:"null","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-smart-budget-sync-version, x-retry-count, traceparent, tracestate, baggage","Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json"};
 }

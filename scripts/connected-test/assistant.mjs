@@ -139,3 +139,47 @@ test("real local Edge executes eight deterministic requests and isolates confirm
  assert.ok(await partner.page.evaluate(()=>globalThis.fixtureChanges?.some(row=>row?.label==="Gundam")),
   "Realtime insertion: "+JSON.stringify(events));
 });
+
+
+test("release gate: authenticated households, atomic only, no extra secrets or pre-confirmation write",async t=>{
+ const env=await connected(t);
+ const [owner,partner,outsider]=await Promise.all(env.users.map(u=>env.session(u)));
+ const {h}=await completeSetup(owner,"couple");
+ const {h:other}=await completeSetup(outsider,"solo");
+ await invite(owner,partner,h);
+ await env.startAssistant(h,[owner.user.id,partner.user.id],{releaseMode:true});
+ env.setRelease("assistant",false);
+ t.after(()=>env.setRelease("assistant",false));
+ const call=(session,household,body)=>session.assistant({householdId:household,...body});
+ assert.equal((await call(owner,h,{action:"usage"})).status,403);
+ env.setRelease("assistant",true);
+ const command="J’ai dépensé 28 € chez Lidl.";
+ const analyzed=await verified(call(owner,h,{command,context:{},localOnly:true}),"release proposal");
+ assert.equal(analyzed.metering.tokens.total,0);
+ assert.equal(analyzed.result.kind,"draft");
+ assert.deepEqual(await rows(owner,"transactions",h),[]);
+ const requestId=randomUUID();
+ const prepare={action:"prepare_atomic",requestId,command,draft:analyzed.result,expectedPlans:[],
+  categoryVersions:analyzed.result.operations.map(op=>analyzed.context.categories.find(c=>c.id===op.categoryId)?.version)};
+ const base={requestId,action:"commit_atomic"};
+ assert.equal((await call(owner,h,prepare)).data.confirmation,"prepared");
+ assert.equal((await call(outsider,h,{action:"usage"})).status,403);
+ assert.equal((await call(outsider,h,base)).status,403);
+ assert.equal((await call(partner,h,base)).status,403);
+ assert.equal((await owner.rpc("v31_release_roster",{p_household:h,p_actor:owner.user.id})).ok,false);
+ assert.equal((await owner.rpc("v31_release_atomic_review",{p_household:h,p_actor:owner.user.id,p_request:requestId,p_action:"commit",p_actions:null})).ok,false);
+ assert.equal((await call(owner,h,{action:"confirm",requestId:randomUUID(),draft:analyzed.result})).ok,false);
+ assert.equal((await call(outsider,other,{action:"usage"})).ok,true);
+ env.setRelease("assistant",false);
+ assert.equal((await call(owner,h,base)).status,403);
+ assert.deepEqual(await rows(owner,"transactions",h),[]);
+ env.setRelease("assistant",true);
+ const receipt=await verified(call(owner,h,base),"release commit");
+ assert.equal(receipt.confirmation,"complete");
+ assert.deepEqual(await verified(call(owner,h,base)),receipt);
+ assert.equal((await rows(partner,"transactions",h)).length,1);
+ assert.equal(Number((await rows(owner,"transactions",h))[0].amount),28);
+ assert.deepEqual(await rows(outsider,"transactions",h),[]);
+ assert.deepEqual(await rows(outsider,"transactions",other),[]);
+ console.log("V31_RELEASE_GATE_ATOMIC_OK");
+});

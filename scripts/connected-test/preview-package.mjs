@@ -60,7 +60,7 @@ test("the exact isolated preview package loads and confirms a local-only expense
  await page.locator('[data-tab="categories"]').click();
  assert.equal(await page.evaluate(()=>[...cloudBuildLocalSnapshot().tables.categories.keys()].length),9);
  await page.locator(".nav-row [data-focus-native-assistant]").click();
- await page.waitForFunction(()=>SmartBudgetNativeSession.fixtureAtomic&&SmartBudgetNativeController?.isReady());
+ await page.waitForFunction(()=>globalThis.SmartBudgetNativeSession?.fixtureAtomic&&globalThis.SmartBudgetNativeController?.isReady());
  await page.locator("#pilotAssistant").waitFor({state:"visible",timeout:10000});
  await page.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");
  await page.locator("#send").click();

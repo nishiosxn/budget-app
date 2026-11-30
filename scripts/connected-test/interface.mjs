@@ -156,7 +156,7 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
 
  await env.startAssistant(household,[owner.user.id,partner.user.id]);
  await one.locator(".nav-row [data-focus-native-assistant]").click();
- await one.waitForFunction(()=>SmartBudgetNativeSession.fixtureAtomic&&SmartBudgetNativeController?.isReady());
+ await one.waitForFunction(()=>globalThis.SmartBudgetNativeSession?.fixtureAtomic&&globalThis.SmartBudgetNativeController?.isReady());
  await one.locator("#pilotAssistant").waitFor({state:"visible",timeout:10000});
  await one.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");
  await one.locator("#send").click();

@@ -326,9 +326,9 @@
  function categoryExplicitIntent(command){
   return typeof command==="string"&&/^(?:crée|cree|créer|creer|ajoute)\s+(?:(?:une|la)\s+)?cat[ée]gorie\b/iu.test(command.trim());
  }
- const atomicEnabled=ctx=>ctx.atomicReview===true&&!!atomicClient&&(!native||appSession.fixtureAtomic&&ctx.movementCommit===true&&appSession.same(session));
+ const atomicEnabled=ctx=>ctx.atomicReview===true&&!!atomicClient&&(!native||appSession.atomicTransport&&ctx.movementCommit===true&&appSession.same(session));
  function setupAtomicClient(identity){
-  if(native&&!appSession.fixtureAtomic)return null;
+  if(native&&!appSession.atomicTransport)return null;
   try{
    return globalThis.createSmartBudgetAssistantConfirmation?.({identity,storage:localStorage,...(native?{onVerified:receipt=>appSession.receiptVerified(receipt,identity)}:{}),send:async body=>{
     if(session!==identity||native&&!appSession.same(identity))throw Error("Session modifiée.");
@@ -578,7 +578,7 @@
      if(!still())return;
      if(r.ok&&r.body?.commit?.kind===(atom?"batch":"category")&&r.body.commit.requestId===requestId){
       created=true;locked=true;pendingReview=null;history=[];saveError="";
-      status.textContent=atom?"Reçu vérifié · catégorie enregistrée dans le foyer de test.":
+      status.textContent=atom?(native&&!appSession.fixtureAtomic?"Reçu vérifié · catégorie enregistrée.":"Reçu vérifié · catégorie enregistrée dans le foyer de test."):
        "Catégorie « "+r.body.commit.name+" » confirmée dans le foyer de test"+(r.body.commit.expenseCreated?" avec sa dépense initiale.":" et son budget mensuel.");
       void loadRuleCategories();
      }else if(atom&&r.status===409){
@@ -961,7 +961,7 @@
      }
      if(!r.ok||r.body.commit?.requestId!==requestId||r.body.commit?.count!==entries.length||
        (batch&&r.body.commit?.kind!=="batch"))throw Error("Unverified save");
-     saved=true;locked=true;pendingReview=null;history=[];budgetReads.clear();status.dataset.source="";status.textContent=native?"Reçu vérifié · opération fictive enregistrée.":"Enregistré · aucun appel IA.";if(native)nativeContext([]);
+     saved=true;locked=true;pendingReview=null;history=[];budgetReads.clear();status.dataset.source="";status.textContent=native?(appSession.fixtureAtomic?"Reçu vérifié · opération fictive enregistrée.":"Reçu vérifié · opération enregistrée."):"Enregistré · aucun appel IA.";if(native)nativeContext([]);
     }catch{
       if(!still())return;
      saveError="Enregistrement non vérifié. Réessaie le même lot ; ne le ressaisis pas.";

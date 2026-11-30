@@ -1,3 +1,13 @@
+-- The production release gate is closed until an explicit operator decision.
+-- No client or migration automatically enables it.
+create table private.v31_assistant_release (
+ singleton boolean primary key default true check(singleton),
+ enabled boolean not null default false
+);
+alter table private.v31_assistant_release enable row level security;
+revoke all on private.v31_assistant_release from public,anon,authenticated;
+insert into private.v31_assistant_release(singleton,enabled) values(true,false);
+
 -- Explicit pilot pairs; no browser role can enroll itself. Empty means closed.
 create table private.v31_pilot_rule_members (
  household_id uuid not null references public.households(id) on delete cascade,
@@ -11,7 +21,8 @@ create function private.v31_can_read_rules(p_household uuid)
 returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from private.v31_pilot_rule_members p
   where p.household_id=p_household and p.user_id=(select auth.uid()))
-$$;
+ or exists(select 1 from private.v31_assistant_release where singleton and enabled)
+$;
 revoke all on function private.v31_can_read_rules(uuid) from public,anon,authenticated;
 grant execute on function private.v31_can_read_rules(uuid) to authenticated;
 
@@ -39,7 +50,10 @@ begin
  if not found then raise insufficient_privilege; end if;
  perform 1 from private.v31_pilot_rule_members p where p.household_id=p_household_id
   and p.user_id=(select auth.uid()) for share;
- if not found then raise insufficient_privilege; end if;
+ if not found then
+  perform 1 from private.v31_assistant_release where singleton and enabled for share;
+  if not found then raise insufficient_privilege; end if;
+ end if;
  if p_revision is null or p_revision<0 or p_operation is null or p_operation not in ('set','remove','clear')
     or (p_operation in ('set','remove') and (p_term is null or p_term<>trim(p_term) or length(p_term) not between 1 and 80 or p_term ~ '[[:cntrl:]]'))
     or (p_operation='clear' and p_term is not null)

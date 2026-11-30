@@ -37,11 +37,13 @@ async function read(path,options,expected){
  if(!same(active)||active.generation!==observeScope())throw Error("Session modifiée.");
  return {ok:r.ok,status:r.status,body:value};
 }
-// UX 1C.4 only: the production transport remains read-only until reconciliation (1C.5).
-// Enable the existing atomic protocol exclusively for an explicitly opted-in, same-origin loopback fixture.
+// Native confirmation uses only the atomic protocol. The Edge verifies the private release gate and roster.
+// A loopback opt-in remains separate; preview paths never gain hosted native write access.
 const fixtureAtomic=globalThis.__SB_NATIVE_ATOMIC_FIXTURE__===true&&location.hostname==="127.0.0.1"&&new URL(SUPABASE_PROJECT_URL).origin===location.origin;
+const hostedAtomic=location.origin==="https://nishiosxn.github.io"&&["/budget-app/","/budget-app/index.html"].includes(location.pathname)&&new URL(SUPABASE_PROJECT_URL).protocol==="https:"&&new URL(SUPABASE_PROJECT_URL).hostname==="bqbemjxwdctyovtlpxpm.supabase.co";
+const atomicTransport=fixtureAtomic||hostedAtomic;
 async function confirm(body,expected){
- if(!fixtureAtomic||!expected||!same(expected))throw Error("Confirmation native indisponible.");
+ if(!atomicTransport||!expected||!same(expected))throw Error("Confirmation native indisponible.");
  const active=await current();
  const validId=v=>typeof v==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
  if(!same(expected)||expected.generation!==active.generation||body.householdId!==active.householdId||!validId(body.requestId))throw Error("Confirmation hors foyer.");
@@ -49,7 +51,7 @@ async function confirm(body,expected){
  if(body.action==="prepare_atomic"){
   if(keys!=="action,categoryVersions,command,draft,expectedPlans,householdId,requestId"||typeof body.command!=="string"||!body.command.trim()||body.command.length>1600||!body.draft||!Array.isArray(body.expectedPlans)||!Array.isArray(body.categoryVersions))throw Error("Préparation invalide.");
  }else if(!["commit_atomic","status_atomic"].includes(body.action)||keys!=="action,householdId,requestId")throw Error("Action non autorisée.");
- const r=await fetch(new URL("/functions/v1/smart-assistant-v31",location.origin),{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(45000)});
+ const r=await fetch(new URL("/functions/v1/smart-assistant-v31",SUPABASE_PROJECT_URL),{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(45000)});
  let value;try{value=await r.json()}catch{value={}}
  if(!same(expected)||active.generation!==observeScope())throw Error("Session modifiée.");
  return {ok:r.ok,status:r.status,body:value};
@@ -94,10 +96,10 @@ window.addEventListener("storage",e=>{const active=identity();if(active&&e.newVa
 window.addEventListener("smart-budget:reconcile",e=>{
  const active=identity();if(active&&e.detail?.scope===JSON.stringify([active.userId,active.householdId])&&e.detail.outcome==="synced"&&!reconcileJob)void reconcile(active);
 });
-globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,confirm,fixtureAtomic,receiptVerified,reconcile,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
+globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,confirm,fixtureAtomic,atomicTransport,receiptVerified,reconcile,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
 const scripts=["js/assistant-core.js","preview/assistant/live/category-rules.js","js/assistant-voice.js","preview/assistant/live/review-editor.js","preview/assistant/live/interaction.js","assistant/shared-rules.js","preview/assistant/live/confirmation.js","preview/assistant/live/live-ui.js"];
 const loaded=new Set();let pending=null,queuedSubmit=false;
-function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c7";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
+function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=31-release1";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
 function prepare(){
  if(pending)return pending;
  const job=(async()=>{try{for(const path of scripts)if(!loaded.has(path))await load(path);

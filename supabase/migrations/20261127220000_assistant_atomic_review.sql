@@ -250,3 +250,64 @@ begin
 end $$;
 revoke all on function public.smart_assistant_atomic_review(uuid,uuid,uuid[],uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.smart_assistant_atomic_review(uuid,uuid,uuid[],uuid,text,jsonb) to service_role;
+
+-- Hosted release: the server derives the current household roster from the database.
+-- The gate is private and closed by default. No user JWT can call these two RPCs.
+-- Pin the exact roster to the prepared request, preventing a change of partner
+-- between preparation and confirmation. Historical pilot receipts remain untouched.
+alter table private.smart_assistant_reviews add column release_roster uuid[];
+
+create function public.v31_release_roster(p_household uuid,p_actor uuid)
+returns uuid[] language plpgsql security definer set search_path='' as $$
+declare
+ mode text;
+ roster uuid[];
+ slots text[];
+begin
+ if p_household is null or p_actor is null then return null;end if;
+ perform 1 from private.v31_assistant_release where singleton and enabled for share;
+ if not found then return null;end if;
+ select household_mode into mode from public.households where id=p_household for share;
+ select array_agg(user_id order by user_id),array_agg(slot order by slot)
+ into roster,slots from (
+  select user_id,slot from public.household_members where household_id=p_household for share
+ ) m;
+ if mode is null or mode not in ('solo','couple') or roster is null
+  or not (p_actor=any(roster)) or array_position(roster,null) is not null
+  or cardinality(roster)<>(case when mode='solo' then 1 else 2 end)
+  or slots is distinct from (case when mode='solo' then array['B']::text[] else array['A','B']::text[] end)
+ then return null;end if;
+ return roster;
+end $$;
+revoke all on function public.v31_release_roster(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.v31_release_roster(uuid,uuid) to service_role;
+
+create function public.v31_release_atomic_review(
+ p_household uuid,p_actor uuid,p_request uuid,p_action text,p_actions jsonb default null
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ roster uuid[];
+ pinned uuid[];
+ response jsonb;
+begin
+ if p_request is null or p_action is null or p_action not in ('prepare','status','commit') then
+  return jsonb_build_object('status','invalid');
+ end if;
+ perform 1 from private.v31_assistant_release where singleton and enabled for share;
+ if not found then return jsonb_build_object('status','forbidden');end if;
+ -- Use the same household lock order as the existing atomic review.
+ perform 1 from public.households where id=p_household for update;
+ roster:=public.v31_release_roster(p_household,p_actor);
+ if roster is null then return jsonb_build_object('status','forbidden');end if;
+ select release_roster into pinned from private.smart_assistant_reviews
+ where household_id=p_household and request_id=p_request for update;
+ if found and pinned is distinct from roster then return jsonb_build_object('status','forbidden');end if;
+ response:=public.smart_assistant_atomic_review(p_household,p_actor,roster,p_request,p_action,p_actions);
+ if p_action='prepare' and response->>'status'='prepared' then
+  update private.smart_assistant_reviews set release_roster=roster
+   where household_id=p_household and request_id=p_request and actor=p_actor and release_roster is null;
+ end if;
+ return response;
+end $$;
+revoke all on function public.v31_release_atomic_review(uuid,uuid,uuid,text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.v31_release_atomic_review(uuid,uuid,uuid,text,jsonb) to service_role;

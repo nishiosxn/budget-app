@@ -161,7 +161,7 @@ export async function connected(t,{baseline=false,browserName="chromium"}={}){
     };
    }),{anon:status.ANON_KEY,h})};
  }
- async function startAssistant(h,actors,{legacy=false,port=8000,legacyVariablesOnly=false}={}){
+ async function startAssistant(h,actors,{legacy=false,port=8000,legacyVariablesOnly=false,releaseMode=false}={}){
   assert.ok([8000,8001].includes(port));
   if(legacy)assert.equal(port,8000,"Pinned v30 listens on its original port");
   assert.ok(![...edgeRoutes.values()].includes("http://127.0.0.1:"+port),"Port already allocated");
@@ -169,7 +169,7 @@ export async function connected(t,{baseline=false,browserName="chromium"}={}){
   const route="/functions/v1/"+(legacy?"smart-assistant":"smart-assistant-v31");
   assert.ok(!edgeRoutes.has(route));
   if(legacy){assert.equal(actors.length,1);assert.ok(process.env.SB_TEST_EDGE30_ROOT,"Pinned v30 source is required");}
-  if(!legacy)for(const id of actors)sql("insert into private.v31_pilot_rule_members(household_id,user_id) values("+uuid(h)+","+uuid(id)+") on conflict do nothing");
+  if(!legacy&&!releaseMode)for(const id of actors)sql("insert into private.v31_pilot_rule_members(household_id,user_id) values("+uuid(h)+","+uuid(id)+") on conflict do nothing");
   const env={...process.env,SUPABASE_URL:origin,SUPABASE_ANON_KEY:status.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:status.SERVICE_ROLE_KEY,
    SMART_ASSISTANT_SUPABASE_PUBLISHABLE:status.ANON_KEY,SMART_ASSISTANT_MODEL:"@cf/google/gemma-4-26b-a4b-it",
    SMART_ASSISTANT_ENABLED:"true",SMART_ASSISTANT_EXTENDED_MOVEMENTS:"true",SMART_ASSISTANT_ATOMIC_REVIEW:"true",
@@ -180,7 +180,9 @@ export async function connected(t,{baseline=false,browserName="chromium"}={}){
   // Never inherit V3.1 pilot configuration from the runner. The legacy-only
   // negative test deliberately sets only the old names.
   for(const name of Object.keys(env))if(name.startsWith("SMART_ASSISTANT_V31_"))delete env[name];
-  if(!legacy&&!legacyVariablesOnly)for(const [name,value] of Object.entries(env)){
+  delete env.SB_TEST_RELEASE_GATE;
+  if(releaseMode){assert.ok(!legacy&&!legacyVariablesOnly);env.SB_TEST_RELEASE_GATE="1";}
+  if(!legacy&&!legacyVariablesOnly&&!releaseMode)for(const [name,value] of Object.entries(env)){
    if(name.startsWith("SMART_ASSISTANT_"))env[name.replace("SMART_ASSISTANT_","SMART_ASSISTANT_V31_")]=value;
   }
   // Alternate listener is allowed exclusively on the verified disposable stack.
@@ -201,6 +203,10 @@ export async function connected(t,{baseline=false,browserName="chromium"}={}){
   const reason=/Address already in use|EADDRINUSE/i.test(startupError)?"address already in use":/PermissionDenied|NotCapable/i.test(startupError)?"network permission denied":"no listener";
   throw Error("Disposable Edge Function failed to start on port "+port+" ("+reason+", exit "+processHandle.exitCode+").");
  }
+ function setRelease(feature,enabled){
+  assert.ok(["assistant","builder"].includes(feature));assert.equal(typeof enabled,"boolean");
+  sql("update private.v31_"+feature+"_release set enabled="+enabled+" where singleton");
+ }
  function setAdmin(id,enabled=true){
   sql(enabled?"insert into public.app_admins(user_id) values("+uuid(id)+") on conflict do nothing":"delete from public.app_admins where user_id="+uuid(id));
  }
@@ -208,5 +214,5 @@ export async function connected(t,{baseline=false,browserName="chromium"}={}){
   assert.ok(baseline,"Only the baseline fixture can be upgraded here");
   execFileSync("psql",[status.DB_URL,"-X","-v","ON_ERROR_STOP=1","-f","scripts/connected-test/upgrade-v31.sql"],{stdio:"pipe"});
  }
- return {origin,users,session,startAssistant,setBuilderPilot,setAdmin,upgradeV31};
+ return {origin,users,session,startAssistant,setBuilderPilot,setRelease,setAdmin,upgradeV31};
 }

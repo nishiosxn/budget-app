@@ -10,7 +10,8 @@ test("native assistant through actual app and local Edge with disposable househo
  const {h}=await completeSetup(owner,"couple");
  const {h:other}=await completeSetup(outsider,"solo");
  await invite(owner,partner,h);
- await env.startAssistant(h,[owner.user.id,partner.user.id]);
+ await env.startAssistant(h,[owner.user.id,partner.user.id],{releaseMode:true});
+ env.setRelease("assistant",true);t.after(()=>env.setRelease("assistant",false));
  // The native write guard remains off by default, even on loopback.
  const one=await owner.openApp(h);
  const two=await partner.openApp(h);
