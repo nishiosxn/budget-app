@@ -249,12 +249,12 @@ function renderCategories(m){
    (showExtras?archivedBlock(archived,m.expMap,"expense")+restorableBlock(restorableCategoriesFor("expense",section),"expense")+
     '<button class="add-category" type="button" data-add-category="'+escapeHtml(section)+'" data-category-type="expense">＋ Ajouter une dépense</button>':"")+'</article>';
  }).join("");
- const savingCats=visibleSavingCategories(),savingArchived=archivedCategoriesFor("expense","__savings__",m);
- const savingActual=m.saving,savingPlanned=sum(savingCats.map(c=>c.budget));
+ const savingCats=selected(visibleSavingCategories(),"saving"),savingArchived=showExtras?archivedCategoriesFor("expense","__savings__",m):[];
+ const savingActual=filter?sum(savingCats.map(c=>m.expMap[c.id]||0)):m.saving,savingPlanned=sum(savingCats.map(c=>c.budget));
  const savingCard='<article class="cat-section cat-section-single saving-card">'+
    list(savingCats.map(c=>categoryRow(c,m.expMap[c.id]||0,"expense",m)))+
-   archivedBlock(savingArchived,m.expMap,"expense")+restorableBlock(restorableCategoriesFor("expense","__savings__"),"expense")+
-   '<button class="add-category saving-add" type="button" data-add-saving="1">＋ Ajouter une épargne</button></article>';
+   (showExtras?archivedBlock(savingArchived,m.expMap,"expense")+restorableBlock(restorableCategoriesFor("expense","__savings__"),"expense")+
+   '<button class="add-category saving-add" type="button" data-add-saving="1">＋ Ajouter une épargne</button>':"")+'</article>';
  const banner=filter?'<div class="category-filter-banner" role="status"><strong>'+escapeHtml(filter.label)+
   '</strong><button type="button" data-clear-category-filter>Tout afficher</button></div>':"";
  const expenseActual=sum(expenseSummary.map(x=>x.actual)),expensePlanned=sum(expenseSummary.map(x=>x.planned));
@@ -270,7 +270,7 @@ function renderCategories(m){
  const gridHost=document.getElementById("categoryGrid");
  const visibleIncome=(!filter||filter.type==="income")?incomeGroup:"";
  const visibleExpense=(!filter||filter.type==="expense")?expenseGroup:"";
- const visibleSaving=!filter?savingGroup:"";
+ const visibleSaving=(!filter||filter.type==="saving")?savingGroup:"";
  if(gridHost?.dataset?.layout==="hybrid"){
   // Preserve the chart's node and delegated category listeners on every render.
   // Only the generated group contents are refreshed; no handlers/data are rebuilt.

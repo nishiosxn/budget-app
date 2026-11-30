@@ -1813,3 +1813,31 @@ html.sb-follow-enabled #categories .bd-tooltip{
  #categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .cat-tile-money-button{padding-inline:0}
  #categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .cat-progress-caption{max-width:7rem}
 }
+
+/* UX 2.4 — allocation and inspector, without changing financial semantics. */
+#categories #categoryDistribution .bd-allocation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;font-variant-numeric:tabular-nums}
+#categories #categoryDistribution .bd-allocation>div{min-width:0;padding:.625rem .75rem;background:var(--panel-2);border-radius:.625rem;display:grid;gap:.25rem}
+#categories #categoryDistribution .bd-allocation span{color:var(--muted);font-size:.75rem;line-height:1.35}
+#categories #categoryDistribution .bd-allocation strong{font-size:clamp(.875rem,1.3vw,1.125rem);color:var(--text);overflow-wrap:anywhere;line-height:1.3}
+#categories #categoryDistribution .bd-allocation .is-over strong{color:var(--expense)}
+#categories #categoryDistribution .bd-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,26rem)}
+#categories #categoryDistribution .bd-toolbar button{min-width:0;padding:.375rem .25rem;white-space:normal}
+#categories #categoryDistribution :is(.bd-toolbar button,.bd-level button,.bd-sort-trigger,.bd-sort-menu button,.bd-clear,.bd-action,.bd-changes-trigger,.bd-legend-row,.bd-zero-filter){min-block-size:2.75rem;min-inline-size:2.75rem}
+#categories #categoryDistribution .bd-zero-filter{display:block;width:max-content;max-width:100%;padding:.5rem .75rem;border:1px solid var(--line);border-radius:.625rem;background:var(--panel-2);color:var(--text);font:inherit;font-size:.8125rem;text-align:left;cursor:pointer}
+#categories #categoryDistribution .bd-zero-filter[aria-pressed=true]{border-color:var(--accent-ink);color:var(--accent-ink)}
+#categories #categoryDistribution .bd-legend-row.is-dimmed:not(.is-active){opacity:1}
+#categories #categoryDistribution .bd-legend-name{white-space:normal;overflow-wrap:anywhere}
+#categories #categoryDistribution .bd-level-placeholder{display:none!important}
+#categories #categoryDistribution .bd-track-wrap{padding:0}
+#categories #categoryDistribution .bd-track{height:2.75rem;overflow:visible;background:transparent;gap:.1875rem}
+#categories #categoryDistribution .bd-segment{min-height:2.75rem;background:transparent;border-radius:.375rem}
+#categories #categoryDistribution .bd-segment::before{content:"";position:absolute;inset:calc(50% - .5rem) 0 auto;height:1rem;background:var(--bd-segment-color);border-radius:.125rem;pointer-events:none}
+#categories #categoryDistribution .bd-segment::after{inset:0;pointer-events:none}
+#categories #categoryDistribution .bd-segment:first-child::before{border-radius:1rem .125rem .125rem 1rem}
+#categories #categoryDistribution .bd-segment:last-child::before{border-radius:.125rem 1rem 1rem .125rem}
+#categories #categoryDistribution .bd-segment.is-active{outline:none}
+#categories #categoryDistribution .bd-segment.is-active::before{box-shadow:inset 0 0 0 2px var(--text)}
+#categories #categoryDistribution .bd-segment:focus-visible{outline:2px solid var(--accent-ink);outline-offset:1px}
+#categories #categoryFilterSlot .category-filter-banner button{min-height:2.75rem}
+@media(max-width:50rem){#categories #categoryDistribution .bd-allocation{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:23rem){#categories #categoryDistribution .bd-toolbar button{font-size:.75rem}#categories #categoryDistribution .bd-allocation>div{padding:.5rem}}

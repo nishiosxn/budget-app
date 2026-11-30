@@ -134,7 +134,7 @@ test("interactive selection, scope switch and month refresh are isolated from fi
 test("integration retires only the obsolete card, while recurring transactions and their code remain intact",()=>{
  const html=read("index.html"),ui=read("js/ui.js"),categories=read("js/categories.js"),distrib=read("js/category-distribution.js"),css=read("css/category-distribution.css");
  assert.match(html,/id="categoryDistribution"/);
- assert.match(html,/js\/category-distribution\.js\?v=31ug/);
+ assert.match(html,/js\/category-distribution\.js\?v=ux24/);
  assert.match(html,/css\/category-distribution\.css\?v=31ug/);
  assert.doesNotMatch(html,/id="subscriptionsOverview"/);
  assert.doesNotMatch(html,/js\/subscriptions-overview\.js/);
@@ -143,7 +143,7 @@ test("integration retires only the obsolete card, while recurring transactions a
  assert.match(categories,/data-clear-category-filter/);
  assert.match(ui,/data-clear-category-filter/);
  assert.match(distrib,/data-bd-action="edit"/);
- assert.match(distrib,/openCategoryEditor\(id,null,"planned",ui.scope\)/);
+ assert.match(distrib,/openCategoryEditor\(id,null,"planned",ui.scope==="saving"\?"expense":ui.scope\)/);
  assert.match(distrib,/role="tooltip"/);
  assert.match(distrib,/aria-pressed/);
  assert.match(distrib,/prefers-reduced-motion/);
@@ -1082,3 +1082,12 @@ test("PR49 31uq: follow tooltip is isolated, compact and reduced-motion aware",(
  }
 });
 
+
+test("UX2.4 allocation separates savings, signed remainder and zero envelopes",()=>{
+ const {model}=setup();
+ const savings=[{id:"s",name:"Livret",budget:500,saving:true},{id:"zero",name:"Projet",budget:0,saving:true}];
+ const r=model.buildModel({expenses:expense,incomes:income,savings,scope:"saving"});
+ assert.deepEqual(toJSON(r.allocation),{income:200000,expense:80000,saving:50000,remaining:70000});
+ assert.equal(r.total,50000);assert.deepEqual(toJSON(r.items[0].ids),["s"]);assert.deepEqual(toJSON(r.unbudgeted.ids),["zero"]);
+ assert.equal(model.buildModel({expenses:expense,incomes:[],savings}).allocation.remaining,-130000);
+});

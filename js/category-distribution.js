@@ -3,7 +3,7 @@
  */
 (function exposeCategoryDistribution(root){
  "use strict";
- const ui={scope:"expense",level:"family",sort:"amount",selected:null,hovered:null,showChanges:false,items:[],month:""};
+ const ui={scope:"expense",level:"family",sort:"amount",selected:null,hovered:null,showChanges:false,items:[],month:"",household:null,usage:null};
  const sectionOrder=["Obligatoires","Abonnements","Vie courante","Autres"];
  const familyColors={"Obligatoires":"#7665D9","Abonnements":"#4E9DB1","Vie courante":"#BA8669","Autres":"#8893A0"};
  const incomeColors=["#7665D9","#4E9DB1","#BA8669","#A48DD8","#689B80","#C38C9B","#87929F"];
@@ -55,17 +55,23 @@
   }
   return changed.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.name.localeCompare(b.name,"fr"));
  }
- function buildModel({expenses=[],incomes=[],previousExpenses=null,previousIncomes=null,scope="expense",level="family",sort="amount"}={}){
+ function buildModel({expenses=[],incomes=[],savings=[],previousExpenses=null,previousIncomes=null,previousSavings=null,scope="expense",level="family",sort="amount"}={}){
   const expense=normalize(expenses,"expense"),income=normalize(incomes,"income");
-  const base=scope==="income"?income:expense;
-  const prev=scope==="income"?(previousIncomes?normalize(previousIncomes,"income"):null):(previousExpenses?normalize(previousExpenses,"expense"):null);
+  const saving=normalize(savings,"saving");
+  const base=scope==="income"?income:scope==="saving"?saving:expense;
+  const prev=scope==="income"?(previousIncomes?normalize(previousIncomes,"income"):null):scope==="saving"?(previousSavings?normalize(previousSavings,"saving"):null):(previousExpenses?normalize(previousExpenses,"expense"):null);
   const total=base.reduce((n,c)=>n+c.amount,0);
   const byCategory=categoryItems(base,scope);
-  const all=scope==="income"?byCategory:level==="family"?groupItems(expense):byCategory;
+  const all=scope!=="expense"?byCategory:level==="family"?groupItems(expense):byCategory;
   const items=limitSegments(arrange(all,sort),scope);
   const changes=changesFor(base,prev);
   const previousTotal=prev?.reduce((n,c)=>n+c.amount,0)??null;
-  return {items,total,count:base.filter(c=>c.amount>0).length,changes,previousTotal,
+  const sum=entries=>entries.reduce((n,c)=>n+c.amount,0);
+  const allocation={income:sum(income),expense:sum(expense),saving:sum(saving)};
+  allocation.remaining=allocation.income-allocation.expense-allocation.saving;
+  const zeros=base.filter(c=>c.amount===0);
+  const unbudgeted=zeros.length?{key:"zero:"+scope,name:"Sans budget prévu",amount:0,ids:zeros.map(c=>c.id),color:"#89929E",type:scope}:null;
+  return {items,total,allocation,unbudgeted,count:base.filter(c=>c.amount>0).length,changes,previousTotal,
    delta:previousTotal===null?null:total-previousTotal,scope,level,sort};
  }
  function modelFromApp(){
@@ -76,21 +82,23 @@
   const previousLabel=labelFromYM(year,monthNumber);
   const baseline=typeof state.createdMonth==="string"?state.createdMonth:"";
   return {month,model:buildModel({expenses:visibleExpenseCategories(),incomes:visibleIncomeCategories(),
+   savings:typeof visibleSavingCategories==="function"?visibleSavingCategories():[],
+   previousSavings:previous>=baseline&&typeof visibleSavingCategories==="function"?visibleSavingCategories(previousLabel):null,
    previousExpenses:previous>=baseline?visibleExpenseCategories(previousLabel):null,
    previousIncomes:previous>=baseline?visibleIncomeCategories(previousLabel):null,
    scope:ui.scope,level:ui.level,sort:ui.sort})};
  }
  function selection(){return ui.items.find(item=>item.key===ui.selected)||null}
  function usageFor(item){
-  const data=typeof metrics==="function"?metrics():null;
+  const data=ui.usage;
   const totals=ui.scope==="income"?data?.incMap:data?.expMap;
   const used=(item.ids||[]).reduce((sum,id)=>sum+Math.round(Number(totals?.[id]||0)*100),0);
   const planned=Number(item.amount)||0;
   const remaining=planned-used;
   return {used,planned,remaining,
-   label:ui.scope==="income"?"Reçu":"Utilisé",
-   remainingLabel:remaining<-.005?(ui.scope==="income"?"Au-dessus du prévu":"Dépassement"):
-    ui.scope==="income"?"À recevoir":"Reste"};
+   label:ui.scope==="income"?"Reçu":ui.scope==="saving"?"Épargné":"Utilisé",
+   remainingLabel:remaining<-.005?(ui.scope==="expense"?"Dépassement":"Au-dessus du prévu"):
+    ui.scope==="income"?"À recevoir":ui.scope==="saving"?"À épargner":"Reste"};
  }
  function breakdownMarkup(item){
   const b=usageFor(item),rest=b.planned<=.005?"Sans budget":money(Math.abs(b.remaining));
@@ -122,7 +130,7 @@
  }
  function summaryMarkup(item,model){
   if(!item)return "";
-  const single=item.ids.length===1,kind=ui.scope==="income"?"revenu":"dépense";
+  const single=item.ids.length===1,kind=ui.scope==="income"?"revenu":ui.scope==="saving"?"épargne":"dépense";
   return '<div class="bd-selection" role="status"><div class="bd-selection-heading"><strong>'+esc(item.name)+'</strong>'+
    '<button type="button" class="bd-clear" data-bd-action="clear" aria-label="Retirer le filtre">Effacer le filtre ×</button></div>'+
    '<p>'+esc(money(item.amount))+' · '+esc(percent(item.amount,model.total))+' du total'+
@@ -149,20 +157,30 @@
   const host=document.getElementById("categoryDistribution");if(!host)return;
   const resolved=modelFromApp();if(!resolved)return;
   const {month,model}=resolved;
-  ui.items=model.items;ui.month=month;
+  const household=typeof activeHouseholdId==="undefined"?null:activeHouseholdId;
+  if(ui.household!==household){ui.selected=null;ui.hovered=null;ui.showChanges=false;ui.household=household}
+  ui.items=model.unbudgeted?[...model.items,model.unbudgeted]:model.items;ui.month=month;
+  ui.usage=typeof metrics==="function"?metrics():null;
   if(ui.selected&&!selection())ui.selected=null;
-  const income=ui.scope==="income",active=selection();
+  const income=ui.scope==="income",saving=ui.scope==="saving",active=selection(),a=model.allocation;
+  const focus=host.contains?.(document.activeElement)?document.activeElement?.dataset:null;
+  const focusClass=document.activeElement?.className;
   host.innerHTML='<div class="bd-heading"><h2>Répartition des budgets</h2></div>'+
-   '<div class="bd-toolbar" role="group" aria-label="Afficher les budgets de dépenses ou de revenus">'+
-   '<button type="button" data-bd-scope="expense" aria-pressed="'+(!income)+'" class="'+(!income?"is-active":"")+'">Dépenses</button>'+
-   '<button type="button" data-bd-scope="income" aria-pressed="'+income+'" class="'+(income?"is-active":"")+'">Revenus</button></div>'+
-   '<div class="bd-total"><div><strong>'+esc(money(model.total))+'</strong><span>Budget prévu</span></div></div>'+
+   '<div class="bd-allocation" aria-label="Bilan des budgets prévus"><div><span>Revenus prévus</span><strong>'+esc(money(a.income))+'</strong></div>'+
+   '<div><span>Dépenses prévues</span><strong>'+esc(money(a.expense))+'</strong></div>'+
+   '<div><span>Épargne prévue</span><strong>'+esc(money(a.saving))+'</strong></div>'+
+   '<div class="'+(a.remaining<0?"is-over":"")+'"><span>'+(a.remaining<0?"Suraffecté":"Non affecté")+'</span><strong>'+esc(money(Math.abs(a.remaining)))+'</strong></div></div>'+
+   '<div class="bd-toolbar" role="group" aria-label="Afficher les budgets de dépenses, revenus ou épargne">'+
+   '<button type="button" data-bd-scope="expense" aria-pressed="'+(!income&&!saving)+'" class="'+(!income&&!saving?"is-active":"")+'">Dépenses</button>'+
+   '<button type="button" data-bd-scope="income" aria-pressed="'+income+'" class="'+(income?"is-active":"")+'">Revenus</button>'+
+   '<button type="button" data-bd-scope="saving" aria-pressed="'+saving+'" class="'+(saving?"is-active":"")+'">Épargne</button></div>'+
+   '<div class="bd-total"><div><strong>'+esc(money(model.total))+'</strong><span>Budget prévu · '+(income?"Revenus":saving?"Épargne":"Dépenses")+'</span></div></div>'+
    (model.total>0?'<div class="bd-track-wrap"><div class="bd-track" role="group" aria-label="Répartition interactive des budgets">'+
     model.items.map(item=>itemMarkup(item,model.total)).join("")+'</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':
     '<div class="bd-empty"><strong>Aucun budget prévu.</strong>'+
     '<button type="button" class="bd-action" data-bd-action="view">Voir les catégories</button></div>')+
    '<div class="bd-subtoolbar">'+
-   (!income?'<div class="bd-level" role="group" aria-label="Niveau de détail">'+
+   (!income&&!saving?'<div class="bd-level" role="group" aria-label="Niveau de détail">'+
    '<button type="button" data-bd-level="family" aria-pressed="'+(ui.level==="family")+'" class="'+(ui.level==="family"?"is-active":"")+'">Par famille</button>'+
    '<button type="button" data-bd-level="category" aria-pressed="'+(ui.level==="category")+'" class="'+(ui.level==="category"?"is-active":"")+'">Par catégorie</button></div>':'<div class="bd-level bd-level-placeholder" aria-hidden="true"><span>Par famille</span><span>Par catégorie</span></div>')+
    '<div class="bd-sort"><span>Trier</span><div class="bd-sort-picker">'+
@@ -173,7 +191,13 @@
    '<button type="button" role="option" data-bd-sort-option="order" aria-selected="'+(ui.sort==="order")+'">Ordre des catégories</button>'+
    '</div></div></div></div>'+
    (model.total>0?'<div class="bd-legend" aria-label="Détail des budgets">'+model.items.map(item=>legendMarkup(item,model.total)).join("")+'</div>':"")+
+   (model.unbudgeted?'<button type="button" class="bd-zero-filter" data-bd-key="'+esc(model.unbudgeted.key)+'" aria-pressed="'+String(ui.selected===model.unbudgeted.key)+'">Sans budget prévu · '+model.unbudgeted.ids.length+'</button>':"")+
    summaryMarkup(active,model)+changesMarkup(model,month);
+  if(focus&&host.querySelectorAll){
+   const fields=["bdScope","bdLevel","bdKey","bdAction","bdSortTrigger"];
+   const key=fields.find(k=>focus[k]!==undefined);
+   if(key){const next=[...host.querySelectorAll("button")].find(b=>b.dataset[key]===focus[key]&&b.className===focusClass)||[...host.querySelectorAll("button")].find(b=>b.dataset[key]===focus[key]);next?.focus({preventScroll:true})}
+  }
  }
  function updateGrid(){if(typeof renderCategories==="function"&&typeof metrics==="function")renderCategories(metrics())}
  function chooseBudgetSegment(key){
@@ -244,7 +268,7 @@
     host.querySelector("[data-bd-sort-trigger]")?.focus();
     return;
    }
-   if(b.dataset.bdScope){ui.scope=b.dataset.bdScope;ui.selected=null;ui.showChanges=false;renderBudgetCard();updateGrid();return}
+   if(b.dataset.bdScope){if(!["expense","income","saving"].includes(b.dataset.bdScope))return;ui.scope=b.dataset.bdScope;ui.selected=null;ui.showChanges=false;renderBudgetCard();updateGrid();return}
    if(b.dataset.bdLevel){ui.level=b.dataset.bdLevel;ui.selected=null;renderBudgetCard();updateGrid();return}
    if(b.dataset.bdKey){chooseBudgetSegment(b.dataset.bdKey);return}
    const action=b.dataset.bdAction;
@@ -253,7 +277,7 @@
    else if(action==="view"){scrollToCategories()}
    else if(action==="edit"){
     const selected=selection(),id=selected?.ids.length===1?selected.ids[0]:null;
-    if(id&&typeof openCategoryEditor==="function")openCategoryEditor(id,null,"planned",ui.scope);
+    if(id&&typeof openCategoryEditor==="function")openCategoryEditor(id,null,"planned",ui.scope==="saving"?"expense":ui.scope);
    }
   });
   document.addEventListener?.("pointerdown",event=>{
