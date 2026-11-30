@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {connected} from "./harness.mjs";
+import {completeSetup,invite,rows} from "./financial-fixture.mjs";
+import {visualRecorder} from "./visual.mjs";
+
+test("native assistant through actual app and local Edge with disposable household", {timeout:120000},async t=>{
+ const env=await connected(t),visual=await visualRecorder(t);
+ const [owner,partner,outsider]=await Promise.all(env.users.map(u=>env.session(u)));
+ const {h}=await completeSetup(owner,"couple");
+ const {h:other}=await completeSetup(outsider,"solo");
+ await invite(owner,partner,h);
+ await env.startAssistant(h,[owner.user.id,partner.user.id]);
+ // The native write guard remains off by default, even on loopback.
+ const one=await owner.openApp(h);
+ const two=await partner.openApp(h);
+ const three=await outsider.openApp(other);
+ for(const p of [one,two,three]){
+  await p.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
+  const later=p.locator("[data-pwa-later]");if(await later.isVisible())await later.click();
+ }
+ assert.equal(await one.evaluate(()=>SmartBudgetNativeSession.fixtureAtomic),false);
+ const proposal=async(p,command)=>{
+  const input=p.locator("#sbAssistantInput");await input.fill(command);await p.locator("#send").click();
+  await p.locator("#sbAssistantResult .pilot-op").first().waitFor({timeout:15000});
+  await p.waitForFunction(()=>!document.getElementById("send").disabled);
+ };
+ const start=performance.now();
+ await proposal(one,"J’ai dépensé 35 € chez Lidl.");
+ console.log("NATIVE_CONNECTED_PROPOSAL_MS",Math.round(performance.now()-start));
+ assert.equal(await one.getByRole("button",{name:"Confirmation indisponible"}).isDisabled(),true);
+ assert.equal((await rows(owner,"transactions",h)).length,0);
+ // Actual navigation, not a simulated tab handler.
+ for(const tab of ["categories","history","tracking"]){
+  await one.locator('[data-tab="'+tab+'"]').click();
+  await one.locator("#"+tab+".active").waitFor();
+  await one.locator(".nav-row [data-focus-native-assistant]").click();
+  await one.locator("#overview.active").waitFor();
+  await one.waitForFunction(()=>document.activeElement?.id==="sbAssistantInput");
+  assert.match(await one.locator("#sbAssistantResult").textContent(),/Lidl/);
+ }
+ await one.setViewportSize({width:390,height:844});
+ await one.locator('[data-mobile-tab="categories"]').click();
+ await one.locator("#mobileAddButton").click();
+ await one.locator("#mobileQuickAdd [data-focus-native-assistant]").click();
+ await one.waitForFunction(()=>document.activeElement?.id==="sbAssistantInput"&&!document.getElementById("mobileQuickAdd").classList.contains("open"));
+ for(const color of ["#FFFF00","#36DDC8","#181129","#5C29D6"]){
+  await one.evaluate(customColor=>applyUserAppearance({color:"custom",customColor,font:"mono"}),color);
+  assert.equal(await one.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--theme-color").trim()),color);
+  assert.ok(await one.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
+ await visual.shot(one,"native-connected-custom-mobile");
+ // Enable writes ONLY in the explicit local test fixture on a fresh page.
+ await owner.context.addInitScript(()=>{globalThis.__SB_NATIVE_ATOMIC_FIXTURE__=true});
+ await one.reload();
+ await one.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
+ const later=one.locator("[data-pwa-later]");if(await later.isVisible())await later.click();
+ assert.equal(await one.evaluate(()=>SmartBudgetNativeSession.fixtureAtomic),true);
+ await proposal(one,"J’ai dépensé 35 € chez Lidl.");
+ await one.locator("#sbAssistantResult .pilot-review-actions .sb-assistant-send").click();
+ await one.locator("#nativeReconcileStatus").filter({hasText:"budget actualisé"}).waitFor({timeout:20000});
+ assert.equal((await rows(owner,"transactions",h)).length,1);
+ assert.equal((await rows(partner,"transactions",h)).length,1);
+ assert.equal((await rows(outsider,"transactions",other)).length,0);
+ await two.waitForFunction(()=>state.transactions.some(x=>Number(x.amount)===35),null,{timeout:20000});
+ await one.locator('[data-mobile-tab="history"]').click();
+ await one.locator("#history.active").waitFor();
+ assert.match(await one.locator("#history").textContent(),/Lidl/i);
+ assert.ok(!(await three.evaluate(()=>state.transactions)).some(x=>Number(x.amount)===35));
+ console.log("NATIVE_CONNECTED_APP_OK");
+});
