@@ -67,7 +67,8 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(await page.getByRole("button",{name:"Confirmation indisponible"}).isDisabled(),true);
   assert.equal(requests.filter(b=>b.command).length,1);
   assert.equal(requests.find(b=>b.command).context.selectedMonth,"2026-11");
-  const submit=async command=>{await input.fill(command);await send.click();await page.waitForFunction(()=>!document.getElementById("send").disabled)};
+  const submit=async command=>{await input.fill(command);const request=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command===command);await send.click();await request;await page.waitForFunction(()=>!document.getElementById("send").disabled&&!document.getElementById("sbAssistantInput").readOnly);console.log("NATIVE_STEP",command)};
+  const reset=async()=>{await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();await page.waitForFunction(()=>!document.getElementById("pilotDiscardDialog").open&&!document.getElementById("sbAssistantResult").textContent&&!document.getElementById("sbAssistantInput").value&&document.getElementById("cancel").hidden);};
   await submit("Finalement 42 €, et c’était hier");
   assert.match(await page.locator("#sbAssistantResult").textContent(),/42[,.]00/);
   assert.equal(requests.filter(b=>b.command).at(-1).history.length,1);
@@ -76,13 +77,13 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(requests.filter(b=>b.command).at(-1).history.length,2);
   await submit("Finalement 44 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/44[,.]00/);
   assert.ok(requests.filter(b=>b.command).every(b=>(b.history||[]).length<=2));
-  await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();
+  await reset();
   await submit("J’ai dépensé chez Lidl");assert.match(await page.locator("#sbAssistantResult").textContent(),/Quel montant/);
   await submit("18,50 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/18[,.]50/);
-  await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();
+  await reset();
   failNext=true;await submit("panne");assert.equal(await input.inputValue(),"panne");assert.match(await page.locator("#sbAssistantStatus").textContent(),/conservée/);
   await submit("panne");assert.match(await page.locator("#sbAssistantResult").textContent(),/Lidl/);
-  await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();
+  await reset();
   await input.fill("annulation");const cancelling=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="annulation");await send.click();await cancelling;await page.locator("#cancel").click();await page.waitForTimeout(800);
   assert.match(await page.locator("#sbAssistantStatus").textContent(),/annulée/);assert.equal(await input.inputValue(),"annulation");assert.ok(!(await page.locator("#sbAssistantResult").textContent()).includes("Réponse annulée"));
   await input.fill("");await submit("J’ai dépensé 35 € chez Lidl");assert.equal(requests.filter(b=>b.command).at(-1).history,undefined);
@@ -91,7 +92,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(blocked,true);assert.ok(!requests.some(b=>b.action&&b.action!=="usage"));
   await page.evaluate(id=>{activeHouseholdId=id},H2);
   await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
-  await input.fill("retard");const delayedRequest=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="retard");await send.click();await delayedRequest;
+  await input.fill("retard");const delayedRequest=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="retard");await send.click();await delayedRequest;assert.equal(requests.filter(b=>b.command).at(-1).history,undefined);
   await page.waitForFunction(()=>document.getElementById("sbAssistantStatus").textContent.includes("Analyse"));
   await page.evaluate(()=>{state.selectedMonth="2026-10"});
   await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
@@ -111,7 +112,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
    });
    if(process.env.NATIVE_VISUAL){await mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,width+"-"+theme+".png")})}
    console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.responseVisible&&m.gap<=32&&m.width<=width+1,JSON.stringify({width,theme,m}));
-   await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
+   await reset();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await browser.close()}
