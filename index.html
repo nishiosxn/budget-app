@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux4a" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux56" />
   <link rel="stylesheet" href="css/assistant-native.css?v=1c6" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -87,7 +87,7 @@
           <div class="balance-main">
             <div class="eyebrow">Reste disponible ce mois</div>
             <div class="balance" id="balanceValue">0,00 <small>€</small></div>
-            <div class="balance-summary" id="balanceSummary">0 € de revenus · 0 € de sorties</div>
+            <div class="balance-summary" id="balanceSummary">Revenus 0 € · dépenses 0 € · épargne 0 €</div>
           </div>
           <div class="balance-people" aria-label="Reste réel par personne">
             <div class="balance-person">
@@ -214,6 +214,8 @@
       <article class="card tracking-chart-card">
         <div id="trackingChart" class="tracking-chart" aria-label="Graphique du reste réel et prévu par mois"></div>
         <div class="chart-legend"><span><i class="legend-dot real"></i>Réel</span><span><i class="legend-dot planned"></i>Prévu</span></div>
+        <label class="tracking-month-choice">Mois à consulter<select id="trackingMonthChoice"></select></label>
+        <section id="trackingMonthDetail" class="tracking-month-detail" aria-live="polite" aria-label="Bilan du mois sélectionné"></section>
       </article>
 
       <div class="section-head tracking-section-head"><h2>Détail par mois</h2><span>Comparaison avec le mois précédent</span></div>
@@ -537,15 +539,15 @@
 <script src="js/storage.js" defer></script>
 <script src="js/appearance.js?v=31as" defer></script>
 <script src="js/calculations.js" defer></script>
-<script src="js/ui.js?v=ux24" defer></script>
+<script src="js/ui.js?v=ux56" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
 <script src="js/categories.js" defer></script>
 <script src="js/category-controls.js?v=ux24" defer></script>
 <script src="js/category-pointer.js?v=ux24" defer></script>
 <script src="js/category-distribution.js?v=ux24" defer></script>
-<script src="js/transactions.js?v=20261116-v29a" defer></script>
+<script src="js/transactions.js?v=ux5" defer></script>
 <script src="js/settings.js?v=ux4" defer></script>
-<script src="js/tracking.js" defer></script>
+<script src="js/tracking.js?v=ux6" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>

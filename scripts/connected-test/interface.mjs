@@ -78,6 +78,12 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
   await two.locator(`[data-tab="${tab}"]`).click();
   await visual.capture(two,tab);
  }
+ await two.locator('[data-tab="tracking"]').click();
+ const yearMonthBefore=await two.evaluate(()=>state.selectedMonth);
+ await two.locator("#trackingMonthChoice").selectOption({index:0});
+ assert.equal(await two.locator("#trackingMonthDetail h3").textContent(),await two.evaluate(()=>annualMetrics(trackingYear).months[0].label));
+ assert.equal(await two.evaluate(()=>state.selectedMonth),yearMonthBefore);
+ await visual.shot(two,"ux6-selected-month");
  await two.locator('[data-tab="overview"]').click();
  await two.waitForFunction(()=>document.getElementById("overviewBudgetRemaining").textContent===euro(Math.round((metrics().plannedExpense-metrics().expense)*100)/100));
  assert.equal(await two.locator("#overviewAccountTotal").textContent(),await two.evaluate(()=>{const m=metrics(),solo=householdIsSolo();return m.openingBDefined&&(solo||m.openingADefined)?euro(m.accountBalanceB+(solo?0:m.accountBalanceA)):"—"}));

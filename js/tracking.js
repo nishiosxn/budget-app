@@ -1,5 +1,6 @@
 // V2.3 — suivi annuel, comparaisons et graphique
 let trackingYear=Number(monthKey(state.selectedMonth).slice(0,4));
+let trackingSelectedKey=monthKey(state.selectedMonth);
 function labelsForYear(year){return Array.from({length:12},(_,i)=>labelFromYM(year,i+1))}
 function currentMonthKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`}
 function monthStatus(m){
@@ -42,6 +43,23 @@ function renderTrackingChart(months){
  const plannedPts=months.map((m,i)=>`<circle class="chart-planned-point" data-month-index="${i}" cx="${x(i)}" cy="${y(m.plannedBalance)}" r="3"><title>${m.label} · Prévu ${euro(m.plannedBalance)}</title></circle>`).join("");
  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du reste mensuel réel et prévu"><g>${grid}</g><path class="chart-planned-line" d="${planned}"/>${real?`<path class="chart-real-line" d="${real}"/>`:""}${plannedPts}${realPts}${labels}</svg>`;
  window.SmartBudgetMotion?.chartHover(host,months);
+ host.onclick=event=>{const dot=event.target.closest("[data-month-index]");if(dot)selectTrackingMonth(months[Number(dot.dataset.monthIndex)]?.key,months)};
+ host.onkeydown=event=>{const dot=event.target.closest("[data-month-index]");if(dot&&["Enter"," "].includes(event.key)){event.preventDefault();selectTrackingMonth(months[Number(dot.dataset.monthIndex)]?.key,months)}};
+}
+// This selection is local to the annual view; it never changes the household's selected month.
+function selectTrackingMonth(key,months=annualMetrics(trackingYear).months){
+ const m=months.find(item=>item.key===key);if(!m)return;
+ trackingSelectedKey=key;
+ const select=document.getElementById("trackingMonthChoice"),detail=document.getElementById("trackingMonthDetail");
+ select.value=key;
+ const actual=hasActualActivity(m),future=monthStatus(m)==="future";
+ const values=[["Revenus",m.plannedIncome,m.income],["Dépenses",m.plannedExpense,m.expense],["Épargne",m.plannedSaving,m.saving],["Reste",m.plannedBalance,m.balance]];
+ detail.innerHTML='<h3>'+escapeHtml(m.label)+'</h3><p class="tracking-detail-status">'+(future?"Prévisions uniquement":actual?"Réalisé et prévu":"Aucune opération enregistrée · prévisions disponibles")+'</p><div class="tracking-detail-grid"><span>Indicateur</span><span>Prévu</span><span>Réel</span><span>Écart</span>'+values.map(([label,planned,real])=>'<strong>'+label+'</strong><span>'+euro(planned)+'</span><span>'+(actual?euro(real):"—")+'</span><span>'+(actual?formatSignedEuro(real-planned):"—")+'</span>').join("")+'</div>';
+ document.querySelectorAll("#trackingChart [data-month-index]").forEach(dot=>{
+  const selected=months[Number(dot.dataset.monthIndex)]?.key===key;
+  dot.classList.toggle("is-selected-month",selected);
+ });
+ document.querySelectorAll("#trackingMonths [data-tracking-month]").forEach(row=>row.classList.toggle("current-selected",row.dataset.trackingMonth===key));
 }
 function renderTracking(){
  const yearEl=document.getElementById("trackingYear");if(!yearEl)return;
@@ -59,7 +77,7 @@ function renderTracking(){
  document.getElementById("yearRestA").textContent=euro(a.restA);
  document.getElementById("yearPersonBDetail").textContent=`${euro(a.incomeB)} de revenus · ${euro(a.expenseB)} dépensés · ${euro(a.savingB)} épargnés`;
  document.getElementById("yearPersonADetail").textContent=`${euro(a.incomeA)} de revenus · ${euro(a.expenseA)} dépensés · ${euro(a.savingA)} épargnés`;
- const selectedKey=monthKey(state.selectedMonth);
+ const selectedKey=a.months.some(m=>m.key===trackingSelectedKey)?trackingSelectedKey:a.months.find(m=>m.key===monthKey(state.selectedMonth))?.key||a.months[0].key;
  let actualCumulative=0,forecastCumulative=0;
  document.getElementById("trackingMonths").innerHTML=a.months.map((m,i)=>{
    const status=monthStatus(m),future=status==="future",hasActual=hasActualActivity(m);
@@ -70,7 +88,7 @@ function renderTracking(){
    const shownIncome=future?m.plannedIncome:m.income,shownExpense=future?m.plannedExpense:m.expense,shownSaving=future?m.plannedSaving:m.saving,shownBalance=future?m.plannedBalance:m.balance,shownCumulative=future?forecastCumulative:actualCumulative;
    const badge=future?'<span class="month-status future">À venir · prévu</span>':status==="current"?'<span class="month-status current">En cours</span>':hasActual?'<span class="month-status done">Réalisé</span>':'<span class="month-status empty">Non renseigné</span>';
    const trendText=future?"Prévision":delta==null?"—":Math.abs(delta)<.005?"0 €":formatSignedEuro(delta);
-   return `<div class="tracking-month-row ${future?"future":""} ${!hasActual&&!future?"empty":""} ${m.key===selectedKey?"current-selected":""}">
+   return `<div data-tracking-month="${m.key}" class="tracking-month-row ${future?"future":""} ${!hasActual&&!future?"empty":""} ${m.key===selectedKey?"current-selected":""}">
      <span class="month-name"><span>${m.label}</span>${badge}</span>
      <span class="money ${future?"planned-value":""}">${euro(shownIncome)}</span>
      <span class="money ${future?"planned-value":""}">${euro(shownExpense)}</span>
@@ -83,6 +101,10 @@ function renderTracking(){
    </div>`
  }).join("");
  renderTrackingChart(a.months);
+ const choice=document.getElementById("trackingMonthChoice");
+ choice.replaceChildren(...a.months.map(m=>{const option=document.createElement("option");option.value=m.key;option.textContent=m.label;return option}));
+ choice.onchange=()=>selectTrackingMonth(choice.value,a.months);
+ selectTrackingMonth(selectedKey,a.months);
 }
 document.getElementById("prevYear")?.addEventListener("click",()=>{trackingYear--;renderTracking()});
 document.getElementById("nextYear")?.addEventListener("click",()=>{trackingYear++;renderTracking()});

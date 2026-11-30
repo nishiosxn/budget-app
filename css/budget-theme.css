@@ -271,3 +271,44 @@
  #settingsBackdrop .settings-name-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){#settingsBackdrop *,#settingsBackdrop *::before,#settingsBackdrop *::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
+
+/* UX3 · keep the Assistant immediately above the main balance at mobile/tablet widths. */
+@media(max-width:56.25rem){
+ #overview.view.active>*{order:0}
+ #overview.view.active>.two-col.section{order:1}
+ #overview.view.active>.overview-ledger{order:0}
+ #overview.view.active>.section-head,#overview.view.active>.people,#overview.view.active>.budget-sections{order:0}
+}
+/* UX5 · date ledger and explicit, non-destructive entry actions. */
+#history .history-day-heading{margin:0;padding:1rem .25rem .5rem;color:var(--muted);font-size:.875rem;line-height:1.4;font-weight:650;text-transform:none;border-bottom:1px solid var(--line)}
+#history .history-row{grid-template-columns:2.5rem minmax(0,1fr) auto auto;gap:.5rem;padding-block:.625rem}
+#history .history-title{color:var(--text);font-size:.9375rem;line-height:1.35;overflow-wrap:anywhere}
+#history .history-open{display:block;min-height:44px;text-align:left;background:transparent;border:0;padding:.25rem 0;font:inherit;font-weight:650;color:var(--text);cursor:pointer}
+#history .history-date{color:var(--muted);font-size:.8125rem;line-height:1.35;overflow-wrap:anywhere}
+#history .history-amount{font-size:.9375rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+#history :is(.history-edit,.history-delete,.history-toggle){min-height:44px;min-width:44px}
+#history .history-icon.internal{color:var(--text);background:var(--panel-2);border:1px solid var(--line)}
+#history :is(button,input,select):focus-visible,#tracking :is(button,select,[tabindex]):focus-visible{outline:max(2px,.125rem) solid var(--text)!important;outline-offset:2px}
+@media(max-width:40rem){
+ #history .history-row{grid-template-columns:2.25rem minmax(0,1fr) auto;grid-template-areas:"icon main amount" ". actions actions"}
+ #history .history-icon{grid-area:icon}
+ #history .history-row>div:nth-child(2){grid-area:main;min-width:0}
+ #history .history-amount{grid-area:amount}
+ #history .history-actions{grid-area:actions;justify-self:end}
+}
+/* UX6 · central chart, selected-month ledger and native accessible selector. */
+#tracking .tracking-chart-card{margin-block:.5rem 1rem}
+#tracking .tracking-month-choice{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.75rem;margin-block:1rem;color:var(--text);font-size:.875rem}
+#tracking #trackingMonthChoice{min-height:44px;min-width:0;max-width:100%;font:inherit;font-size:max(16px,1rem);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:.625rem;padding:.5rem}
+#tracking .tracking-month-detail{border-top:1px solid var(--line);padding-top:1rem;color:var(--text);min-width:0}
+#tracking .tracking-month-detail h3{margin:0;font-size:1.125rem}
+#tracking .tracking-detail-status{color:var(--muted);font-size:.875rem;margin:.5rem 0 .75rem;line-height:1.4}
+#tracking .tracking-detail-grid{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:.5rem;align-items:baseline;font-variant-numeric:tabular-nums;font-size:clamp(.75rem,.65rem + .35vw,.9375rem)}
+#tracking .tracking-detail-grid>*{min-width:0;overflow-wrap:anywhere;padding-block:.25rem}
+#tracking .tracking-detail-grid>:nth-child(-n+4){color:var(--muted);border-bottom:1px solid var(--line)}
+#tracking .tracking-detail-grid>:not(:nth-child(4n+1)){text-align:right}
+#tracking .is-selected-month{stroke:var(--text);stroke-width:2}
+#tracking .tracking-month-row.current-selected{background:var(--panel-2);box-shadow:inset 3px 0 var(--accent-ink)}
+#tracking .tracking-month-row.empty{opacity:1}
+@media(max-width:40rem){#tracking .tracking-month-choice{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#history *,#tracking *{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
