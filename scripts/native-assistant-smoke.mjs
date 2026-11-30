@@ -70,6 +70,11 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   if(u.pathname.startsWith("/rest/v1/")){
    assert.equal(route.request().method(),"GET");
    assert.ok(["eq."+H,"eq."+H2].includes(u.searchParams.get("household_id")),"Unexpected mock household: "+u.searchParams.get("household_id"));
+   // Fixture only: actual expense projection uses a real category and budget shape.
+   const select=u.searchParams.get("select");
+   if(u.pathname.endsWith("/categories")&&select==="id,legacy_id,type,is_saving")return route.fulfill({json:[{id:"fixture-groceries",legacy_id:"groceries",type:"expense",is_saving:false}]});
+   if(u.pathname.endsWith("/budgets")&&u.searchParams.get("category_id")==="eq.fixture-groceries")return route.fulfill({json:[{month:"2026-01-01",planned_amount:200,scope:"forward"}]});
+   if(u.pathname.endsWith("/transactions")&&u.searchParams.get("category_id")==="eq.fixture-groceries")return route.fulfill({json:[{category_id:"fixture-groceries",transaction_date:"2026-11-15",amount:65,metadata:{type:"expense"}}]});
    return route.fulfill({json:[]});
   }
   const file=path.resolve(root,"."+u.pathname);
@@ -77,7 +82,10 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   try{const body=await readFile(file);return route.fulfill({body,contentType:file.endsWith(".js")?"application/javascript":file.endsWith(".css")?"text/css":file.endsWith(".svg")?"image/svg+xml":"application/octet-stream"})}catch{return route.fulfill({status:404,body:"not found"})}
  });
  try{
+  const snap=async name=>{if(process.env.NATIVE_VISUAL){await mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,name+".png")})}};
   await page.goto(origin+"/");
+  await snap("unslop-initial-desktop");
+  assert.equal(await page.locator("#pilotExamples button:visible").count(),3);
   assert.equal(await page.evaluate(()=>typeof SmartBudgetNativeController),"undefined");
   assert.equal(requests.length,0);
   assert.equal(await page.locator("#nativeAssistant #sbAssistantResult").count(),1);
@@ -92,6 +100,8 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   const submit=async command=>{await input.fill(command);const request=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command===command);await send.click();await request;await page.waitForFunction(()=>!document.getElementById("send").disabled&&!document.getElementById("sbAssistantInput").readOnly);console.log("NATIVE_STEP",command)};
   const reset=async()=>{await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();await page.waitForFunction(()=>!document.getElementById("pilotDiscardDialog").open&&!document.getElementById("sbAssistantResult").textContent&&!document.getElementById("sbAssistantInput").value&&document.getElementById("cancel").hidden);};
   await submit("Finalement 42 €, et c’était hier");
+  await page.locator(".pilot-expense-budget[aria-busy=true]").waitFor({state:"detached"});
+  await snap("unslop-conversation-desktop");
   assert.match(await page.locator("#sbAssistantResult").textContent(),/42[,.]00/);
   assert.equal(requests.filter(b=>b.command).at(-1).history.length,1);
   await submit("Finalement demain");assert.match(await page.locator("#sbAssistantResult").textContent(),/Précise/);
@@ -100,13 +110,13 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   await submit("Finalement 44 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/44[,.]00/);
   assert.ok(requests.filter(b=>b.command).every(b=>(b.history||[]).length<=2));
   await reset();
-  await submit("J’ai dépensé chez Lidl");assert.match(await page.locator("#sbAssistantResult").textContent(),/Quel montant/);
+  await submit("J’ai dépensé chez Lidl");assert.match(await page.locator("#sbAssistantResult").textContent(),/Quel montant/);await snap("unslop-clarification");
   await submit("18,50 €");assert.match(await page.locator("#sbAssistantResult").textContent(),/18[,.]50/);
   await reset();
-  failNext=true;await submit("panne");assert.equal(await input.inputValue(),"panne");assert.match(await page.locator("#sbAssistantStatus").textContent(),/conservée/);
+  failNext=true;await submit("panne");assert.equal(await input.inputValue(),"panne");assert.match(await page.locator("#sbAssistantStatus").textContent(),/conservée/);await snap("unslop-error");
   await submit("panne");assert.match(await page.locator("#sbAssistantResult").textContent(),/Lidl/);
   await reset();
-  await input.fill("annulation");const cancelling=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="annulation");await send.click();await cancelling;await page.locator("#cancel").click();await page.waitForTimeout(800);
+  await input.fill("annulation");const cancelling=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="annulation");await send.click();await cancelling;await snap("unslop-analysis");await page.locator("#cancel").click();await page.waitForTimeout(800);
   assert.match(await page.locator("#sbAssistantStatus").textContent(),/annulée/);assert.equal(await input.inputValue(),"annulation");assert.ok(!(await page.locator("#sbAssistantResult").textContent()).includes("Réponse annulée"));
   await input.fill("");await submit("J’ai dépensé 35 € chez Lidl");assert.equal(requests.filter(b=>b.command).at(-1).history,undefined);
   console.log("NATIVE_CONVERSATION_OK bounded correction clarification retry cancellation");
@@ -126,6 +136,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
    await page.setViewportSize({width,height:900});
    await page.evaluate(theme=>document.documentElement.dataset.budgetTheme=theme,theme);
    await input.fill("J’ai dépensé 35 € chez Lidl");await send.click();await page.getByText("Lidl",{exact:true}).first().waitFor({timeout:15000});
+   await page.locator(".pilot-expense-budget[aria-busy=true]").waitFor({state:"detached"});
    const m=await page.locator("#nativeAssistant .sb-assistant-composer").evaluate(el=>{
     const rect=x=>x.getBoundingClientRect(),a=rect(el.querySelector("textarea")),b=rect(el.querySelector(".sb-assistant-actions")),s=rect(el.querySelector(".sb-assistant-symbol"));
     const root=document.querySelector("#nativeAssistant"),hero=document.querySelector(".hero-grid");
@@ -133,6 +144,18 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
     return {width:document.documentElement.scrollWidth,placement:rect(root).bottom<=rect(hero).top+1,gap:Math.round(rect(hero).top-rect(root).bottom),responseVisible:rect(root.querySelector("#sbAssistantResult")).height>0,overflow,buttons:[...el.querySelectorAll("button")].every(x=>rect(x).width>=44&&rect(x).height>=44),aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5&&s.right<=a.left+2&&a.right<=b.left+2};
    });
    if(process.env.NATIVE_VISUAL){await mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,width+"-"+theme+".png")})}
+   const a11y=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=1;
+    const c=canvas.getContext("2d",{willReadFrequently:true});
+    function rgba(value){c.clearRect(0,0,1,1);c.fillStyle="#000";c.fillStyle=value;c.fillRect(0,0,1,1);return Array.from(c.getImageData(0,0,1,1).data)}
+    function luminance(rgb){return rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+    function bg(el){for(let n=el;n;n=n.parentElement){const v=rgba(getComputedStyle(n).backgroundColor);if(v[3]===255)return v}return [255,255,255,255]}
+    function ratio(el,pseudo){const a=luminance(rgba(getComputedStyle(el,pseudo||null).color)),b=luminance(bg(el));return Math.round((Math.max(a,b)+.05)/(Math.min(a,b)+.05)*100)/100}
+    const root=document.getElementById("nativeAssistant"),field=root.querySelector("textarea"),button=root.querySelector("#send"),meta=root.querySelector(".pilot-op-meta"),money=root.querySelector(".pilot-op-money");
+    return {placeholder:ratio(field,"::placeholder"),meta:ratio(meta),amount:ratio(money),send:ratio(button),font:parseFloat(getComputedStyle(field).fontSize),motion:getComputedStyle(root.querySelector(".pilot-review")).animationName,targets:[...root.querySelectorAll(".pilot-review-actions button,.pilot-compact-action")].filter(x=>x.getBoundingClientRect().width>0).every(x=>x.getBoundingClientRect().height>=44)};
+   });
+   assert.ok(a11y.placeholder>=4.5&&a11y.meta>=4.5&&a11y.amount>=4.5&&a11y.send>=4.5&&a11y.font>=16&&a11y.motion==="none"&&a11y.targets,JSON.stringify({width,theme,a11y}));
+   console.log("NATIVE_UNSLOP_ACCESSIBILITY",JSON.stringify({width,theme,a11y}));
    console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.responseVisible&&m.gap<=32&&m.width<=width+1,JSON.stringify({width,theme,m}));
    await reset();
   }
@@ -185,6 +208,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   const editBefore=written.length,editCalls=atomicCalls.length;
   await page.getByRole("button",{name:"Modifier",exact:true}).click();
   await page.getByLabel("Montant (€)",{exact:true}).fill("42,50");
+  await snap("unslop-editor-desktop");
   assert.ok(await confirm().isDisabled());
   await page.getByRole("button",{name:"Appliquer",exact:true}).click();
   await page.locator(".pilot-operation-editor").waitFor({state:"detached"});
@@ -224,6 +248,8 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   const syncCalls=atomicCalls.length,syncWrites=written.length;
   await confirm().click();await page.waitForFunction(()=>!document.getElementById("send").disabled);
   await page.getByText("Reçu vérifié · actualisation à la reconnexion.",{exact:true}).waitFor();
+  assert.equal(await page.locator("#nativeReconcileStatus").getAttribute("data-state"),"offline");
+  await snap("unslop-receipt-offline");
   const marker=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("smart-budget:assistant-reconcile:")));
   assert.equal(marker.length,1);assert.ok(marker[0].includes(H2));assert.equal(written.length,syncWrites+1);
   assert.equal(atomicCalls.length,syncCalls+2);
@@ -236,6 +262,8 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   await page.evaluate(()=>{fixtureSyncOutcome="synced";sessionStorage.removeItem("fixtureSyncOutcome");window.dispatchEvent(new Event("online"))});
   await page.getByText("Reçu vérifié · budget actualisé.",{exact:true}).waitFor();
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),marker[0]),null);
+  assert.equal(await page.locator("#nativeReconcileStatus").getAttribute("data-state"),"synced");
+  await snap("unslop-receipt-synced");
   assert.equal(atomicCalls.length,syncCalls+2);assert.equal(written.length,syncWrites+1);
   console.log("NATIVE_SYNC_RECEIPT_SCOPE_RETRY_OK");
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
