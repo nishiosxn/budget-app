@@ -43,7 +43,7 @@ jobs:
         run: SB_NATIVE_BROWSER=${{ matrix.browser }} NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/native-assistant-smoke.mjs
       - name: Verify the isolated public UX demonstration
         if: github.ref_name == 'work/v3.1-ux3-ux8'
-        run: SB_NATIVE_BROWSER=${{ matrix.browser }} node --test scripts/ux-demo-browser.mjs
+        run: SB_NATIVE_BROWSER=${{ matrix.browser }} NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/ux-demo-browser.mjs
       - name: Prepare the demonstration artifact (no publication)
         if: github.ref_name == 'work/v3.1-ux3-ux8' && matrix.browser == 'chromium'
         run: node scripts/prepare-ux-demo.mjs "$RUNNER_TEMP/smart-budget-ux-demo"

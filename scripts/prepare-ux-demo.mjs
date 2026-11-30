@@ -5,7 +5,10 @@ import os from "node:os";
 import {fileURLToPath} from "node:url";
 import {buildPreview} from "./prepare-v31-preview.mjs";
 const scriptDir=path.dirname(fileURLToPath(import.meta.url));
-export function buildUxDemo(output){
+export function buildUxDemo(output,{assetBase="https://nishiosxn.github.io/budget-app/v3.1/ux-demo/app/"}={}){
+ // An opaque-origin sandbox does not resolve CSP 'self' consistently in WebKit.
+ // Explicitly permit ONLY the static assets of this preview, never the main app.
+ if(!/^(?:https:\/\/nishiosxn\.github\.io\/budget-app\/v3\.1\/ux-demo\/app\/|http:\/\/127\.0\.0\.1:[0-9]+\/demo\/app\/)$/.test(assetBase))throw Error("Invalid demo asset base");
  const out=path.resolve(output),root=fs.realpathSync(process.cwd());
  if(out===root||out.startsWith(root+path.sep)||fs.existsSync(out))throw Error("New output directory outside repository required");
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),"sb-demo-"));
@@ -15,6 +18,7 @@ export function buildUxDemo(output){
   let html=fs.readFileSync(path.join(app,"index.html"),"utf8");
   const replace=(a,b)=>{if(html.split(a).length!==2)throw Error("Unexpected demo entry: "+a);html=html.replace(a,()=>b)};
   replace('<meta charset="utf-8" />','<meta charset="utf-8" />\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data:; font-src \'self\' data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<script src="demo-isolation.js"></script>');
+  html=html.replace(/(script-src|style-src|img-src|font-src) 'self'/g,(_,directive)=>directive+" "+assetBase);
   replace('<link rel="manifest" href="manifest.webmanifest" />',"");
   replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>',"");
   html=html.replace(/<script src="js\/pwa\.js[^"]*" defer><\/script>/,"");

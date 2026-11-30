@@ -9,7 +9,6 @@ import {buildUxDemo} from "./prepare-ux-demo.mjs";
 test("isolated UX demo uses actual renderers and never accesses parent storage or production network",{timeout:90000},async t=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),"sb-ux-demo-test-")),out=path.join(temp,"site");
  t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
- buildUxDemo(out);
  const types={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".ico":"image/x-icon"};
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,"http://127.0.0.1"),relative=decodeURIComponent(url.pathname.replace(/^\/demo\//,""));
@@ -19,7 +18,9 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
   res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream"});res.end(fs.readFileSync(file));
  });
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));t.after(()=>server.close());
- const origin="http://127.0.0.1:"+server.address().port,browser=await (process.env.SB_NATIVE_BROWSER==="webkit"?webkit:chromium).launch();t.after(()=>browser.close());
+ const origin="http://127.0.0.1:"+server.address().port;
+ buildUxDemo(out,{assetBase:origin+"/demo/app/"});
+ const browser=await (process.env.SB_NATIVE_BROWSER==="webkit"?webkit:chromium).launch();t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"}),external=[],errors=[],messages=[];
  page.on("console",m=>{if(m.type()==="error"||m.type()==="warning")messages.push(m.text())});
  page.on("pageerror",e=>errors.push(e.message));page.on("request",r=>{if(!r.url().startsWith(origin+"/"))external.push(r.url())});
@@ -47,6 +48,7 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  await frame.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");await frame.locator("#send").click();await frame.locator("#sbAssistantResult").filter({hasText:/Lidl/i}).waitFor();
  assert.equal(await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).filter({visible:true}).count()===0||await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).first().isDisabled(),true);
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ if(process.env.NATIVE_VISUAL){await fs.promises.mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"ux-demo-mobile.png"),animations:"disabled"})}
  await page.goto(origin+"/demo/app/index.html");await page.getByText("démonstration isolée").waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem("budget-foyer-v2.5")),null);
  await page.goto(origin+"/");
