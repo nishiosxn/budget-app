@@ -95,7 +95,7 @@ function categoryProgressMarkup(c,actual,type){
  const fill=pct===null?0:Math.max(0,Math.min(100,pct));
  let label;
  if(pct===null)label=current>.005?"Sans budget prévu":"Pas de budget";
- else if(exceeded)label="+"+euro(-difference)+" · "+pct+" %";
+ else if(exceeded)label=euro(-difference)+" dépassés · "+pct+" %";
  else if(!expense&&difference<-.005)label="+"+euro(-difference)+" · "+pct+" %";
  else if(Math.abs(difference)<.005)label="100 % atteint";
  else if(isSaving)label=euro(difference)+" à épargner · "+pct+" %";
@@ -117,7 +117,7 @@ function categoryProgressMarkup(c,actual,type){
  const accessibleDetails=usedName+" : "+euro(current)+", budget prévu : "+euro(planned)+", "+remainingName+" : "+remainingValue;
  return '<div class="cat-progress-row"><div class="cat-progress-track'+(pct===null&&current>.005?" is-unbudgeted":"")+'" role="progressbar" tabindex="0" data-progress-track aria-describedby="'+escapeHtml(detailId)+'" aria-label="'+escapeHtml(c.name)+" — "+escapeHtml(accessibleDetails)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+fill+'" aria-valuetext="'+escapeHtml(progressInfo)+'">'+
   '<span class="cat-progress-fill is-'+severity+(isSaving?" is-saving":type==="income"?" is-income":"")+'" style="width:'+fill+'%"></span></div>'+
-  '<span class="cat-progress-caption '+(exceeded?"is-"+severity:"")+'">'+escapeHtml(label)+'</span>'+
+  '<span class="cat-progress-caption '+(exceeded?"is-"+severity:pct===null&&current>.005?"is-warning":"")+'">'+escapeHtml(label)+'</span>'+
   tip+'</div>';
 }
 function categoryActionIcon(name){
@@ -225,7 +225,7 @@ function renderCategories(m){
  const incomePlanned=sum(incomeCats.map(c=>c.budget));
  const incomeArchived=showExtras?archivedCategoriesFor("income","",m):[];
  const sectionFigures=(actual,planned)=>'<div class="cg-figures"><span><strong>'+euro(actual)+'</strong> réel</span><span><strong>'+euro(planned)+'</strong> prévu</span></div>';
- const list=items=>'<div class="cat-budget-list">'+items.join("")+'</div>';
+ const list=items=>items.length?'<div class="cat-budget-list">'+items.join("")+'</div>':'<p class="cat-empty-note">Aucune catégorie active</p>';
  const incomeCard='<article class="cat-section cat-section-single income-card">'+list(incomeCats.map(c=>categoryRow(c,m.incMap[c.id]||0,"income",m)))+
    (showExtras?archivedBlock(incomeArchived,m.incMap,"income")+restorableBlock(restorableCategoriesFor("income",""),"income")+
    '<button class="add-category" type="button" data-add-category="Revenus" data-category-type="income">＋ Ajouter un revenu</button>':"")+'</article>';
@@ -242,9 +242,9 @@ function renderCategories(m){
    sum(Object.values(LEGACY_CATEGORY_DEFS).filter(c=>c.type==="expense"&&!c.saving&&categorySectionOf(c)===section).map(c=>m.expMap[c.id]||0));
   const planned=sum(cats.map(c=>c.budget));
   expenseSummary.push({actual,planned});
-  return '<article class="cat-section cat-family-block"><div class="cat-section-head"><div class="cat-section-title">'+escapeHtml(section)+
+  return '<article class="cat-section cat-family-block'+(cats.length?'':' is-empty-family')+'"><div class="cat-section-head"><div class="cat-section-title">'+escapeHtml(section)+
    '<div class="cat-section-total">'+euro(actual)+' réel · '+euro(planned)+' prévu</div></div>'+
-   (showExtras?categoryBulkButtons("expense",section,section):"")+'</div>'+
+   (showExtras&&cats.length?categoryBulkButtons("expense",section,section):"")+'</div>'+
    list(cats.map(c=>categoryRow(c,m.expMap[c.id]||0,"expense",m)))+
    (showExtras?archivedBlock(archived,m.expMap,"expense")+restorableBlock(restorableCategoriesFor("expense",section),"expense")+
     '<button class="add-category" type="button" data-add-category="'+escapeHtml(section)+'" data-category-type="expense">＋ Ajouter une dépense</button>':"")+'</article>';
@@ -259,13 +259,13 @@ function renderCategories(m){
   '</strong><button type="button" data-clear-category-filter>Tout afficher</button></div>':"";
  const expenseActual=sum(expenseSummary.map(x=>x.actual)),expensePlanned=sum(expenseSummary.map(x=>x.planned));
  const incomeGroup='<section class="category-group card" aria-labelledby="cg-revenues"><div class="category-group-head"><h2 id="cg-revenues">Revenus</h2>'+
-  '<div class="cg-head-end">'+sectionFigures(incomeActual,incomePlanned)+(showExtras?categoryBulkButtons("income","","Revenus"):"")+'</div></div>'+
+  '<div class="cg-head-end">'+sectionFigures(incomeActual,incomePlanned)+(showExtras&&incomeCats.length?categoryBulkButtons("income","","Revenus"):"")+'</div></div>'+
   '<div class="category-cards income-cards">'+incomeCard+'</div></section>';
  const expenseGroup='<section class="category-group card" aria-labelledby="cg-expenses"><div class="category-group-head"><h2 id="cg-expenses">Dépenses</h2>'+
   sectionFigures(expenseActual,expensePlanned)+'</div>'+
   '<div class="category-cards">'+expenseCards+'</div></section>';
  const savingGroup='<section class="category-group card saving-group" aria-labelledby="cg-savings"><div class="category-group-head"><h2 id="cg-savings">Épargne</h2>'+
-  '<div class="cg-head-end">'+sectionFigures(savingActual,savingPlanned)+(showExtras?categoryBulkButtons("expense","__savings__","Épargne"):"")+'</div></div>'+
+  '<div class="cg-head-end">'+sectionFigures(savingActual,savingPlanned)+(showExtras&&savingCats.length?categoryBulkButtons("expense","__savings__","Épargne"):"")+'</div></div>'+
   '<div class="category-cards income-cards">'+savingCard+'</div></section>';
  const gridHost=document.getElementById("categoryGrid");
  const visibleIncome=(!filter||filter.type==="income")?incomeGroup:"";

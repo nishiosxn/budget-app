@@ -6,7 +6,8 @@ import {connected} from "./harness.mjs";
 import {completeSetup,rows,insert,verified} from "./financial-fixture.mjs";
 
 test("UX2 baseline: actual category page, read-only interactions and local household", {timeout:120000},async t=>{
- const env=await connected(t),owner=await env.session(env.users[0]);
+ const browserName=process.env.SB_UX2_BROWSER||"chromium";
+ const env=await connected(t,{browserName}),owner=await env.session(env.users[0]);
  const {h}=await completeSetup(owner,"couple");
  await owner.context.addInitScript(()=>{localStorage.setItem("budget-foyer-v2.5-pwa-dismissed-at",String(Date.now()));localStorage.removeItem("smart-budget:assistant-theme")});
  const page=await owner.openApp(h);
@@ -28,9 +29,11 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  const grid=page.locator("#categoryGrid"),row=k=>grid.locator('[data-category-row="'+k+'"]');
  assert.equal(await grid.locator(".category-group").count(),3);
  assert.match(await row("groceries").innerText(),/125,00/);
- assert.match(await row("fuel").locator(".cat-progress-caption").innerText(),/150\s*%/);
+ assert.match(await row("fuel").locator(".cat-progress-caption").innerText(),/15,00.*dépassés.*150\s*%/);
  assert.match(await row("transport").locator(".cat-progress-caption").innerText(),/Sans budget prévu/);
  assert.equal(await row("saving").locator("[data-progress-track]").getAttribute("role"),"progressbar");
+ assert.ok(await grid.locator(".is-empty-family").count()>0);
+ for(const family of await grid.locator(".is-empty-family").all()){assert.equal(await family.locator(".cat-bulk").count(),0);assert.equal(await family.locator(".add-category").count(),1);assert.match(await family.innerText(),/Aucune catégorie active/)}
  assert.ok(await grid.locator("[data-demo-fill-all]").count()>=3);
  assert.ok(await grid.locator("[data-demo-clear-all]").count()>=3);
  const snapshot=async()=>JSON.stringify((await rows(owner,"transactions",h)).map(x=>[x.id,x.amount,x.archived_at]).sort());
@@ -104,7 +107,7 @@ test("UX2 baseline: actual category page, read-only interactions and local house
   await page.waitForFunction(t=>document.documentElement.dataset.budgetTheme===t,theme);
   await page.evaluate(()=>window.scrollTo(0,0));await settle();
   if(width<=1120){
-   await shot("ux22-collapsed-"+width+"-"+theme);
+   await shot("ux23-collapsed-"+width+"-"+theme);
    for(const id of ["cg-revenues","cg-savings"]){const b=toggle(id);if(await b.getAttribute("aria-expanded")==="false")await b.click()}
    await page.evaluate(()=>window.scrollTo(0,0));await settle();
   }else await checkDesktop();
@@ -112,9 +115,9 @@ test("UX2 baseline: actual category page, read-only interactions and local house
    const root=document.documentElement,rect=e=>e.getBoundingClientRect();
    const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==="visible";
    const tiles=[...document.querySelectorAll("#categories .cat-budget-tile")].filter(visible);
-   const actions=[...document.querySelectorAll("#categories .cat-tile-icon,#categories .cat-bulk")].filter(visible);
+   const actions=[...document.querySelectorAll("#categories .cat-tile-icon,#categories .cat-bulk,#categories .cat-tile-money-button,#categories button.cat-tile-name,#categories .add-category,#categories .cg-disclosure,#categories [data-progress-track]")].filter(visible);
    const groups=[...document.querySelectorAll("#categories .category-group")].filter(visible);
-   const tokens=getComputedStyle(document.getElementById("categories"));
+   const tokens=getComputedStyle(document.getElementById("categoryGrid"));
    return {viewport:innerWidth,scrollWidth:root.scrollWidth,pageHeight:root.scrollHeight,tileCount:tiles.length,
     minActionHeight:Math.min(...actions.map(e=>rect(e).height)),minActionWidth:Math.min(...actions.map(e=>rect(e).width)),
     outside:tiles.filter(e=>rect(e).right>innerWidth+1||rect(e).left< -1).map(e=>e.dataset.categoryRow),
@@ -124,12 +127,14 @@ test("UX2 baseline: actual category page, read-only interactions and local house
     warning:tokens.getPropertyValue("--sb-warning").trim(),danger:tokens.getPropertyValue("--sb-danger").trim()};
   });
   assert.equal(data.tileCount,9);assert.ok(data.scrollWidth<=width+1&&data.outside.length===0,JSON.stringify(data));
+  assert.ok(data.minActionHeight>=43.9&&data.minActionWidth>=43.9,JSON.stringify(data));
   measurements.push({theme,width,...data});
-  console.log("UX2_BASELINE_LAYOUT",JSON.stringify({theme,width,...data}));
-  await shot("ux22-expanded-"+width+"-"+theme);
+  console.log("UX23_LAYOUT",JSON.stringify({browserName,theme,width,...data}));
+  await shot("ux23-expanded-"+width+"-"+theme);
   if(width<=1120)for(const id of ["cg-revenues","cg-savings"])await toggle(id).click();
  }
  await page.setViewportSize({width:390,height:844});await settle();
+ if(browserName==="chromium"){
  const cdp=await page.context().newCDPSession(page);
  await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:true});
  await bar.scrollIntoViewIfNeeded();
@@ -143,6 +148,14 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  await shot("ux2-reference-touch-390-dark");
  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
  await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:false});await cdp.detach();
+ }else{
+  // WebKit does not expose Chromium CDP touch injection. Check real mouse and keyboard at mobile width.
+  await bar.scrollIntoViewIfNeeded();await page.mouse.move(0,0);await bar.hover();
+  await page.locator(".sb-follow-tip.is-visible").waitFor();
+  assert.match(await page.locator(".sb-follow-tip").innerText(),/125,00/);
+  await shot("ux23-webkit-mobile-hover");await page.keyboard.press("Escape");
+ }
+ console.log("UX23_BROWSER_GAUGE_OK",browserName);
  assert.equal(await snapshot(),before);
  assert.equal(await page.evaluate(()=>JSON.stringify({metrics:metrics(),state:state.transactions})),modelBefore);
  console.log("UX2_BASELINE_TOUCH_READ_ONLY_OK");

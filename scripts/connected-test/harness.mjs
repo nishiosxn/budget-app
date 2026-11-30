@@ -6,7 +6,7 @@ import {spawn,execFileSync} from "node:child_process";
 import {setTimeout as wait} from "node:timers/promises";
 import {resolve,sep,extname} from "node:path";
 
-export async function connected(t,{baseline=false}={}){
+export async function connected(t,{baseline=false,browserName="chromium"}={}){
  const status=JSON.parse(await fs.readFile(process.env.SB_STACK_STATUS,"utf8"));
  const origin="http://127.0.0.1:54321";
  const edgeRoutes=new Map();
@@ -14,8 +14,9 @@ export async function connected(t,{baseline=false}={}){
  assert.equal(status.API_URL,origin,"A disposable local Supabase stack is required");
  assert.match(status.DB_URL,/^postgresql:\/\/postgres:postgres@127\.0\.0\.1:54322\/postgres$/);
  assert.ok(status.ANON_KEY&&status.SERVICE_ROLE_KEY&&status.ANON_KEY!==status.SERVICE_ROLE_KEY);
- const {chromium}=await import(pathToFileURL(process.env.SB_TEST_PLAYWRIGHT));
- const browser=await chromium.launch();
+ const {chromium,webkit}=await import(pathToFileURL(process.env.SB_TEST_PLAYWRIGHT));
+ assert.ok(["chromium","webkit"].includes(browserName));
+ const browser=await (browserName==="webkit"?webkit:chromium).launch();
  t.after(()=>browser.close());
  const prefix=randomUUID();
  const synthetic=label=>({email:label+"-"+prefix+"@example.test",password:randomUUID()+"Bb!7"});

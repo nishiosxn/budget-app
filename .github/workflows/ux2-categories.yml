@@ -1,4 +1,4 @@
-name: UX 2 category baseline and regressions (isolated)
+name: UX 2.3 category density and regression recipe (isolated)
 on:
   push:
     branches: [work/v3.1-ux2-categories]
@@ -22,7 +22,11 @@ jobs:
           node scripts/prepare-v31-preview.mjs "$RUNNER_TEMP/smart-budget-native-recipe"
 
   connected:
-    name: Categories · disposable Supabase
+    name: Categories · ${{ matrix.browser }} · disposable Supabase
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -56,20 +60,21 @@ jobs:
       - name: Install browser and SDK
         run: |
           npm install --prefix "$RUNNER_TEMP/smart-budget-browser" --no-save playwright@1.55.0
-          "$RUNNER_TEMP/smart-budget-browser/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/smart-budget-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
           curl --fail --silent --show-error --retry 2 https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js --output "$RUNNER_TEMP/smart-budget-browser/supabase.js"
       - name: UX 2 actual category baseline
         run: |
           SB_STACK_STATUS="$RUNNER_TEMP/smart-budget-stack/status.json" \
           SB_TEST_PLAYWRIGHT="$RUNNER_TEMP/smart-budget-browser/node_modules/playwright/index.mjs" \
           SB_TEST_SDK="$RUNNER_TEMP/smart-budget-browser/supabase.js" \
+          SB_UX2_BROWSER=${{ matrix.browser }} \
           SB_VISUAL_OUTPUT="$RUNNER_TEMP/ux2-category-visual" \
           node --test --test-timeout=120000 scripts/connected-test/ux2-categories.mjs
       - name: Keep connected captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ux2-category-visual
+          name: ux23-category-visual-${{ matrix.browser }}
           path: ${{ runner.temp }}/ux2-category-visual
           if-no-files-found: warn
       - name: Stop local stack
