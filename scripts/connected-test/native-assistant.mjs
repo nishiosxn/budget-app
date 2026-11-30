@@ -50,7 +50,33 @@ test("native assistant through actual app and local Edge with disposable househo
   assert.ok(await one.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  }
  await visual.shot(one,"native-connected-custom-mobile");
+ const placeholder=await one.evaluate(()=>document.getElementById("sbAssistantInput").placeholder);assert.equal(placeholder,"Smart Assistant…");
+ for(const width of [320,390])for(const font of ["current","compact","rounded","classic","mono"]){
+  await one.setViewportSize({width,height:844});await one.evaluate(font=>applyUserAppearance({color:"purple",font}),font);
+  const metrics=await one.locator("#sbAssistantInput").evaluate(el=>{
+   const style=getComputedStyle(el),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");ctx.font=style.fontSize+" "+style.fontFamily;
+   return {width:el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),text:ctx.measureText(el.placeholder).width,overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  assert.ok(metrics.text<=metrics.width+1&&!metrics.overflow,JSON.stringify({width,font,metrics}));
+  console.log("NATIVE_CONNECTED_FONT",JSON.stringify({width,font,metrics}));
+ }
+ await one.setViewportSize({width:390,height:844});
+ await one.evaluate(()=>applyUserAppearance({color:"purple",font:"mono"}));
+ await visual.shot(one,"native-connected-mono-mobile");
+ await one.locator("#cancel").click();
+ await one.locator("#pilotDiscardDialog button[value=keep]").focus();
+ await one.keyboard.press("Escape");await one.locator("#pilotDiscardDialog").waitFor({state:"hidden"});
+ assert.match(await one.locator("#sbAssistantResult").textContent(),/Lidl/);
+ // Shift+Enter stays in the composer; Enter submits without navigation.
+ await one.locator("#sbAssistantInput").fill("Finalement 42 €");
+ await one.locator("#sbAssistantInput").press("Shift+Enter");
+ assert.match(await one.locator("#sbAssistantInput").inputValue(),/\n$/);
+ await one.locator("#sbAssistantInput").press("Enter");
+ await one.locator("#sbAssistantResult").filter({hasText:/42[,.]00/}).waitFor();
+ assert.equal((await rows(owner,"transactions",h)).length,0);
+ console.log("NATIVE_CONNECTED_KEYBOARD_OK");
  // Enable writes ONLY in the explicit local test fixture on a fresh page.
+ await one.locator("#cancel").click();await one.locator("#pilotDiscardDialog button[value=discard]").click();await one.waitForFunction(()=>document.getElementById("cancel").hidden);
  await owner.context.addInitScript(()=>{globalThis.__SB_NATIVE_ATOMIC_FIXTURE__=true});
  await one.reload();
  await one.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
