@@ -195,7 +195,17 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   const projection=await page.locator(".pilot-op-money").textContent();
   assert.match(projection,/200[,.]00/);assert.match(projection,/210[,.]00/);
   const cancelCalls=atomicCalls.length,cancelWrites=written.length;
-  if(process.env.NATIVE_VISUAL){await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"atomic-budget-desktop-dark.png")});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.dataset.budgetTheme="light");await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"atomic-budget-mobile-light.png")});await page.setViewportSize({width:1440,height:900});}
+  for(const [width,theme] of [[1440,"dark"],[390,"light"],[320,"dark"]]){
+   await page.setViewportSize({width,height:900});await page.evaluate(t=>document.documentElement.dataset.budgetTheme=t,theme);
+   const layout=await page.locator(".pilot-op-money").evaluate(el=>{
+    const a=el.querySelector(".pilot-old-amount"),b=a.nextElementSibling,d=el.querySelector(".pilot-budget-delta"),r=x=>x.getBoundingClientRect();
+    return {gap:r(b).left-r(a).right,separate:r(d).top>=Math.max(r(a).bottom,r(b).bottom)-1,strike:getComputedStyle(a).textDecorationLine.includes("line-through"),overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   assert.ok(layout.gap>=3&&layout.separate&&layout.strike&&!layout.overflow,JSON.stringify({width,theme,layout}));
+   console.log("NATIVE_ATOMIC_PROJECTION_LAYOUT",JSON.stringify({width,theme,layout}));
+   if(process.env.NATIVE_VISUAL)await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"atomic-budget-"+width+"-"+theme+".png")});
+  }
+  await page.setViewportSize({width:1440,height:900});
   await reset();assert.equal(atomicCalls.length,cancelCalls);assert.equal(written.length,cancelWrites);
   console.log("NATIVE_ATOMIC_PROJECTION_CANCEL_OK");
   await submit("J'ai dépensé 35 € chez Lidl");
