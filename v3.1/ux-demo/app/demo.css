@@ -43,3 +43,53 @@
 @media(max-width:40rem){.demo-watch-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem}.demo-watch-row .watch-pill{grid-column:2;justify-self:end}.demo-watch-name{grid-row:span 2}.demo-watch-progress{grid-column:2}#overview .overview-ledger{margin-block:.5rem}#categories #categoryGrid .demo-category-row .cat-progress-row{padding-inline-end:0}}
 
 #categories #categoryDistribution .demo-budget-track .demo-remaining-segment::before{background:transparent!important;box-shadow:none!important}
+
+/* Feedback V5 — common desktop width and stable two-line category ledger. */
+main.shell{width:min(106rem,calc(100% - clamp(1.25rem,3.4vw,4rem)));max-width:none;margin-inline:auto}
+#overview .people .person-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-width:0}
+#overview .people .person-opening{margin:0;text-align:left;min-width:0}
+#overview .demo-account-identity{display:flex;align-items:center;justify-content:flex-end;gap:.625rem;min-width:0}
+#overview .demo-account-identity .person-name{font-weight:650;overflow-wrap:anywhere;text-align:right}
+#overview .demo-account-identity .avatar{flex:0 0 2.25rem}
+#overview #topCategories>.row{display:block;width:100%;min-width:0}
+#overview #topCategories .demo-watch-row{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(8.25rem,1fr);column-gap:.875rem;align-items:center;width:100%;min-width:0}
+#overview #topCategories .demo-watch-progress{width:100%;min-width:0}
+#overview #topCategories .demo-watch-track{width:100%;min-width:0}
+#overview #topCategories .demo-watch-track.empty{background:var(--sb-track,var(--line))}
+#overview #topCategories .demo-watch-row .watch-pill{display:flex;align-items:center;justify-content:flex-end;justify-self:stretch;align-self:center;min-height:2rem;width:100%;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .demo-category-row .cat-tile-head{grid-template-columns:minmax(0,1fr) max-content;gap:.375rem}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .demo-category-row .cat-progress-row{grid-template-columns:minmax(0,1fr) max-content 2.75rem;gap:.375rem;padding:0;align-items:center}
+#categories #categoryGrid .demo-category-row .demo-real-end{justify-self:end;text-align:right;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#categories #categoryGrid .demo-category-row .demo-plan{justify-self:end;min-width:0;text-align:right}
+#categories #categoryGrid .demo-category-row .cat-tile-actions{grid-column:3;grid-row:1;display:grid;justify-items:end}
+#categories #categoryGrid .demo-category-row .cat-tile-owner{display:block}
+#categories #categoryGrid .demo-category-row .cat-tile-identity{display:grid;gap:.125rem}
+#categories #categoryGrid .demo-category-row .cat-progress-track[data-progress-track]{min-inline-size:0}
+#categories #categoryGrid .demo-category-row .cat-progress-fill.is-normal{background:var(--accent-surface,var(--accent))}
+#categories #categoryGrid .demo-category-row .cat-progress-fill.is-income{background:color-mix(in srgb,var(--income) 75%,var(--muted))}
+#categories #categoryGrid .demo-category-row .cat-progress-fill.is-saving{background:color-mix(in srgb,var(--accent-surface,var(--accent)) 65%,var(--muted))}
+@media(min-width:64rem){
+ #categories #categoryGrid.category-layout[data-layout="hybrid"][data-filter-type="all"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;align-items:start}
+ #categories #categoryGrid.category-layout[data-layout="hybrid"][data-filter-type="all"]>.category-top{grid-column:1;grid-row:2}
+ #categories #categoryGrid.category-layout[data-layout="hybrid"][data-filter-type="all"]>#categorySavingSlot{grid-column:2;grid-row:2}
+ #categories #categoryGrid.category-layout[data-layout="hybrid"][data-filter-type="all"]>#categoryExpenseSlot{grid-column:1/-1;grid-row:3}
+ #categories #categoryGrid.category-layout[data-layout="hybrid"][data-filter-type="all"]>#categoryFilterSlot{grid-column:1/-1}
+ #categories #categoryGrid.category-layout[data-layout="hybrid"][data-filter-type="all"]>#categoryDistribution{grid-column:1/-1;grid-row:1}
+ #categories #categoryGrid.category-layout[data-layout="hybrid"] #categoryExpenseSlot .category-cards:not(.income-cards):not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:start;gap:clamp(.75rem,1vw,1.25rem)}
+ #categories #categoryGrid #categoryExpenseSlot .cat-family-block{min-width:0}
+ #categories #categoryGrid :is(#categoryIncomeSlot,#categorySavingSlot) .category-group-head{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.375rem .75rem;min-height:0;height:auto}
+ #categories #categoryGrid :is(#categoryIncomeSlot,#categorySavingSlot) .category-group-head>.cg-head-end{display:contents}
+ #categories #categoryGrid :is(#categoryIncomeSlot,#categorySavingSlot) .category-group-head h2{grid-column:1;grid-row:1;align-self:center}
+ #categories #categoryGrid :is(#categoryIncomeSlot,#categorySavingSlot) .category-group-head .cg-figures{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:.625rem;white-space:nowrap;align-self:center}
+ #categories #categoryGrid :is(#categoryIncomeSlot,#categorySavingSlot) .category-group-head .cat-tile-bulk{grid-column:1/-1;grid-row:2;justify-self:end}
+ #categories #categoryGrid :is(#categoryIncomeSlot,#categorySavingSlot) .category-group-head:has(.cg-disclosure:not([hidden])){padding-inline-end:3rem}
+}
+@media(max-width:63.999rem){
+ #categories #categoryGrid.category-layout[data-layout="hybrid"] #categoryExpenseSlot .category-cards:not(.income-cards):not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:47.5rem){
+ #overview #topCategories .demo-watch-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.375rem .625rem}
+ #overview #topCategories .demo-watch-name{grid-row:span 2}
+ #overview #topCategories .demo-watch-progress{grid-column:2}
+ #overview #topCategories .demo-watch-row .watch-pill{grid-column:2;justify-self:stretch}
+}
