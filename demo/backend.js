@@ -65,4 +65,53 @@ new MutationObserver(lockUnavailable).observe(document.documentElement,{subtree:
 for(const event of ["click","change","input"])document.addEventListener(event,e=>{if(e.target instanceof Element&&e.target.closest(unavailable)){e.preventDefault();e.stopImmediatePropagation();if(e.target instanceof HTMLInputElement&&e.target.type==="file")e.target.value="";lockUnavailable()}},true);
 root.addEventListener("DOMContentLoaded",lockUnavailable);
 root.addEventListener("DOMContentLoaded",()=>{const bar=document.createElement("aside");bar.id="sb-demo-banner";bar.setAttribute("role","note");bar.innerHTML='<strong>Démo V3.1 · données fictives</strong> <span>Simulation locale, aucune connexion réelle.</span> <button type="button" data-demo-reset="filled">Budget exemple</button> <button type="button" data-demo-reset="empty">Nouveau Builder</button>';document.body.prepend(bar);bar.addEventListener("click",e=>{const mode=e.target.closest("[data-demo-reset]")?.dataset.demoReset;if(mode&&confirm("Réinitialiser uniquement les données fictives de cette démonstration ?")){storage.clear();save(seed(mode==="empty"));location.href=document.querySelector("a.brand")?.getAttribute("href")||location.pathname}});document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(a&&/^https?:/i.test(a.getAttribute("href"))){e.preventDefault();return}},true);for(const id of ["cloudCreateInviteBtn","cloudSignOutBtn","migrateLocalBtn","importBtn","importFile","onboardingImportBtn","onboardingImportFile","allowGemma","pilotLogout","cloudForgotPasswordBtn","cloudSendMagicLinkBtn","sbAssistantMic","mic"]){const el=document.getElementById(id);if(el){el.disabled=true;el.title="Non disponible en simulation locale";if(id==="allowGemma"){el.checked=false;const label=el.closest("label");if(label)label.append(" · désactivé dans la démo");}}}const admin=document.querySelector(".cloud-admin-link");if(admin){admin.removeAttribute("href");admin.setAttribute("aria-disabled","true");admin.textContent="Administration indisponible"}const note=document.querySelector("#settingsBackdrop .settings-copy");if(note)note.textContent="Les données de démonstration sont fictives et restent dans cet onglet. Aucun compte réel, aucune invitation ni synchronisation externe.";const migration=document.querySelector("#settingsBackdrop .settings-copy-note");if(migration)migration.textContent="L’import et la migration de données réelles sont désactivés dans cette démonstration.";const version=document.querySelector("#settingsBackdrop .settings-version");if(version)version.textContent="V3.1 · démonstration locale fictive";});
+
+/* UX 1B — polish the isolated demo without opting into external AI. */
+root.addEventListener("DOMContentLoaded",()=>{
+ const overview=document.querySelector("#overview .assistant-local"),pilot=document.getElementById("pilotAssistant");
+ const panel=overview?.querySelector(".sb-assistant")||pilot;
+ if(!panel)return;
+ const composer=panel.querySelector(".sb-assistant-composer"),input=panel.querySelector("#sbAssistantInput"),form=panel.querySelector("#sbAssistantForm"),hero=panel.querySelector(".sb-assistant-hero");
+ if(!composer||!input||!form||!hero)return;
+ const symbol=hero.querySelector(".sb-assistant-symbol")||document.createElement("span");
+ symbol.className="sb-assistant-symbol demo-assistant-symbol";symbol.setAttribute("aria-hidden","true");
+ if(!symbol.firstChild)symbol.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z"/></svg>';
+ composer.prepend(symbol);hero.classList.add("demo-assistant-title");hero.querySelector("p")?.remove();
+ input.rows=1;
+ const narrow=matchMedia("(max-width: 32rem)");
+ const placeholder=()=>{input.placeholder=narrow.matches?"Smart Assistant…":"Smart Assistant · Que souhaites-tu faire aujourd’hui ?"};
+ placeholder();narrow.addEventListener("change",placeholder);
+ const draftKey="assistant-entry-draft";
+ if(overview){
+  const wrapper=document.createElement("div");wrapper.className=overview.className;
+  overview.replaceWith(wrapper);wrapper.append(panel);
+  const suggestions=panel.querySelector(".sb-assistant-suggestions");if(suggestions)form.after(suggestions);
+  const consent=panel.querySelector("#sbAssistantConsent");if(consent){consent.checked=false;consent.disabled=true;consent.closest("label").hidden=true;}
+  const status=panel.querySelector("#sbAssistantStatus");
+  const clearLegacy=()=>{if(status&&(/laboratoire/i.test(status.textContent)||/aucune écriture financière par l’IA/i.test(status.textContent)))status.textContent=""};
+  clearLegacy();if(status)new MutationObserver(clearLegacy).observe(status,{childList:true,subtree:true,characterData:true});
+  const fit=()=>{input.style.height="auto";input.style.height=Math.min(112,Math.max(44,input.scrollHeight))+"px"};
+  input.addEventListener("input",fit);
+  panel.addEventListener("click",e=>{if(e.target.closest("[data-assistant-suggestion]"))queueMicrotask(fit)});
+  form.addEventListener("submit",e=>{
+   e.preventDefault();e.stopImmediatePropagation();const command=input.value.trim();if(!command)return;
+   try{storage.setItem(draftKey,JSON.stringify({command,at:Date.now()}));const link=document.querySelector("[data-open-assistant]");location.assign(link?.href||new URL("assistant/",location.href));}
+   catch{storage.removeItem(draftKey);if(status)status.textContent="Impossible d’ouvrir Smart Assistant. Réessaie."}
+  },true);
+ }else{
+  const consent=panel.querySelector("#allowGemma");if(consent){consent.checked=false;consent.disabled=true;consent.closest("label").hidden=true;}
+  let draft=null;try{draft=JSON.parse(storage.getItem(draftKey)||"null")}catch{}finally{storage.removeItem(draftKey)}
+  if(!draft||typeof draft.command!=="string"||!draft.command.trim()||draft.command.length>1600||!Number.isFinite(draft.at)||Date.now()-draft.at>60000)return;
+  const send=panel.querySelector("#send");
+  const deliver=()=>{
+   if(panel.hidden||send?.disabled)return;
+   observer.disconnect();
+   if(input.value.trim())return;
+   input.value=draft.command;input.dispatchEvent(new Event("input",{bubbles:true}));
+   if(panel.dataset.state==="initial")form.requestSubmit();
+  };
+  const observer=new MutationObserver(deliver);observer.observe(panel,{attributes:true,attributeFilter:["hidden","data-state"]});if(send)observer.observe(send,{attributes:true,attributeFilter:["disabled"]});deliver();
+ }
+});
+
 })(globalThis);
