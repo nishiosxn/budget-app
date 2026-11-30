@@ -83,6 +83,12 @@ test("native assistant through actual app and local Edge with disposable househo
  const later=one.locator("[data-pwa-later]");if(await later.isVisible())await later.click();
  assert.equal(await one.evaluate(()=>SmartBudgetNativeSession.fixtureAtomic),true);
  await proposal(one,"J’ai dépensé 35 € chez Lidl.");
+ // Schedule the same delayed installation invitation while a proposal is active.
+ // It must not steal focus or block confirmation or the subsequent navigation.
+ await one.evaluate(()=>window.dispatchEvent(new Event("beforeinstallprompt",{cancelable:true})));
+ await one.waitForTimeout(1000);
+ assert.equal(await one.locator("#pwaInstallBackdrop").count(),0);
+ console.log("NATIVE_CONNECTED_PWA_NONINTERRUPTION_OK");
  await one.locator("#sbAssistantResult .pilot-review-actions .sb-assistant-send").click();
  await one.locator("#nativeReconcileStatus").filter({hasText:"budget actualisé"}).waitFor({timeout:20000});
  assert.equal((await rows(owner,"transactions",h)).length,1);
@@ -91,6 +97,7 @@ test("native assistant through actual app and local Edge with disposable househo
  await two.waitForFunction(()=>state.transactions.some(x=>Number(x.amount)===35),null,{timeout:20000});
  await one.locator('[data-mobile-tab="history"]').click();
  await one.locator("#history.active").waitFor();
+ await visual.shot(one,"native-connected-history-after-confirmation");
  assert.match(await one.locator("#history").textContent(),/Lidl/i);
  assert.ok(!(await three.evaluate(()=>state.transactions)).some(x=>Number(x.amount)===35));
  console.log("NATIVE_CONNECTED_APP_OK");
