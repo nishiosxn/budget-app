@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux7b" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux8a" />
   <link rel="stylesheet" href="css/assistant-native.css?v=ux3-order2" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -198,6 +198,14 @@
         </div>
       </div>
 
+      <div class="section-head tracking-section-head"><h2>Reste mensuel</h2><span>Réel / prévu</span></div>
+      <article class="card tracking-chart-card">
+        <div id="trackingChart" class="tracking-chart" aria-label="Graphique du reste réel et prévu par mois"></div>
+        <div class="chart-legend"><span><i class="legend-dot real"></i>Réel</span><span><i class="legend-dot planned"></i>Prévu</span></div>
+        <label class="tracking-month-choice">Mois à consulter<select id="trackingMonthChoice"></select></label>
+        <section id="trackingMonthDetail" class="tracking-month-detail" aria-live="polite" aria-label="Bilan du mois sélectionné"></section>
+      </article>
+
       <div class="tracking-kpis">
         <article class="card tracking-kpi income"><span>Revenus de l’année</span><strong id="yearIncome">0 €</strong><small id="yearIncomeDelta">—</small></article>
         <article class="card tracking-kpi expense"><span>Dépenses de l’année</span><strong id="yearExpense">0 €</strong><small id="yearExpenseDelta">—</small></article>
@@ -209,14 +217,6 @@
         <article class="card tracking-person"><div><span data-person-label="B">Personne 1</span><strong id="yearRestB">0 €</strong></div><small id="yearPersonBDetail">0 € de revenus · 0 € dépensés · 0 € épargnés</small></article>
         <article class="card tracking-person"><div><span data-person-label="A">Personne 2</span><strong id="yearRestA">0 €</strong></div><small id="yearPersonADetail">0 € de revenus · 0 € dépensés · 0 € épargnés</small></article>
       </div>
-
-      <div class="section-head tracking-section-head"><h2>Reste mensuel</h2><span>Réel / prévu</span></div>
-      <article class="card tracking-chart-card">
-        <div id="trackingChart" class="tracking-chart" aria-label="Graphique du reste réel et prévu par mois"></div>
-        <div class="chart-legend"><span><i class="legend-dot real"></i>Réel</span><span><i class="legend-dot planned"></i>Prévu</span></div>
-        <label class="tracking-month-choice">Mois à consulter<select id="trackingMonthChoice"></select></label>
-        <section id="trackingMonthDetail" class="tracking-month-detail" aria-live="polite" aria-label="Bilan du mois sélectionné"></section>
-      </article>
 
       <details class="card tracking-calendar-card" id="trackingCalendar">
         <summary>Calendrier et objectifs <span>Échéances et épargne prévues</span></summary>

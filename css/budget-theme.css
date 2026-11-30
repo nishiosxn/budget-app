@@ -329,3 +329,26 @@
 #tracking .tracking-saving-goal progress{width:100%;height:.5rem;accent-color:var(--accent-ink)}
 #tracking .tracking-calendar-card summary:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 @media(max-width:40rem){#tracking .tracking-calendar-totals{grid-template-columns:minmax(0,1fr)}}
+
+/* UX8 initial visual pass, from real UX3–6 screenshots. Reuse shared theme tokens. */
+#settingsBackdrop,#history,#tracking{--ux-ledger-gap:.75rem;--ux-ledger-radius:.625rem;--ux-ledger-target:max(44px,2.75rem)}
+#settingsBackdrop .settings-rubrics button{font-size:.9375rem}
+#settingsBackdrop .appearance-colors{gap:var(--ux-ledger-gap)}
+#settingsBackdrop .appearance-color span{overflow-wrap:normal;word-break:normal;hyphens:auto}
+#history .history-toolbar{padding:1rem;gap:var(--ux-ledger-gap)}
+#history .history-filter-field>span{font-size:.8125rem;font-weight:600;line-height:1.35}
+#history .history-filter-field :is(input,select){min-height:var(--ux-ledger-target);border-radius:var(--ux-ledger-radius);font-family:inherit}
+#tracking .tracking-chart-card{margin-block:0 1rem}
+#tracking .tracking-section-head{margin-block:1rem .5rem}
+#tracking .tracking-chart-card .chart-legend{font-size:.8125rem;color:var(--muted)}
+#tracking .tracking-kpis,#tracking .tracking-people{margin-block:var(--ux-ledger-gap)}
+#tracking :is(.year-nav button,.tracking-month-choice select,.tracking-calendar-card summary){min-height:var(--ux-ledger-target)}
+@media(max-width:47.5rem){
+ #settingsBackdrop .appearance-colors{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+ #settingsBackdrop .appearance-color{min-height:4rem;padding-inline:.375rem}
+ #history .history-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+}
+@media(max-width:22rem){
+ #settingsBackdrop .appearance-colors{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #history .history-filter-fields{grid-template-columns:minmax(0,1fr)}
+}
