@@ -247,11 +247,11 @@ function cloudBaselineFromRemote(remote){
    payload:cloneData(entry.payload)
   };
  }
- return {version:CLOUD_SYNC_BASELINE_VERSION,householdId:activeHouseholdId,capturedAt:new Date().toISOString(),tables};
+ return {version:CLOUD_SYNC_BASELINE_VERSION,householdId:activeHouseholdId,userId:cloudSession?.user?.id,capturedAt:new Date().toISOString(),tables};
 }
 function cloudReadSyncBaseline(){
  if(!activeHouseholdId||!cloudSyncBaselineMemory)return null;
- if(cloudSyncBaselineMemory.version!==CLOUD_SYNC_BASELINE_VERSION||cloudSyncBaselineMemory.householdId!==activeHouseholdId)return null;
+ if(cloudSyncBaselineMemory.version!==CLOUD_SYNC_BASELINE_VERSION||cloudSyncBaselineMemory.householdId!==activeHouseholdId||cloudSyncBaselineMemory.userId!==cloudSession?.user?.id)return null;
  return cloudSyncBaselineMemory;
 }
 function cloudWriteSyncBaseline(remote){
@@ -640,7 +640,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
   throw error;
  }finally{
   cloudPushInProgress=false;
-  if(cloudPushRequested&&!cloudSyncConflict){
+  if(cloudMergeScope()===scope&&cloudPushRequested&&!cloudSyncConflict){
    cloudPushRequested=false;
    queueCloudSync();
   }
