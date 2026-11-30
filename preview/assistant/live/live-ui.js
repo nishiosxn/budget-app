@@ -4,7 +4,7 @@
  const appSession=native?globalThis.SmartBudgetNativeSession:globalThis.SmartBudgetAssistantSession;
  const core=globalThis.SmartBudgetAssistantCore;
  let session=null,history=[],epoch=0,busy=false,pendingReview=null,usageRequest=0,confirmationStarted=false,atomicClient=null;
- let analysisAbort=null;
+ let analysisAbort=null,nativeIntent="";
  const explicitCorrection=/^(?:non\b|corrige\b|rectifie\b|modifie\b|remplace\b|finalement\b|je voulais dire\b|plut[oô]t\b)/iu;
  const shortReply=/^(?:\d{1,6}(?:[,.]\d{1,2})?\s*(?:€|euros?)|avant-hier|hier|aujourd'hui|\d{4}-\d{2}-\d{2})[.!?]?$/iu;
  function nativePrior(command){
@@ -314,14 +314,14 @@
  function categoryExplicitIntent(command){
   return typeof command==="string"&&/^(?:crée|cree|créer|creer|ajoute)\s+(?:(?:une|la)\s+)?cat[ée]gorie\b/iu.test(command.trim());
  }
- const atomicEnabled=ctx=>!native&&ctx.atomicReview===true&&!!atomicClient;
+ const atomicEnabled=ctx=>ctx.atomicReview===true&&!!atomicClient&&(!native||appSession.fixtureAtomic&&ctx.movementCommit===true&&appSession.same(session));
  function setupAtomicClient(identity){
-  if(native)return null;
+  if(native&&!appSession.fixtureAtomic)return null;
   try{
    return globalThis.createSmartBudgetAssistantConfirmation?.({identity,storage:localStorage,send:async body=>{
-    if(session!==identity)throw Error("Session modifiée.");
-    const response=await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(identity.token),body:JSON.stringify(body)});
-    if(session!==identity)throw Error("Session modifiée.");
+    if(session!==identity||native&&!appSession.same(identity))throw Error("Session modifiée.");
+    const response=native?await appSession.confirm(body,identity):await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(identity.token),body:JSON.stringify(body)});
+    if(session!==identity||native&&!appSession.same(identity))throw Error("Session modifiée.");
     return response;
    }})||null;
   }catch{return null}
@@ -378,6 +378,7 @@
  // 31am: missing category is only a suggestion. No write happens until
  // the user intentionally chooses one of the two explicit confirmation paths.
  function renderMissingCategory(offer,ctx,sourceCommand){
+  const reviewIdentity=session;const still=()=>!native||session===reviewIdentity&&appSession.same(reviewIdentity);
   if(!ctx.solo||ctx.actor!=="B"||offer?.owner!=="B")return append("La catégorie est introuvable. Aucune écriture effectuée.");
   const state={kind:"missingCategory",...offer};pendingReview=state;
   const available=core.availableCategories({kind:"expense",date:offer.date,owner:"B"},ctx)
@@ -441,7 +442,7 @@
       if(Number.isSafeInteger(reviewEditor.cents(budget))&&reviewEditor.cents(budget)>=0)
        mixedBudgetBar(projection,reviewEditor.cents(budget),offer.amountCents,{name,month:offer.month,isNew:true});
       else projection.append(reviewRow("Dépense à enregistrer",offer.amountCents,"pilot-negative"));
-      if(confirmButton)confirmButton.disabled=native||!active()||!checked.ok;
+      if(confirmButton)confirmButton.disabled=native&&!atomicEnabled(ctx)||!active()||!checked.ok;
      };
      nameInput.addEventListener("input",sync);budgetInput.addEventListener("input",sync);
      // The first draw shows the expense and leaves budget unset, never invented.
@@ -467,7 +468,7 @@
     const actions=document.createElement("div");actions.className="pilot-review-actions";
     const cancel=reviewButton("Abandonner la proposition"),confirm=reviewButton(attempted?"Réessayer":mode==="create"?"Créer et enregistrer":"Enregistrer la dépense","sb-assistant-send");
     cancel.disabled=attempted||saving;
-    confirm.disabled=native||(attempted?saving:!active()||(mode==="create"?!buildDraft().ok:!existingDraft().ok));if(native)confirm.textContent="Confirmation indisponible";
+    confirm.disabled=native&&!atomicEnabled(ctx)||(attempted?saving:!active()||(mode==="create"?!buildDraft().ok:!existingDraft().ok));if(native&&!atomicEnabled(ctx))confirm.textContent="Confirmation indisponible";
     if(mode==="create")confirmButton=confirm;
     cancel.addEventListener("click",async()=>{if(active()&&!attempted&&await askDiscard()){wipe();status.textContent="Proposition annulée. Aucune écriture."}});
     confirm.addEventListener("click",async()=>{
@@ -484,6 +485,7 @@
       const atom=atomicEnabled(ctx);
       const response=atom?await saveAtomicDraft(requestId,sourceCommand,checked.value,[],ctx):
        await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(session.token),body:JSON.stringify(req)});
+     if(!still())return;
       const committed=response.body?.commit;
       if(response.ok&&committed?.requestId===requestId&&
          (atom?committed.kind==="batch"&&committed.count===1:mode==="create"?committed.kind==="category"&&committed.expenseCreated===true:committed.count===1)){
@@ -496,9 +498,10 @@
        status.textContent=error;
       }else throw Error("Unverified confirmation");
      }catch{
+      if(!still())return;
       error="Réponse réseau non vérifiée. Réessaie cette confirmation sans changer les valeurs : aucun doublon ne sera créé.";
       status.textContent=error;
-    }finally{saving=false;setSavingPilot(false);if(atomicEnabled(ctx)&&attempted&&!locked){send.disabled=true;$("cancel").disabled=true}draw()}
+    }finally{if(!still())return;saving=false;setSavingPilot(false);if(atomicEnabled(ctx)&&attempted&&!locked){send.disabled=true;$("cancel").disabled=true}draw()}
     });
     actions.append(cancel,confirm);group.append(actions);
    }
@@ -507,11 +510,12 @@
  }
 
  function renderCategoryDraft(v,ctx,sourceCommand){
+  const reviewIdentity=session;const still=()=>!native||session===reviewIdentity&&appSession.same(reviewIdentity);
   const draft={...v};pendingReview=draft;let editing=false,locked=false,saving=false,created=false,requestId=null,saveError="";
   const atom=atomicEnabled(ctx);
-  const canWrite=(atom||ctx.solo&&ctx.actor==="B")&&categoryExplicitIntent(core.normalizeLanguage(sourceCommand));
+  const canWrite=(atom||!native&&ctx.solo&&ctx.actor==="B")&&categoryExplicitIntent(core.normalizeLanguage(sourceCommand));
   const group=document.createElement("div");group.className="pilot-review";result.append(group);
-  function active(){return !busy&&!saving&&pendingReview===draft&&!locked}
+  function active(){return still()&&!busy&&!saving&&pendingReview===draft&&!locked}
   function draw(){
    group.replaceChildren();
    // Match the existing 31z operation cards, including the right-aligned amount.
@@ -548,7 +552,7 @@
    safe.textContent=created?"Catégorie créée dans le foyer de test. "+(draft.budgetCents===null?"":monthly)+(draft.expenseCents!==null?" Dépense initiale enregistrée.":""):locked?(saveError||"Simulation terminée · aucune écriture."):saveError||(canWrite?(draft.budgetCents===null?"Confirmer enregistre la catégorie"+(draft.expenseCents!==null?" et sa dépense initiale.":"."):monthly+" Confirmer enregistre "+(draft.expenseCents!==null?"la catégorie, son budget et la dépense initiale ensemble.":"la catégorie et son budget ensemble.")):"Simulation uniquement · aucune écriture sur cette demande.");
    group.append(safe);
    const actions=document.createElement("div");actions.className="pilot-review-actions";const cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(canWrite?"Confirmer":"Simuler","sb-assistant-send");
-   cancel.disabled=locked||saving||atom&&requestId!==null;ok.disabled=native||locked||saving||editing||canWrite&&!atom&&draft.budgetCents===null||!core.validateCategoryDraft(draft,ctx).ok;if(native){ok.textContent="Confirmation indisponible";safe.textContent="Proposition non enregistrable pendant cette étape."; }
+   cancel.disabled=locked||saving||atom&&requestId!==null;ok.disabled=native&&(!atom||!canWrite)||locked||saving||editing||canWrite&&!atom&&draft.budgetCents===null||!core.validateCategoryDraft(draft,ctx).ok;if(native&&(!atom||!canWrite)){ok.textContent="Confirmation indisponible";safe.textContent="Proposition non enregistrable pendant cette étape."; }
    if(atom&&requestId!==null)ok.textContent="Réessayer";
    cancel.addEventListener("click",async()=>{if(active()&&await askDiscard()){wipe();status.textContent="Brouillon annulé."}});
    ok.addEventListener("click",async ()=>{
@@ -558,6 +562,7 @@
     saving=true;setSavingPilot(true);status.dataset.source="";status.textContent="Enregistrement dans le foyer de test…";draw();
     try{
      const r=atom?await saveAtomicDraft(requestId,sourceCommand,draft,[],ctx):await savePilotCategory(requestId,sourceCommand,draft);
+     if(!still())return;
      if(r.ok&&r.body?.commit?.kind===(atom?"batch":"category")&&r.body.commit.requestId===requestId){
       created=true;locked=true;pendingReview=null;history=[];saveError="";
       status.textContent=atom?"Reçu vérifié · catégorie enregistrée dans le foyer de test.":
@@ -573,8 +578,9 @@
       saveError="Enregistrement non vérifié. Réessaie avec le même bouton : aucune deuxième catégorie ne sera créée.";status.textContent=saveError;
      }
     }catch{
+      if(!still())return;
      saveError="Réponse réseau indisponible. Réessaie cette confirmation ; la même demande ne sera pas créée deux fois.";status.textContent=saveError;
-    }finally{saving=false;setSavingPilot(false);if(atom&&requestId&&!locked){send.disabled=true;$("cancel").disabled=true}draw()}
+    }finally{if(!still())return;saving=false;setSavingPilot(false);if(atom&&requestId&&!locked){send.disabled=true;$("cancel").disabled=true}draw()}
    });
    if(!locked){actions.append(cancel,ok);group.append(actions)}
   }
@@ -609,6 +615,7 @@
   host.append(pane);
  }
  function renderMixedDraft(v,ctx,previews,sourceCommand){
+  const reviewIdentity=session;const still=()=>!native||session===reviewIdentity&&appSession.same(reviewIdentity);
   const draft=JSON.parse(JSON.stringify(v));pendingReview=draft;
   let locked=false,editing=-1,attempted=false,saving=false,saveError="",requestId=null,saved=false,stale=false;
   const budgetReads=new Map();
@@ -617,7 +624,7 @@
    return op.kind==="plan"&&op.categoryId&&Number.isSafeInteger(p?.beforeCents)&&p.beforeCents>=0?{key:reviewEditor.key(op),beforeCents:p.beforeCents,budgetVersion:p.budgetVersion??null}:null;
   });
   const group=document.createElement("div");group.className="pilot-review";result.append(group);
-  function active(){return !busy&&!saving&&pendingReview===draft&&!locked}
+  function active(){return still()&&!busy&&!saving&&pendingReview===draft&&!locked}
   function draw(){
    group.replaceChildren();
    for(const [i,op] of draft.operations.entries()){
@@ -713,7 +720,7 @@
    }
    const checked=core.validateMixedDraft(draft,ctx),ready=checked.ok&&draft.operations.every((op,i)=>op.kind==="plan"&&!!reviewEditor.planPreview({op,baseline:baselines[i]}));
    const atom=atomicEnabled(ctx);
-   const real=ready&&(atom||ctx.solo&&ctx.actor==="B"&&draft.operations.every(op=>op.owner==="B"&&op.categoryId!==null)&&
+   const real=ready&&(atom||!native&&ctx.solo&&ctx.actor==="B"&&draft.operations.every(op=>op.owner==="B"&&op.categoryId!==null)&&
     draft.categories.every(c=>c.owner==="B"&&c.budgetCents!==null)&&
     new Set(draft.operations.map(op=>op.categoryId)).size===draft.operations.length);
    const note=document.createElement("p");note.className="pilot-review-message";
@@ -723,7 +730,7 @@
    group.append(note);
    const actions=document.createElement("div");actions.className="pilot-review-actions";
    const cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?"Confirmer les "+(draft.operations.length+draft.categories.length)+" opérations":"Simuler","sb-assistant-send");
-   cancel.disabled=locked||saving||attempted;ok.disabled=native||locked||saving||stale||editing!==-1||!ready;if(native){ok.textContent="Confirmation indisponible";note.textContent="Proposition non enregistrable pendant cette étape."; }
+   cancel.disabled=locked||saving||attempted;ok.disabled=native&&(!atom||!real)||locked||saving||stale||editing!==-1||!ready;if(native&&(!atom||!real)){ok.textContent="Confirmation indisponible";note.textContent="Proposition non enregistrable pendant cette étape."; }
    cancel.addEventListener("click",async()=>{if(active()&&await askDiscard()){wipe();status.textContent="Brouillon annulé."}});
    ok.addEventListener("click",async()=>{
     if(!active()||ok.disabled||!core.validateMixedDraft(draft,ctx).ok)return;
@@ -734,6 +741,7 @@
      const expectation=draft.operations.map((op,i)=>({index:i,beforeCents:baselines[i]?.beforeCents,
       ...(atom?{budgetVersion:baselines[i]?.budgetVersion??null}:{})}));
      const r=atom?await saveAtomicDraft(requestId,sourceCommand,draft,expectation,ctx):await saveBatchDraft(requestId,sourceCommand,draft,expectation);
+     if(!still())return;
      if(!r.ok&&[409,422].includes(r.status)){
       attempted=false;requestId=null;saveError=errorMessages[r.body?.error]||"Lot refusé, aucune écriture. Reformule la demande.";
       if(atom){stale=true;saveError=outdatedReview;confirmationStarted=false}
@@ -745,7 +753,7 @@
      saved=true;locked=true;pendingReview=null;history=[];status.dataset.source="";
      status.textContent="Lot enregistré dans le foyer de test.";void loadRuleCategories();
     }catch{saveError="Confirmation non vérifiée. Réessaie le même lot sans le ressaisir.";status.dataset.source="";status.textContent="Confirmation à vérifier."}
-    finally{saving=false;setSavingPilot(false);if(atom&&attempted&&!saved){send.disabled=true;$("cancel").disabled=true}draw()}
+    finally{if(!still())return;saving=false;setSavingPilot(false);if(atom&&attempted&&!saved){send.disabled=true;$("cancel").disabled=true}draw()}
    });
    if(!locked){actions.append(cancel,ok);group.append(actions)}
   }
@@ -762,6 +770,7 @@
  }
  function canSaveBatch(entries,ctx){
   const operations=entries.map(e=>e.op);
+  if(native&&!atomicEnabled(ctx))return false;
   if(atomicEnabled(ctx))return operations.some(o=>o.kind==="plan")&&operations.every(o=>o.categoryId!==null)&&
    entries.filter(e=>e.op.kind==="plan").every(e=>!!reviewEditor.planPreview(e));
   return ctx.solo&&ctx.actor==="B"&&operations.some(o=>o.kind==="plan")&&
@@ -771,6 +780,7 @@
    new Set(entries.filter(e=>e.op.kind==="plan").map(e=>e.op.categoryId)).size===entries.filter(e=>e.op.kind==="plan").length;
  }
  function canSavePilot(entries,ctx){
+  if(native&&!atomicEnabled(ctx))return false;
   if(ctx.movementCommit===true)return entries.every(({op})=>["income","expense","saving"].includes(op.kind)&&op.categoryId!==null&&
    (op.frequency==="once"||op.frequency==="monthly"&&op.kind!=="saving"));
   return ctx.solo&&ctx.actor==="B"&&entries.every(({op:o})=>["expense","income"].includes(o.kind)&&o.frequency==="once"&&o.categoryId!==null&&o.owner==="B");
@@ -783,9 +793,11 @@
  }
  function setSavingPilot(value){
   if(value)confirmationStarted=true;
+  if(native){input.readOnly=value;if(!value&&!atomicClient?.pending().length)confirmationStarted=false;}
   busy=value;send.disabled=value;$("cancel").disabled=value;$("pilotLogout").disabled=value;
  }
  function renderDraft(v,ctx,previews,suggestions,sourceCommand){
+  const reviewIdentity=session;const still=()=>!native||session===reviewIdentity&&appSession.same(reviewIdentity);
   ruleContext=ctx;showRules();
   const review=JSON.parse(JSON.stringify(v));pendingReview=review;let editing=-1,budgetEditing=false,locked=false,saved=false,attempted=false,requestId=null,saveError="",stale=false;
   const budgetReads=new Map();
@@ -801,7 +813,7 @@
 
 
   const group=document.createElement("div");group.className="pilot-review";result.append(group);
-  function active(){return !busy&&pendingReview===review&&!locked}
+  function active(){return still()&&!busy&&pendingReview===review&&!locked}
   function sync(){review.operations=entries.map(e=>e.op);if(!native)history=[]}
   function renderEdit(card,entry,i){
    const o=entry.op,parts=o.kind==="expense"?core.expenseLabelParts(o.label):{merchant:o.label,detail:null};
@@ -913,8 +925,8 @@
    const checked=reviewEditor.validate(entries,ctx),creationKeys=[...new Set(entries.filter(e=>e.op.categoryId===null&&e.ruleKey).map(e=>e.ruleKey))];
    if(!locked&&creationKeys.length){const creation=document.createElement("p");creation.className="pilot-review-message";creation.dataset.creation="true";creation.textContent="À créer : "+creationKeys.map(k=>core.categoryRules.find(r=>r.key===k)?.name||k).join(", ");group.append(creation)}
    const note=document.createElement("p");note.className="pilot-review-message";note.dataset.invalid=String(!locked&&editing===-1&&!checked.ok);note.textContent=locked?(saved?"Enregistré dans le foyer test.":"Confirmé en simulation."):saveError|| (editing!==-1?"Applique ou annule la modification.":!checked.ok?checked.error:canSavePilot(entries,ctx)||canSaveBatch(entries,ctx)?"Ces opérations seront enregistrées ensemble dans le foyer de test.":"Simulation · opération non enregistrable avec les catégories et les capacités du pilote.");group.append(note);
-   const actions=document.createElement("div");actions.className="pilot-review-actions";const batch=canSaveBatch(entries,ctx),real=canSavePilot(entries,ctx)||batch,cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?(entries.length===1?"Confirmer":"Confirmer les "+entries.length+" opérations"):"Simuler","sb-assistant-send");
-   cancel.disabled=locked||attempted;ok.disabled=native||locked||busy||stale||editing!==-1||!checked.ok;if(native){ok.textContent="Confirmation indisponible";note.textContent="Proposition non enregistrable pendant cette étape."; }
+   const actions=document.createElement("div");actions.className="pilot-review-actions";const batch=canSaveBatch(entries,ctx),real=native?atomicEnabled(ctx)&&(canSavePilot(entries,ctx)||batch):canSavePilot(entries,ctx)||batch,cancel=reviewButton("Abandonner la proposition"),ok=reviewButton(attempted&&!locked?"Réessayer":real?(entries.length===1?"Confirmer":"Confirmer les "+entries.length+" opérations"):"Simuler","sb-assistant-send");
+   cancel.disabled=locked||attempted;ok.disabled=native&&(!atomicEnabled(ctx)||!real)||locked||busy||stale||editing!==-1||!checked.ok;if(native&&(!atomicEnabled(ctx)||!real)){ok.textContent="Confirmation indisponible";note.textContent="Proposition non enregistrable pendant cette étape."; }
    cancel.addEventListener("click",async()=>{if(active()&&await askDiscard()){wipe();status.textContent="Brouillon annulé."}});
    ok.addEventListener("click",async()=>{
     if(!active()||ok.disabled||!reviewEditor.validate(entries,ctx).ok)return;
@@ -928,6 +940,7 @@
       ...(atom?{budgetVersion:entry.baseline?.budgetVersion??null}:{})}]:[]);
      const r=atom?await saveAtomicDraft(requestId,sourceCommand,batchDraft,expectation,ctx):
       batch?await saveBatchDraft(requestId,sourceCommand,batchDraft,expectation):await savePilotDraft(requestId,batchDraft,ctx);
+     if(!still())return;
      if(!r.ok&&[409,422].includes(r.status)){
       attempted=false;requestId=null;saveError=errorMessages[r.body?.error]||"Lot refusé, aucune écriture. Actualise les budgets.";
       if(atom){stale=true;saveError=outdatedReview;confirmationStarted=false}
@@ -935,11 +948,12 @@
      }
      if(!r.ok||r.body.commit?.requestId!==requestId||r.body.commit?.count!==entries.length||
        (batch&&r.body.commit?.kind!=="batch"))throw Error("Unverified save");
-     saved=true;locked=true;pendingReview=null;history=[];budgetReads.clear();status.dataset.source="";status.textContent="Enregistré · aucun appel IA.";
+     saved=true;locked=true;pendingReview=null;history=[];budgetReads.clear();status.dataset.source="";status.textContent=native?"Reçu vérifié · opération fictive enregistrée. Synchronisation du solde non activée.":"Enregistré · aucun appel IA.";if(native)nativeContext([]);
     }catch{
+      if(!still())return;
      saveError="Enregistrement non vérifié. Réessaie le même lot ; ne le ressaisis pas.";
      status.dataset.source="";status.textContent="Confirmation à vérifier.";
-    }finally{
+    }finally{if(!still())return;
      setSavingPilot(false);if(!saved&&attempted){send.disabled=true;$("cancel").disabled=true}draw();
     }
    });
@@ -947,7 +961,7 @@
   }
   draw();
  }
- function wipe(){if(native){stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Smart Assistant · Que souhaites-tu faire ?";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
+ function wipe(){if(native){nativeIntent="";stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Smart Assistant · Que souhaites-tu faire ?";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
  function logout(){if(native&&$("pilotDiscardDialog").open)$("pilotDiscardDialog").close("keep");sharedRules?.reset();epoch++;usageRequest++;session=null;atomicClient=null;ruleContext=null;personalRules=Object.create(null);showRules();ruleNotice("");busy=false;send.disabled=false;$("cancel").disabled=false;$("pilotLogout").disabled=false;wipe();resetMeter();$("pilotAssistant").hidden=!native;$("pilotSession").hidden=true;if(native){status.textContent="";status.dataset.source="";$("ruleMerchant").value="";$("allowGemma").checked=false;}$("pilotLogin").hidden=false;$("pilotPassword").value="";$("pilotLoginStatus").textContent="Session terminée."}
  function headers(token){return {apikey:native?appSession.publicKey:PILOT_PUBLIC_KEY,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}
  async function json(path,options){
@@ -995,10 +1009,10 @@
      const check=await appSession.read("/functions/v1/smart-assistant-v31",{method:"POST",body:JSON.stringify({householdId:active.householdId,action:"usage"})},active);
      if(at!==generation||!appSession.same(active))return false;
      if(!check.ok&&check.body?.error!=="quota_unavailable")throw Error("Assistant indisponible pour ce foyer.");
-     session=active;atomicClient=null;resetMeter();readPersonal();showRules();
+     session=active;atomicClient=setupAtomicClient(active);resetMeter();readPersonal();showRules();
      $("pilotLogin").hidden=true;$("pilotSession").hidden=false;
      if(!displayQuota(check.body.quota))$("pilotQuotaText").textContent="Quota indisponible";
-     void loadRuleCategories();void refreshSharedRules();return true;
+     void loadRuleCategories();void refreshSharedRules();if(native&&atomicClient?.pending().length)renderPendingConfirmation();return true;
     }catch(error){if(at===generation)$("pilotLoginStatus").textContent="Assistant indisponible. Réessaie dans un instant.";return false;}
    })();
    starting=work;void work.finally(()=>{if(starting===work)starting=null});return work;
@@ -1040,6 +1054,7 @@
  $("pilotLogout").addEventListener("click",async()=>{if(busy)return;if(send.disabled&&pendingReview&&!window.confirm("Vérifie l’historique du foyer avant de ressaisir un lot dont l’enregistrement n’est pas vérifié. Se déconnecter ?"))return;if(!await askDiscard())return;if(input.value.trim()&&!await confirmDiscard("Se déconnecter et abandonner la demande non envoyée ?"))return;logout();if(appSession&&!native)location.assign("../")});
  $("cancel").addEventListener("click",async()=>{
   if(native){
+   if(confirmationStarted&&(busy||atomicClient?.pending().length))return;
    if(busy){epoch++;busy=false;send.disabled=false;stopAnalysis();$("pilotAssistant").dataset.state=pendingReview?"review":"initial";status.textContent="Analyse annulée. Aucune opération enregistrée.";focusInput();return}
    const at=epoch,identity=session;
    if((pendingReview||input.value.trim()||history.length)&&!await confirmDiscard("Abandonner la proposition, le contexte et la saisie en cours ?"))return;
@@ -1078,10 +1093,12 @@
    // Analysis is complete. Render the review with its real interactive state.
    // No await between this transition and rendering; send stays disabled until finally.
    busy=false;
-   if(v.kind==="categoryDraft"){renderCategoryDraft(v,ctx,command)}
-   else if(v.kind==="mixedDraft"){renderMixedDraft(v,ctx,r.body.planPreviews||[],command)}
-   else if(v.kind==="draft"){renderDraft(v,ctx,r.body.planPreviews||[],r.body.categorySuggestions||[],command);}
-   else if(v.kind==="clarify"&&r.body.missingCategory){renderMissingCategory(r.body.missingCategory,ctx,command)}
+   if(native&&(!prior.some(t=>t.result.kind==="draft")||!nativeIntent))nativeIntent=command;
+   const intent=native?nativeIntent:command;
+   if(v.kind==="categoryDraft"){renderCategoryDraft(v,ctx,intent)}
+   else if(v.kind==="mixedDraft"){renderMixedDraft(v,ctx,r.body.planPreviews||[],intent)}
+   else if(v.kind==="draft"){renderDraft(v,ctx,r.body.planPreviews||[],r.body.categorySuggestions||[],intent);}
+   else if(v.kind==="clarify"&&r.body.missingCategory){renderMissingCategory(r.body.missingCategory,ctx,intent)}
    else if(v.kind==="query"&&r.body.categoryReport&&renderCategoryReport(r.body.categoryReport)){}
    else if(v.kind==="query"){append(queries[v.query]+" · "+monthReviewDate(v.month+"-01",ctx)+(v.compareMonth?" / "+monthReviewDate(v.compareMonth+"-01",ctx):"")+(v.categoryId?" · "+(ctx.categories.find(c=>c.id===v.categoryId)?.name||"Catégorie"):""));append("Consultation comprise. Calcul à raccorder à l’application complète.");}
    else append(v.message);
