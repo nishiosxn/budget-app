@@ -74,7 +74,8 @@
 <details id="pilotExamples" class="pilot-examples" open><summary>Exemples de demandes</summary><div class="sb-assistant-suggestions" aria-label="Suggestions"><button type="button" data-assistant-suggestion="J’ai dépensé 20 €"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 10h18"/></svg><span>J’ai dépensé 20 €</span></button><button type="button" data-assistant-suggestion="J’ai fait un virement"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg><span>J’ai fait un virement</span></button><button type="button" data-assistant-suggestion="Ajoute 10 € au budget"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h16v14H3zM3 6V4h14v2M15 12h6v5h-6z"/></svg><span>Ajoute 10 € au budget</span></button></div></details>
 <div id="nativeConversationContext" class="native-conversation-context" aria-label="Contexte de la demande" hidden></div>
 <section id="pilotSubmitted" class="pilot-submitted" hidden aria-label="Demande envoyée"><span>Ta demande</span><p id="pilotSubmittedText"></p></section>
-<div id="sbAssistantStatus" role="status" aria-live="polite"></div><div id="sbAssistantResult" role="region" aria-label="Proposition à vérifier" tabindex="-1" aria-live="polite"></div>
+<div id="sbAssistantStatus" role="status" aria-live="polite"></div>
+<div id="nativeReconcileStatus" role="status" aria-live="polite" hidden></div><div id="sbAssistantResult" role="region" aria-label="Proposition à vérifier" tabindex="-1" aria-live="polite"></div>
 
 <button id="cancel" type="button" class="sb-assistant-secondary" hidden>Nouvelle demande</button></section>
 
@@ -521,15 +522,16 @@
 <script src="js/cloud-household.js?v=20261006-v27a" defer></script>
 <script src="js/account-balances.js" defer></script>
 <script src="js/cloud-state-core.js?v=20261116-v281" defer></script>
-<script src="js/cloud-load.js" defer></script>
+<script src="js/cloud-load.js?v=1c5" defer></script>
 <script src="js/cloud-save.js?v=20261116-v281" defer></script>
-<script src="js/cloud-sync-v25.js?v=20261116-hf1" defer></script>
-<script src="js/cloud-realtime.js" defer></script>
+<script src="js/cloud-sync-v25.js?v=1c5" defer></script>
+<script src="js/cloud-reconcile.js?v=1c5" defer></script>
+<script src="js/cloud-realtime.js?v=1c5" defer></script>
 <script src="js/setup-builder.js?v=31at" defer></script>
 <script src="js/pwa.js?v=31at" defer></script>
 <script src="js/modal-focus.js?v=31ar" defer></script>
 <script src="js/app.js?v=31ar" defer></script>
 <script src="js/mobile-ui.js?v=31ar" defer></script>
-<script src="js/assistant-native.js?v=1c3" defer></script>
+<script src="js/assistant-native.js?v=1c5" defer></script>
 </body>
 </html>
