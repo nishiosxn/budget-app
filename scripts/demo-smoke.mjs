@@ -70,7 +70,9 @@ test("fictional demo actual frontend, no network or production storage",async t=
  // Targeted UX feedback checks, separate from the already-tested financial engine.
  for(const [width,height,device] of [[1440,900,"desktop"],[768,1024,"tablet"],[390,844,"mobile"],[320,700,"narrow"]]){
   await page.setViewportSize({width,height});await tab("overview");await page.emulateMedia({colorScheme:"light",reducedMotion:"reduce"});
-  const setTheme=async theme=>{if(await page.locator("html").getAttribute("data-budget-theme")!==theme)await page.locator("#quickThemeBtn").click();assert.equal(await page.locator("html").getAttribute("data-budget-theme"),theme)};
+  // Wait for the OS preference change to reach the application before toggling.
+  await page.waitForFunction(()=>{const choice=document.querySelector("#budgetTheme").value;return document.documentElement.dataset.budgetTheme===(choice==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):choice)&&!matchMedia("(prefers-color-scheme: dark)").matches});
+  const setTheme=async theme=>{if(await page.locator("html").getAttribute("data-budget-theme")!==theme)await page.locator("#quickThemeBtn").click();await page.waitForFunction(theme=>document.documentElement.dataset.budgetTheme===theme,theme);assert.equal(await page.locator("html").getAttribute("data-budget-theme"),theme)};
   for(const theme of ["light","dark"]){
    await setTheme(theme);
    await page.locator("#settingsBtn").click();
