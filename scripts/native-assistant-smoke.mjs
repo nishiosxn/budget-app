@@ -76,14 +76,16 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   for(const width of [320,390,768,1440,1920])for(const theme of ["light","dark"]){
    await page.setViewportSize({width,height:900});
    await page.evaluate(theme=>document.documentElement.dataset.budgetTheme=theme,theme);
+   await input.fill("J’ai dépensé 35 € chez Lidl");await send.click();await page.getByText("Lidl",{exact:true}).first().waitFor({timeout:15000});
    const m=await page.locator("#nativeAssistant .sb-assistant-composer").evaluate(el=>{
     const rect=x=>x.getBoundingClientRect(),a=rect(el.querySelector("textarea")),b=rect(el.querySelector(".sb-assistant-actions")),s=rect(el.querySelector(".sb-assistant-symbol"));
     const root=document.querySelector("#nativeAssistant"),hero=document.querySelector(".hero-grid");
-    const overflow=[...document.querySelectorAll("body *")].filter(x=>{const r=rect(x),style=getComputedStyle(x);return r.width>0&&r.right>innerWidth+1&&style.visibility!=="hidden"&&style.display!=="none"}).map(x=>({tag:x.tagName,id:x.id,cls:String(x.className).slice(0,100),right:Math.round(rect(x).right),width:Math.round(rect(x).width),scroll:x.scrollWidth})).slice(0,20);
-    return {width:document.documentElement.scrollWidth,placement:rect(root).bottom<=rect(hero).top+1,overflow,buttons:[...el.querySelectorAll("button")].every(x=>rect(x).width>=44&&rect(x).height>=44),aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5&&s.right<=a.left+2&&a.right<=b.left+2};
+    const overflow=[...document.querySelectorAll("body *")].filter(x=>{const r=rect(x),style=getComputedStyle(x);return r.width>0&&(r.right>innerWidth+1||r.left< -1)&&style.display!=="none"}).map(x=>({tag:x.tagName,id:x.id,cls:String(x.className).slice(0,100),right:Math.round(rect(x).right),width:Math.round(rect(x).width),scroll:x.scrollWidth,visibility:getComputedStyle(x).visibility,position:getComputedStyle(x).position})).slice(0,20);
+    return {width:document.documentElement.scrollWidth,placement:rect(root).bottom<=rect(hero).top+1,gap:Math.round(rect(hero).top-rect(root).bottom),responseVisible:rect(root.querySelector("#sbAssistantResult")).height>0,overflow,buttons:[...el.querySelectorAll("button")].every(x=>rect(x).width>=44&&rect(x).height>=44),aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5&&s.right<=a.left+2&&a.right<=b.left+2};
    });
    if(process.env.NATIVE_VISUAL){await mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,width+"-"+theme+".png")})}
-   console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.width<=width+1,JSON.stringify({width,theme,m}));
+   console.log("NATIVE_GEOMETRY",JSON.stringify({width,theme,m}));assert.ok(m.buttons&&m.aligned&&m.placement&&m.responseVisible&&m.gap<=32&&m.width<=width+1,JSON.stringify({width,theme,m}));
+   await page.locator("#cancel").click();await page.locator("#pilotDiscardDialog button[value=discard]").click();await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await browser.close()}
