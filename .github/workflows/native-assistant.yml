@@ -19,6 +19,11 @@ jobs:
           node --check js/assistant-native.js
           node --check preview/assistant/live/live-ui.js
           node --check scripts/native-assistant-smoke.mjs
+      - name: Local conversation contract (no network)
+        run: |
+          node --check supabase/functions/smart-assistant-v31/conversation.mjs
+          node --check supabase/functions/smart-assistant/gateway.mjs
+          node --test scripts/native-conversation.test.mjs
       - name: Install Chromium test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.55.0
