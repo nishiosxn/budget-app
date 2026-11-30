@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: smart-budget-v31-demo
+    runtime: static
+    repo: https://github.com/nishiosxn/budget-app
+    branch: work/v3.1-demo-ux-01
+    autoDeployTrigger: off
+    buildCommand: >-
+      set -eu; git cat-file -e 77e363b0820ba7f98c7abb6c0125ad29b6b20fe2^{commit} || git fetch --no-tags origin 77e363b0820ba7f98c7abb6c0125ad29b6b20fe2; tmp="$(mktemp -d)"; node scripts/prepare-v31-demo.mjs "$tmp/site"; test ! -e dist-demo; mv "$tmp/site" dist-demo; rmdir "$tmp"
+    staticPublishPath: dist-demo
