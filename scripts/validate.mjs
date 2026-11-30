@@ -101,7 +101,8 @@ const missingScripts=scripts.filter(f=>!exists(path.join("js",f)));
 if(missingScripts.length) fail("Scripts HTML absents: "+missingScripts.join(", "));
 else if(scripts.length) ok("Scripts référencés présents");
 
-const functionNames=[...allJs.matchAll(/function\s+([A-Za-z0-9_$]+)\s*\(/g)].map(m=>m[1]);
+// The modules use column-zero declarations for shared global functions. IIFE-local helpers are not globals.
+const functionNames=[...allJs.matchAll(/^(?:async )?function\s+([A-Za-z0-9_$]+)\s*\(/gm)].map(m=>m[1]);
 const duplicateFns=[...new Set(functionNames.filter((n,i)=>functionNames.indexOf(n)!==i))];
 if(duplicateFns.length) fail("Fonctions globales dupliquées: "+duplicateFns.join(", "));
 else ok("Pas de fonctions globales dupliquées");
@@ -367,7 +368,7 @@ if(modular){
   if(missingBatch.length)fail("Batching de synchronisation V2.7 incomplet: "+missingBatch.join(", "));
   else ok("Batching cloud V2.7 : debounce 1,5 s, maxWait 5 s et flush de sécurité présents");
   const syncEngine=read("js/cloud-sync-v25.js");
-  if(!syncEngine.includes("changedDuringPush")||!syncEngine.includes("remoteAfterPush")||!syncEngine.includes('setCloudStatus("Modifications en attente…","pending")'))fail("Protection contre les modifications pendant une synchronisation absente");
+  if(!syncEngine.includes("changedDuringPush")||!syncEngine.includes("expectedDigest:digest,expectedScope:scope,allowPush:true")||!syncEngine.includes("cloudRequireMergeScope(scope)")||!syncEngine.includes('setCloudStatus("Modifications en attente…","pending")'))fail("Protection contre les modifications pendant une synchronisation absente");
   else ok("Synchronisation concurrente : les changements locaux faits pendant un push ne sont plus écrasés");
   const transactionLogic=read("js/transactions.js");
   if(!transactionLogic.includes("transactionDeleteUndoBatch")||!transactionLogic.includes("restoreDeletedTransactionBatch")||!transactionLogic.includes('"Annuler tout"'))fail("Undo groupé des suppressions d’historique absent");
