@@ -1,0 +1,43 @@
+name: Public Render native demonstration acceptance
+on:
+  push:
+    branches: [work/v3.1-demo-native-public-check]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published manifest and every asset hash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const origin='https://smart-budget-v31-native.onrender.com';
+          const manifest=await fetch(origin+'/preview-source.json',{cache:'no-store'});assert.equal(manifest.status,200);
+          const data=await manifest.json();assert.equal(data.sourceSha,'dac080dddaac5ecf62140aed6ca852a2d23d7a4f');assert.equal(data.baseCandidate,'773b30c02afe9e45a4cf9512688700f1e26249ea');assert.equal(data.network,false);
+          for(const [path,expected] of Object.entries(data.files)){
+            const response=await fetch(origin+'/'+path);assert.equal(response.status,200,path);
+            assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),expected,path);
+          }
+          console.log('PUBLIC_MANIFEST_VERIFIED',data.sourceSha,Object.keys(data.files).length,data.packageSha256);
+          JS
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - name: Public Chromium
+        run: DEMO_PUBLIC_URL=https://smart-budget-v31-native.onrender.com DEMO_VISUAL="$RUNNER_TEMP/public-chromium" node --test --test-timeout=150000 scripts/native-demo-smoke.mjs
+      - name: Public WebKit
+        run: DEMO_PUBLIC_URL=https://smart-budget-v31-native.onrender.com DEMO_BROWSER=webkit DEMO_VISUAL="$RUNNER_TEMP/public-webkit" node --test --test-timeout=150000 scripts/native-demo-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-public-visual
+          path: |
+            ${{ runner.temp }}/public-chromium
+            ${{ runner.temp }}/public-webkit
