@@ -162,3 +162,14 @@ test("the sync plan inserts only corrections and undo archives only those correc
  f.evalApp("var restored=cloudBuildLocalSnapshot()");
  assert.deepEqual(JSON.parse(evaluatePlan("after","restored")),inserts.map(([table,,key])=>[table,"archive",key]));
 });
+
+test("UX2.4 confirmation and undo cannot cross the authenticated actor",()=>{
+ const f=fixture(),clear=f.button("clear");
+ f.click(clear);f.evalApp('cloudSession.user.id="other-actor"');f.click(clear);
+ assert.equal(f.saves(),0);
+ f.click(clear);assert.equal(f.saves(),1);
+ const after=structuredClone(f.state);
+ f.evalApp('cloudSession.user.id="fixture-user"');f.undo();
+ assert.deepEqual(f.state,after);
+ assert.equal(f.saves(),1);
+});

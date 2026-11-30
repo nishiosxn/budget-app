@@ -1,4 +1,4 @@
-name: UX 2.3 category density and regression recipe (isolated)
+name: UX 2.4 allocation and financial regression recipe (isolated)
 on:
   push:
     branches: [work/v3.1-ux2-categories]
@@ -69,12 +69,12 @@ jobs:
           SB_TEST_SDK="$RUNNER_TEMP/smart-budget-browser/supabase.js" \
           SB_UX2_BROWSER=${{ matrix.browser }} \
           SB_VISUAL_OUTPUT="$RUNNER_TEMP/ux2-category-visual" \
-          node --test --test-timeout=120000 scripts/connected-test/ux2-categories.mjs
+          node --test --test-timeout=120000 --test-concurrency=1 scripts/connected-test/ux2-categories.mjs scripts/connected-test/ux24-financial.mjs
       - name: Keep connected captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ux23-category-visual-${{ matrix.browser }}
+          name: ux24-category-visual-${{ matrix.browser }}
           path: ${{ runner.temp }}/ux2-category-visual
           if-no-files-found: warn
       - name: Stop local stack
