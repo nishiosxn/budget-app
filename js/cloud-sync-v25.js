@@ -213,8 +213,11 @@ function cloudBuildRemoteSnapshot(rows){
  return {tables,categoryUuidToLocal,categoryLocalToUuid};
 }
 
+function cloudMergeScope(){return JSON.stringify([cloudSession?.user?.id,activeHouseholdId])}
+function cloudRequireMergeScope(scope){if(cloudMergeScope()!==scope){const e=Error("Le foyer ou la session a changé.");e.code="CLOUD_SYNC_SCOPE_CHANGED";throw e}}
 async function cloudFetchRemoteSyncSnapshot(){
  if(!activeHouseholdId)throw new Error("Aucun foyer actif.");
+ const scope=cloudMergeScope();
  const requests=[
   cloudClient.from("households").select("*").eq("id",activeHouseholdId).single(),
   cloudClient.from("categories").select("*").eq("household_id",activeHouseholdId),
@@ -223,6 +226,7 @@ async function cloudFetchRemoteSyncSnapshot(){
   cloudClient.from("recurrences").select("*").eq("household_id",activeHouseholdId)
  ];
  const results=await Promise.all(requests);
+ cloudRequireMergeScope(scope);
  for(const result of results)if(result.error)throw result.error;
  return cloudBuildRemoteSnapshot({
   household:results[0].data,
@@ -516,21 +520,24 @@ async function cloudApplyMutation(mutation,categoryMap){
   return cloudGuardedUpdate(table,entry,cloudRecurrenceValues(mutation.payload,categoryMap,false),key);
  }
 }
-async function cloudApplySyncPlan(plan){
+async function cloudApplySyncPlan(plan,scope=cloudMergeScope()){
+ cloudRequireMergeScope(scope);
  const householdMutations=plan.mutations.filter(m=>m.table==="households");
  const categoryMutations=plan.mutations.filter(m=>m.table==="categories");
  const otherMutations=plan.mutations.filter(m=>!["households","categories"].includes(m.table));
- for(const mutation of householdMutations)await cloudApplyMutation(mutation,new Map());
- for(const mutation of categoryMutations)await cloudApplyMutation(mutation,new Map());
+ for(const mutation of householdMutations){cloudRequireMergeScope(scope);await cloudApplyMutation(mutation,new Map())}
+ for(const mutation of categoryMutations){cloudRequireMergeScope(scope);await cloudApplyMutation(mutation,new Map())}
+ cloudRequireMergeScope(scope);
  const categoryMap=await cloudFetchCategoryUuidMap();
- for(const mutation of otherMutations)await cloudApplyMutation(mutation,categoryMap);
+ for(const mutation of otherMutations){cloudRequireMergeScope(scope);await cloudApplyMutation(mutation,categoryMap)}
+ cloudRequireMergeScope(scope);
 }
 
 async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
  if(!cloudSession||!activeHouseholdId)return;
  if(typeof cloudSyncReady!=="undefined"&&!cloudSyncReady)throw Error("Chargement du foyer en cours — envoi bloqué.");
  if(cloudPushInProgress){cloudPushRequested=true;return}
- const source=cloneData(state),digest=cloudSyncDigest(source);
+ const scope=cloudMergeScope(),source=cloneData(state),digest=cloudSyncDigest(source);
  if(!force&&!conflictPreference&&digest===cloudLastSyncedDigest&&!cloudUnsyncedSession)return;
  if(!navigator.onLine){
   cloudUnsyncedSession=true;
@@ -545,6 +552,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
   cloudIgnoreRealtimeUntil=Date.now()+5000;
   const local=cloudBuildLocalSnapshot(source);
   const remote=await cloudFetchRemoteSyncSnapshot();
+  cloudRequireMergeScope(scope);
   let baseline=cloudReadSyncBaseline();
 
   if(!baseline){
@@ -559,7 +567,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
     baseline=cloudBaselineFromRemote(remote);
    }else if(conflictPreference==="remote"){
     cloudClearConflict();
-    await cloudLoadState();
+    await cloudLoadState({expectedDigest:digest,expectedScope:scope,allowPush:true});
     cloudUnsyncedSession=false;
     return;
    }else{
@@ -598,22 +606,25 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
    throw error;
   }
 
-  await cloudApplySyncPlan(plan);
+  await cloudApplySyncPlan(plan,scope);
+  cloudRequireMergeScope(scope);
   cloudClearConflict();
   const changedDuringPush=cloudSyncDigest()!==digest;
   if(changedDuringPush){
-   const remoteAfterPush=await cloudFetchRemoteSyncSnapshot();
-   cloudWriteSyncBaseline(remoteAfterPush);
-   setCloudSyncedBaseline(digest);
+   // Do not advance the baseline to a remote snapshot the local state has never seen.
+   // A concurrent edit must be merged against the last acknowledged baseline.
+   cloudUnsyncedSession=true;
    cloudPushRequested=true;
    setCloudStatus("Modifications en attente…","pending");
   }else{
-   await cloudLoadState();
+   await cloudLoadState({expectedDigest:digest,expectedScope:scope,allowPush:true});
    cloudUnsyncedSession=false;
    setCloudStatus("Synchronisé","ok");
   }
  }catch(error){
+  if(cloudMergeScope()!==scope||error?.code==="CLOUD_SYNC_SCOPE_CHANGED")throw error;
   cloudUnsyncedSession=true;
+  if(error?.code==="CLOUD_SYNC_LOCAL_CHANGED"){cloudPushRequested=true;setCloudStatus("Modifications en attente…","pending");return}
   if(error?.code==="CLOUD_SYNC_SAFETY_GUARD"){
    setCloudStatus("Modification massive bloquée — données protégées","error");
    throw error;
