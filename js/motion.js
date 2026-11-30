@@ -12,7 +12,7 @@ function makeBoot(){
  if(boot)return boot;
  boot=document.getElementById("sbBootScreen")||document.createElement("div");
  boot.id="sbBootScreen";boot.classList.add("sb-boot");boot.setAttribute("role","status");boot.setAttribute("aria-live","polite");
- boot.innerHTML='<div class="sb-skeletons" aria-hidden="true"><i class="sb-wide"></i><div class="sb-sk-grid"><i class="sb-feature"></i><div class="sb-sk-four"><i></i><i></i><i></i><i></i></div></div><div class="sb-sk-three"><i></i><i></i><i></i></div><div class="sb-sk-two"><i></i><i></i></div></div><div class="sb-boot-card"><div class="sb-boot-mark"><svg class="sb-logo-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="#285F49"/><defs><mask id="sb-logo-reveal-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path class="sb-logo-reveal" pathLength="100" d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="none" stroke="white" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1" mask="url(#sb-logo-reveal-mask)"/><path class="sb-logo-glint" pathLength="100" d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="none" stroke="#B6D8C4" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="9 91" mask="url(#sb-logo-reveal-mask)"/></svg></div><strong>Smart Budget</strong><span class="sb-loading-label">Préparation</span><small class="sb-loading-percent">0 %</small></div>';
+ boot.innerHTML='<div class="sb-skeletons" aria-hidden="true"><i class="sb-wide"></i><div class="sb-sk-grid"><i class="sb-feature"></i><div class="sb-sk-four"><i></i><i></i><i></i><i></i></div></div><div class="sb-sk-three"><i></i><i></i><i></i></div><div class="sb-sk-two"><i></i><i></i></div></div><div class="sb-boot-card"><div class="sb-boot-mark"><svg class="sb-logo-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="#5C29D6"/><defs><mask id="sb-logo-reveal-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path class="sb-logo-reveal" pathLength="100" d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="none" stroke="white" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1" mask="url(#sb-logo-reveal-mask)"/><path class="sb-logo-glint" pathLength="100" d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="none" stroke="#D6C7FA" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="9 91" mask="url(#sb-logo-reveal-mask)"/></svg></div><strong>Smart Budget</strong><span class="sb-loading-label">Préparation</span><small class="sb-loading-percent">0 %</small></div>';
  if(!boot.isConnected)document.body.append(boot);
  return boot;
 }
@@ -100,23 +100,36 @@ function animateChart(host){
  svg.querySelectorAll(".chart-planned-line,.chart-real-point,.chart-planned-point").forEach(el=>el.animate([{opacity:0},{opacity:1}],{duration:520,easing:"ease-out"}));
 }
 function chartHover(host,months){
- const svg=host.querySelector("svg");if(!svg)return;
+ const svg=host.querySelector("svg"),points=[...svg?.querySelectorAll(".chart-planned-point")||[]];if(!svg||!points.length)return;
  const tip=document.createElement("div");tip.className="sb-chart-tip";tip.setAttribute("role","status");host.append(tip);
  const guide=document.createElementNS("http://www.w3.org/2000/svg","line");guide.setAttribute("y1","18");guide.setAttribute("y2","228");guide.classList.add("sb-chart-guide");svg.append(guide);
- const d=new Date(),current=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),x=i=>54+828*i/Math.max(1,months.length-1);
- function show(i){
-  i=Math.max(0,Math.min(months.length-1,i));const m=months[i],px=x(i);
-  tip.replaceChildren();const title=document.createElement("strong");title.textContent=m.label;tip.append(title);
-  const planned=document.createElement("span");planned.textContent="Prévu : "+euro(m.plannedBalance);tip.append(planned);
-  if(m.key<=current&&m.tx?.length){const actual=document.createElement("span");actual.textContent="Réel : "+euro(m.balance);tip.append(actual)}
-  const r=svg.getBoundingClientRect(),h=host.getBoundingClientRect();
-  tip.style.left=Math.max(68,Math.min(host.clientWidth-68,r.left-h.left+px/900*r.width))+"px";
-  guide.setAttribute("x1",px);guide.setAttribute("x2",px);tip.classList.add("is-visible");guide.classList.add("is-visible");
+ const d=new Date(),current=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+ let last=-1,frame=0,lastTime=0,displayX=null,displayLeft=null,targetX=0,targetLeft=0;
+ function draw(now){
+  frame=0;const dt=Math.min(64,lastTime?now-lastTime:16);lastTime=now;const factor=noMotion()?1:1-Math.exp(-dt/65);
+  displayX+=(targetX-displayX)*factor;displayLeft+=(targetLeft-displayLeft)*factor;
+  guide.setAttribute("x1",displayX);guide.setAttribute("x2",displayX);tip.style.left=displayLeft+"px";
+  if(Math.abs(targetX-displayX)>.15||Math.abs(targetLeft-displayLeft)>.15)frame=requestAnimationFrame(draw);
  }
- function hide(){tip.classList.remove("is-visible");guide.classList.remove("is-visible")}
- const at=e=>{const r=svg.getBoundingClientRect();show(Math.round((((e.clientX-r.left)/r.width*900)-54)/828*(months.length-1)))};
- svg.addEventListener("pointermove",e=>{if(e.pointerType!=="touch"||e.buttons)at(e)});svg.addEventListener("pointerdown",at);svg.addEventListener("pointerleave",hide);
- svg.querySelectorAll(".chart-real-point,.chart-planned-point").forEach(dot=>{dot.setAttribute("tabindex","0");dot.addEventListener("focus",()=>show(Number(dot.dataset.monthIndex)));dot.addEventListener("blur",hide)});
+ function show(i,pointerClientX){
+  i=Math.max(0,Math.min(months.length-1,i));const m=months[i],p=points[i],matrix=svg.getScreenCTM();if(!p||!matrix||!m)return;
+  const px=Number(p.getAttribute("cx"));
+  if(last!==i){tip.replaceChildren();const title=document.createElement("strong");title.textContent=m.label;tip.append(title);
+   const add=(name,value)=>{const row=document.createElement("span"),label=document.createElement("span"),amount=document.createElement("b");label.textContent=name;amount.textContent=euro(value);row.append(label,amount);tip.append(row)};
+   add("Prévu",m.plannedBalance);if(m.key<=current&&m.tx?.length)add("Réel",m.balance);last=i;
+   svg.querySelectorAll("[data-month-index]").forEach(dot=>dot.classList.toggle("is-inspected",Number(dot.dataset.monthIndex)===i));
+  }
+  const screen=new DOMPoint(px,0).matrixTransform(matrix),r=host.getBoundingClientRect(),width=tip.offsetWidth||136;
+  targetX=px;const desired=(pointerClientX??screen.x)-r.left+host.scrollLeft,half=Math.min(width/2+8,host.clientWidth/2);
+  targetLeft=Math.max(host.scrollLeft+half,Math.min(host.scrollLeft+host.clientWidth-half,desired));
+  if(displayX===null||noMotion()){displayX=targetX;displayLeft=targetLeft;guide.setAttribute("x1",displayX);guide.setAttribute("x2",displayX);tip.style.left=displayLeft+"px";}
+  else if(!frame)frame=requestAnimationFrame(draw);
+  tip.classList.add("is-visible");guide.classList.add("is-visible");
+ }
+ function hide(){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;last=-1;displayX=null;displayLeft=null;tip.classList.remove("is-visible");guide.classList.remove("is-visible");svg.querySelectorAll(".is-inspected").forEach(dot=>dot.classList.remove("is-inspected"))}
+ function at(e){const matrix=svg.getScreenCTM();if(!matrix)return;const local=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());let index=0,dist=Infinity;for(let i=0;i<points.length;i++){const dx=Math.abs(Number(points[i].getAttribute("cx"))-local.x);if(dx<dist){index=i;dist=dx}}show(index,e.clientX)}
+ svg.addEventListener("pointermove",e=>{if(e.pointerType!=="touch"||e.buttons)at(e)});svg.addEventListener("pointerdown",at);svg.addEventListener("pointerleave",hide);svg.addEventListener("pointercancel",hide);host.onscroll=hide;
+ svg.querySelectorAll(".chart-real-point,.chart-planned-point").forEach(dot=>{dot.setAttribute("tabindex","0");dot.addEventListener("focus",()=>show(Number(dot.dataset.monthIndex)));dot.addEventListener("blur",hide);dot.addEventListener("keydown",e=>{if(e.key==="Escape")hide()})});
  animateChart(host);
 }
 function changeView(btn){

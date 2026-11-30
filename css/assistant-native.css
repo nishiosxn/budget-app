@@ -1,0 +1,229 @@
+/* Native assistant: styles scoped to the budget, no standalone page styles. */
+#nativeAssistant{margin-block:0 .875rem;min-inline-size:0}
+#nativeAssistant [hidden],#settingsBackdrop .settings-assistant-options [hidden]{display:none!important}
+#nativeAssistant .sb-assistant{position:relative;background:transparent;border:0;box-shadow:none;padding:0;margin:0;display:grid;gap:.5rem;min-width:0}
+#nativeAssistant #sbAssistantForm{min-width:0;gap:0}
+#nativeAssistant .sb-assistant-composer{display:grid;grid-template-columns:auto minmax(0,1fr) max-content;align-items:center;gap:.5rem;padding:.25rem .375rem .25rem .625rem;border-radius:1.5rem}
+#nativeAssistant .sb-assistant-symbol{inline-size:2rem;block-size:2rem;border-radius:.625rem;flex:none;display:grid;place-items:center;background:var(--accent);color:white}
+#nativeAssistant .sb-assistant-symbol svg{inline-size:1.125rem;block-size:1.125rem}
+#nativeAssistant #sbAssistantInput{min-inline-size:0;min-block-size:44px;line-height:1.375rem;padding:.6875rem 0;box-sizing:border-box;font-size:1rem;resize:none;max-block-size:11.25rem}
+#nativeAssistant .sb-assistant-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:.25rem}
+#nativeAssistant .sb-assistant-iconbtn{flex:none;inline-size:max(44px,2.75rem);block-size:max(44px,2.75rem);min-inline-size:44px;min-block-size:44px;box-sizing:border-box}
+#nativeAssistant #pilotExamples>summary{display:none}
+#nativeAssistant :is(#sbAssistantStatus,#sbAssistantResult):empty{display:none}
+#nativeAssistant #sbAssistantResult{display:grid;gap:.5rem;min-width:0}
+#nativeAssistant :is(.pilot-op,.pilot-category-card,.pilot-submitted,.pilot-review){background:var(--panel);border:1px solid var(--line);border-radius:.875rem;padding:.75rem;min-width:0;display:grid;gap:.5rem;overflow-wrap:anywhere}
+#nativeAssistant .pilot-review{background:transparent;border:0;padding:0}
+#nativeAssistant .pilot-op-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.5rem}
+#nativeAssistant .pilot-op-icon{width:2.5rem;height:2.5rem;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);border-radius:.625rem}
+#nativeAssistant .pilot-op-icon svg,#nativeAssistant .pilot-compact-action svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nativeAssistant :is(.pilot-review-total,.pilot-review-actions,.pilot-op-controls,.pilot-exp-budget-head,.pilot-exp-budget-foot,.pilot-editor-actions){display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+#nativeAssistant :is(.pilot-op-meta,.pilot-review-message,.pilot-submitted>span,.pilot-editor-field,.pilot-expense-budget){color:var(--muted);font-size:.875rem;line-height:1.4;margin:0}
+#nativeAssistant :is(.pilot-op-money,.pilot-review-total strong){font-variant-numeric:tabular-nums;white-space:nowrap}
+#nativeAssistant :is(.pilot-operation-editor,.pilot-editor-field){display:grid;gap:.5rem;min-width:0}
+#nativeAssistant .pilot-operation-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nativeAssistant .pilot-editor-wide{grid-column:1/-1}
+#nativeAssistant .pilot-editor-field :is(input,select){min-width:0;width:100%;font-size:1rem}
+#nativeAssistant :is(.pilot-review-actions,.pilot-op-controls,.pilot-editor-actions) button{min-height:44px;white-space:normal}
+#nativeAssistant .pilot-exp-budget-track,#nativeAssistant .pilot-category-progress{height:.375rem;background:var(--line);border-radius:1rem;overflow:hidden}
+#nativeAssistant .pilot-exp-budget-track span,#nativeAssistant .pilot-category-progress>span{display:block;height:100%;background:var(--accent)}
+#nativeAssistant #pilotDiscardDialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:1rem;max-width:min(28rem,calc(100vw - 2rem));padding:1rem}
+#nativeAssistant #pilotDiscardDialog::backdrop{background:#0007}
+#nativeAssistant #pilotDiscardDialog button{min-height:44px}
+#settingsBackdrop .settings-assistant-options{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:.75rem;padding:.75rem}
+#settingsBackdrop .settings-assistant-options summary{cursor:pointer}
+#settingsBackdrop .settings-assistant-options :is(label,.pilot-rules-footer){display:block;font-size:.875rem}
+#settingsBackdrop .settings-assistant-options :is(.pilot-rule-editor,.pilot-personal-rule){display:flex;flex-wrap:wrap;gap:.5rem}
+#settingsBackdrop .settings-assistant-options input,#settingsBackdrop .settings-assistant-options select{max-width:100%}
+html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:47.51rem){
+ html #settingsBackdrop>.modal{width:min(75rem,calc(100vw - 2.5rem));max-width:none;max-height:calc(100dvh - 2.5rem)}
+ html #settingsBackdrop .settings-modal-body{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1rem}
+ html #settingsBackdrop .cloud-account-card{grid-template-columns:repeat(6,minmax(0,1fr));gap:.625rem;align-items:start}
+ html #settingsBackdrop .cloud-account-card>div{grid-column:span 3}
+ html #settingsBackdrop .cloud-account-card>:is(button,a){grid-column:span 2;inline-size:100%;white-space:normal}
+ html #settingsBackdrop .settings-appearance{min-inline-size:0}
+}
+@media(max-width:47.5rem){
+ html #settingsBackdrop .cloud-account-card{grid-template-columns:1fr}
+ html #settingsBackdrop .cloud-account-card>*{grid-column:1/-1}
+}
+@media(min-width:72rem){
+ html .tracking-month-row .month-name{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.375rem}
+ html .tracking-month-row .month-status{justify-self:start}
+}
+@media(max-width:71.99rem){
+ html .tracking-month-row .month-name{display:flex;align-items:flex-start;flex-direction:column;gap:.25rem}
+}
+
+@media(max-width:32rem){
+ #nativeAssistant .sb-assistant-composer{gap:.25rem;padding-inline:.375rem}
+ #nativeAssistant .sb-assistant-suggestions{display:flex;flex-wrap:wrap;gap:.375rem}
+ #nativeAssistant .sb-assistant-suggestions button{flex:1 1 7rem;min-width:0;font-size:.75rem}
+ #nativeAssistant .pilot-operation-editor{grid-template-columns:1fr}
+ #nativeAssistant .pilot-op-top{grid-template-columns:auto minmax(0,1fr)}
+ #nativeAssistant .pilot-op-money{grid-column:2}
+}
+
+/* The extra assistant and alerts invalidate the old nth-child mobile ordering. */
+@media(max-width:56.25rem){
+ #overview.view.active>#budgetAlerts{order:-1}
+ #overview.view.active>#nativeAssistant{order:0}
+ #overview.view.active>.hero-grid{order:1}
+ #overview.view.active>.two-col.section{order:2}
+ #overview.view.active>.section-head{order:3}
+ #overview.view.active>.people{order:4}
+ #overview.view.active>.section-head:has(+.budget-sections){order:5}
+ #overview.view.active>.budget-sections{order:6}
+}
+
+/* Align the month popover to its right edge on tablet; closed popovers
+   must not extend document scroll width and open ones stay accessible. */
+@media(min-width:40.01rem) and (max-width:56.25rem){
+ .nav-primary-actions .month-wrap .custom-select-menu{
+  left:auto;right:0;
+  inline-size:max(100%,14rem);
+  min-inline-size:0;
+  max-inline-size:calc(100vw - 2rem);
+ }
+}
+
+/* Native controls use the same surfaces and focus treatment as the budget. */
+#nativeAssistant #sbAssistantInput::placeholder{color:var(--muted);opacity:1}
+#nativeAssistant .pilot-op-icon{color:var(--accent-ink,var(--accent))}
+#nativeAssistant .pilot-compact-action,
+.nav-row button[data-focus-native-assistant]{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.375rem;
+ min-height:44px;padding:.5rem .75rem;border:1px solid var(--line);border-radius:.75rem;
+ background:var(--panel-2);color:var(--text);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;
+}
+#nativeAssistant .pilot-compact-action:disabled{opacity:.55;cursor:not-allowed}
+#nativeAssistant .pilot-compact-action:not(:disabled):hover,
+.nav-row button[data-focus-native-assistant]:hover{border-color:var(--accent-ink);text-decoration:none}
+#nativeAssistant .pilot-compact-action:focus-visible,
+.nav-row button[data-focus-native-assistant]:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+
+/* Only the bounded context of the current proposal is visible. */
+#nativeAssistant .native-conversation-context{display:grid;gap:.5rem;min-width:0}
+#nativeAssistant .native-turn{display:grid;gap:.25rem;padding:.625rem .75rem;border-inline-start:2px solid var(--accent);border-radius:.5rem;background:var(--panel);overflow-wrap:anywhere}
+#nativeAssistant .native-turn p{margin:0;font-size:.875rem;line-height:1.4;color:var(--text)}
+#nativeAssistant .native-turn .native-turn-reply{color:var(--muted)}
+#nativeAssistant #sbAssistantStatus:not(:empty){padding:.375rem .625rem;color:var(--text);overflow-wrap:anywhere}
+#nativeAssistant [data-state="error"] #sbAssistantStatus{border-inline-start:2px solid var(--expense);background:var(--panel);border-radius:.5rem}
+#nativeAssistant [data-state="analysis"] #sbAssistantStatus{display:flex;align-items:center;gap:.5rem}
+#nativeAssistant [data-state="analysis"] #sbAssistantStatus::before{content:"";flex:none;width:.875rem;height:.875rem;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:native-analysis-spin .8s linear infinite}
+#nativeAssistant #cancel:not([hidden]){justify-self:end;min-height:44px}
+@keyframes native-analysis-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#nativeAssistant [data-state="analysis"] #sbAssistantStatus::before{animation:none}}
+
+/* UX 1C.4: keep before/after/delta visually distinct in native budget proposals. */
+#nativeAssistant .pilot-op-money:has(.pilot-old-amount){
+ display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;
+ column-gap:.5rem;row-gap:.25rem;min-inline-size:0;max-inline-size:100%;
+}
+#nativeAssistant .pilot-op-money .pilot-old-amount{
+ color:var(--muted);font-size:.875em;font-weight:500;text-decoration:line-through;
+}
+#nativeAssistant .pilot-op-money .pilot-old-amount+span{color:var(--text);font-weight:700}
+#nativeAssistant .pilot-budget-delta{
+ flex-basis:100%;text-align:right;font-size:.8em;font-weight:600;
+}
+#nativeAssistant .pilot-positive{color:var(--income)}
+#nativeAssistant .pilot-negative{color:var(--expense)}
+@media(max-width:32rem){
+ #nativeAssistant .pilot-op-money:has(.pilot-old-amount){justify-content:flex-start}
+ #nativeAssistant .pilot-budget-delta{text-align:left}
+}
+
+/* UX 1C.6 — Unslop craft pass. Damir Sokolovsky / heydamir/unslop, CC BY 4.0.
+   The ledger, not the chrome, carries visual weight. Keep the existing theme. */
+#nativeAssistant{
+ --sa-1:.25rem;--sa-2:.5rem;--sa-3:.75rem;--sa-4:1rem;
+ --sa-radius:.875rem;--sa-control:.625rem;--sa-meta:.875rem;
+ --sa-ink:var(--text);--sa-secondary:color-mix(in srgb,var(--text) 78%,var(--panel));
+ --sa-accent:var(--accent,#5C29D6);--sa-ease:cubic-bezier(.22,1,.36,1);
+ --sa-fast:150ms;--sa-enter:240ms;
+}
+#nativeAssistant .sb-assistant{gap:var(--sa-2)}
+#nativeAssistant .sb-assistant-composer{gap:var(--sa-2);background:var(--panel);padding:var(--sa-1) var(--sa-2);box-shadow:none}
+#nativeAssistant .sb-assistant-composer:focus-within{border-color:var(--accent-ink);outline:1px solid var(--accent-ink);outline-offset:1px}
+#nativeAssistant #sbAssistantInput{font-size:max(16px,1rem);letter-spacing:normal;color:var(--sa-ink);padding:.625rem 0}
+#nativeAssistant #sbAssistantInput::placeholder{color:var(--sa-secondary)}
+#nativeAssistant .sb-assistant-symbol{background:var(--sa-accent);border-radius:var(--sa-control)}
+#nativeAssistant .sb-assistant-iconbtn svg{width:1.125rem;height:1.125rem;stroke-width:1.7}
+#nativeAssistant .sb-assistant-iconbtn[aria-pressed=true]{animation:none;outline:2px solid var(--accent-ink);outline-offset:2px}
+#nativeAssistant .sb-voice-clock{background:var(--panel);border:1px solid var(--line);border-radius:var(--sa-control);padding:var(--sa-1) var(--sa-2);color:var(--sa-ink)}
+#nativeAssistant .sb-assistant-suggestions{gap:var(--sa-2)}
+#nativeAssistant .sb-assistant-suggestions button{font-size:var(--sa-meta);line-height:1.3;padding:var(--sa-2);border-radius:var(--sa-control);background:var(--panel);font-weight:500}
+#nativeAssistant .sb-assistant-suggestions button svg{width:1rem;height:1rem;color:var(--accent-ink)}
+#nativeAssistant .pilot-submitted{justify-self:end;width:fit-content;max-width:min(100%,44rem);padding:var(--sa-2) var(--sa-3);gap:var(--sa-1);background:var(--panel-2);border-radius:var(--sa-radius) var(--sa-radius) var(--sa-1) var(--sa-radius)}
+#nativeAssistant .pilot-submitted>span{font-size:var(--sa-meta);color:var(--sa-secondary)}
+#nativeAssistant #pilotSubmittedText{margin:0;font-size:1rem;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+#nativeAssistant .native-conversation-context{gap:var(--sa-1)}
+#nativeAssistant .native-turn{border-inline-start:1px solid var(--line);background:transparent;padding:var(--sa-2) var(--sa-3);border-radius:0;gap:var(--sa-1)}
+#nativeAssistant .native-turn p{font-size:var(--sa-meta);line-height:1.45}
+#nativeAssistant .native-turn .native-turn-reply{color:var(--sa-secondary);font-variant-numeric:tabular-nums}
+#nativeAssistant #sbAssistantResult{white-space:normal;gap:var(--sa-2)}
+#nativeAssistant .pilot-review{gap:var(--sa-2)}
+#nativeAssistant :is(.pilot-op,.pilot-category-card,.sb-assistant-result-row){background:var(--panel);border:1px solid var(--line);border-radius:var(--sa-radius);padding:var(--sa-3);gap:var(--sa-2);box-shadow:none}
+#nativeAssistant .pilot-op-top{align-items:center;gap:var(--sa-3)}
+#nativeAssistant .pilot-op-icon{width:2.5rem;height:2.5rem;background:var(--panel-2);color:var(--accent-ink);border-radius:var(--sa-control)}
+#nativeAssistant .pilot-op-info{min-width:0;display:grid;gap:var(--sa-1)}
+#nativeAssistant .pilot-op-info>strong,#nativeAssistant .pilot-category-heading{font-size:1rem;line-height:1.35;font-weight:600;letter-spacing:normal}
+#nativeAssistant :is(.pilot-op-meta,.pilot-review-message,.pilot-expense-budget,.pilot-editor-field){color:var(--sa-secondary);font-size:var(--sa-meta);line-height:1.45}
+#nativeAssistant .pilot-op-money{font-size:clamp(1rem,1.15vw,1.25rem);font-weight:600;line-height:1.3;text-align:end;letter-spacing:normal}
+#nativeAssistant .pilot-old-amount{color:var(--sa-secondary);font-weight:400}
+#nativeAssistant .pilot-budget-delta{font-size:var(--sa-meta);line-height:1.4}
+#nativeAssistant .pilot-expense-budget{display:grid;gap:var(--sa-1);padding-block-start:var(--sa-2);border-block-start:1px solid var(--line)}
+#nativeAssistant .pilot-review-total{font-variant-numeric:tabular-nums;gap:var(--sa-2);padding-block:var(--sa-1)}
+#nativeAssistant .pilot-category-card .pilot-review-total+.pilot-review-total{border-block-start:1px solid var(--line)}
+#nativeAssistant .pilot-review-actions{justify-content:flex-end;align-items:stretch;gap:var(--sa-2)}
+#nativeAssistant :is(.pilot-compact-action,.sb-assistant-send,.sb-assistant-secondary,.pilot-editor-actions button,#pilotDiscardDialog button){font-family:inherit;font-weight:600;font-size:var(--sa-meta);letter-spacing:normal;transition:background-color var(--sa-fast) var(--sa-ease),border-color var(--sa-fast) var(--sa-ease),color var(--sa-fast) var(--sa-ease)}
+#nativeAssistant :is(.pilot-review-actions,.pilot-editor-actions,.pilot-op-controls,#pilotDiscardDialog) button{padding:var(--sa-2) var(--sa-3);border-radius:var(--sa-control);min-height:44px}
+#nativeAssistant .pilot-review-actions .sb-assistant-send:disabled{background:var(--panel-2);color:var(--sa-secondary);border-color:var(--line);opacity:1}
+#nativeAssistant .pilot-review-actions .sb-assistant-send:not(:disabled),#nativeAssistant #send:not(:disabled){background:var(--sa-accent);color:#fff}
+#nativeAssistant .pilot-op-controls{justify-content:flex-end}
+#nativeAssistant .pilot-operation-editor{gap:var(--sa-3);border-block-start:1px solid var(--line);padding-block-start:var(--sa-3)}
+#nativeAssistant .pilot-editor-field :is(input,select){min-height:44px;font-size:max(16px,1rem);background:var(--panel-2);color:var(--sa-ink);border:1px solid var(--line);border-radius:var(--sa-control);padding:var(--sa-2)}
+#nativeAssistant :is(button,input,select):focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+#nativeAssistant :is(.pilot-review-actions,.pilot-editor-actions,.pilot-op-controls) button:not(:disabled):hover{border-color:var(--accent-ink)}
+#nativeAssistant #cancel:not([hidden]){background:transparent;border-color:transparent;color:var(--sa-secondary);padding:var(--sa-2) var(--sa-3);border-radius:var(--sa-control)}
+#nativeAssistant #cancel:not(:disabled):hover{background:var(--panel-2);color:var(--sa-ink)}
+#nativeAssistant #pilotDiscardDialog h2{font-size:1.125rem;line-height:1.35;letter-spacing:normal;margin:0 0 var(--sa-2)}
+#nativeAssistant #pilotDiscardDialog p{line-height:1.45;color:var(--sa-secondary)}
+#nativeAssistant #pilotDiscardDialog form{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sa-2)}
+#nativeAssistant #pilotDiscardDialog button{background:var(--panel-2);border:1px solid var(--line);color:var(--sa-ink)}
+#nativeAssistant #pilotDiscardDialog button[value=discard]{border-color:var(--expense)}
+#nativeAssistant #sbAssistantStatus:not(:empty),#nativeAssistant #pilotLoginStatus{font-size:var(--sa-meta);line-height:1.45;padding:var(--sa-2) var(--sa-3);margin:0;color:var(--sa-ink);background:var(--panel);border-radius:var(--sa-control)}
+#nativeAssistant #nativeReconcileReceipt{display:grid;grid-template-columns:1fr;gap:var(--sa-1);padding:var(--sa-2) var(--sa-3);border:1px solid var(--line);border-inline-start:3px solid var(--sa-secondary);border-radius:var(--sa-control);background:var(--panel);min-width:0}
+#nativeAssistant #nativeReconcileReceipt:has(#nativeReconcileStatus[data-state=synced]){border-inline-start-color:var(--income)}
+#nativeAssistant #nativeReconcileReceipt:has(#nativeReconcileStatus[data-state=conflict]),#nativeAssistant #nativeReconcileReceipt:has(#nativeReconcileStatus[data-state=error]){border-inline-start-color:var(--expense)}
+#nativeAssistant #nativeReconcileReceipt:has(#nativeReconcileStatus[data-state=offline]),#nativeAssistant #nativeReconcileReceipt:has(#nativeReconcileStatus[data-state=pending]){border-inline-start-color:var(--warning,var(--sa-secondary))}
+#nativeAssistant #nativeReconcileReceipt>span{font-size:var(--sa-meta);color:var(--sa-secondary);line-height:1.35}
+#nativeAssistant #nativeReconcileStatus{font-size:var(--sa-meta);line-height:1.4;color:var(--sa-ink);overflow-wrap:anywhere}
+#nativeAssistant .pilot-op .pilot-op-money,#nativeAssistant .pilot-review-total strong{font-variant-numeric:tabular-nums}
+#nativeAssistant .pilot-op-money.pilot-negative,#nativeAssistant .pilot-negative{color:color-mix(in srgb,var(--expense) 72%,var(--text))}
+#nativeAssistant .pilot-positive{color:color-mix(in srgb,var(--income) 72%,var(--text))}
+#nativeAssistant .pilot-review-message[data-invalid=true]{border-inline-start:2px solid var(--expense);padding-inline-start:var(--sa-2)}
+@media(max-width:32rem){
+ #nativeAssistant .sb-assistant-composer{gap:var(--sa-1);padding-inline:var(--sa-1)}
+ #nativeAssistant .sb-assistant-suggestions button{flex:1 1 7rem;font-size:var(--sa-meta)}
+ #nativeAssistant .pilot-submitted{max-width:100%}
+ #nativeAssistant .pilot-op-top{align-items:start;gap:var(--sa-2)}
+ #nativeAssistant .pilot-op-money{text-align:start}
+ #nativeAssistant .pilot-review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #nativeAssistant .pilot-review-actions button{min-width:0;inline-size:100%;overflow-wrap:anywhere}
+ #nativeAssistant .pilot-review-actions button:only-child{grid-column:1/-1}
+ #nativeAssistant .pilot-review-actions button[hidden]+button{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+ #nativeAssistant #sbAssistantResult>.pilot-review,#nativeAssistant #sbAssistantResult>.pilot-category-card,#nativeAssistant #nativeReconcileReceipt:not([hidden]),#nativeAssistant #pilotSubmitted:not([hidden]){animation:sa-enter var(--sa-enter) var(--sa-ease) both}
+ @keyframes sa-enter{from{opacity:0;transform:translateY(.25rem)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){
+ #nativeAssistant *,#nativeAssistant *::before,#nativeAssistant *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* UX 1C.7 — do not rely on stale inherited text colors in WebKit. */
+:root[data-budget-theme="dark"] #nativeAssistant,:root[data-budget-theme="light"] #nativeAssistant{color:var(--sa-ink)}
+#nativeAssistant :is(#pilotSubmittedText,.pilot-op-info>strong,.pilot-category-heading){color:var(--sa-ink)}

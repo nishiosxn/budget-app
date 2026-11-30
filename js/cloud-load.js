@@ -1,6 +1,15 @@
 // V2.5.1 — chargement Supabase vers l'état de session + baseline en mémoire
-async function cloudLoadState(){
+let cloudLoadGeneration=0;
+async function cloudLoadState({expectedDigest,expectedScope,allowPush=false}={}){
  if(!activeHouseholdId)throw new Error("Aucun foyer actif.");
+ const householdId=activeHouseholdId,userId=cloudSession?.user?.id;
+ const generation=++cloudLoadGeneration;
+ const checkGuard=()=>{
+  if(generation!==cloudLoadGeneration){const e=Error("Lecture distante remplacée par une lecture plus récente.");e.code="CLOUD_SYNC_LOCAL_CHANGED";throw e}
+  if(activeHouseholdId!==householdId||cloudSession?.user?.id!==userId||expectedScope&&expectedScope!==JSON.stringify([userId,householdId]))throw Error("Le foyer ou la session a changé.");
+  if(expectedDigest!==undefined&&(cloudSyncDigest()!==expectedDigest||(!allowPush&&cloudPushInProgress)||(!allowPush&&cloudSyncConflict))){const e=Error("Modifications locales à préserver.");e.code="CLOUD_SYNC_LOCAL_CHANGED";throw e}
+ };
+ checkGuard();
  setCloudStatus("Chargement du cloud…","syncing");
  const householdRequest=cloudClient.from("households").select("*").eq("id",activeHouseholdId).single();
  const categoriesRequest=cloudClient.from("categories").select("*").eq("household_id",activeHouseholdId).order("sort_order");
@@ -11,6 +20,7 @@ async function cloudLoadState(){
  const [householdRes,categoriesRes,budgetsRes,transactionsRes,recurrencesRes,openingBalancesRes]=await Promise.all([
   householdRequest,categoriesRequest,budgetsRequest,transactionsRequest,recurrencesRequest,openingBalancesRequest
  ]);
+ checkGuard();
  for(const result of [householdRes,categoriesRes,budgetsRes,transactionsRes,recurrencesRes,openingBalancesRes])if(result.error)throw result.error;
 
  const household=householdRes.data;
@@ -40,7 +50,7 @@ async function cloudLoadState(){
 
  cloudApplyingRemote=true;
  try{
-  state=normalizeState(next);
+  state=normalizeState(next,{authoritativeCategories:true});
   saveState();
   reloadUiFromState();
  }finally{cloudApplyingRemote=false}
