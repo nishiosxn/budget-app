@@ -67,6 +67,31 @@ test("fictional demo actual frontend, no network or production storage",async t=
    if(theme==="dark"){const contrast=await page.evaluate(()=>{const l=rgb=>{const a=rgb.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]};return [["#cloudActiveHousehold",".cloud-account-card"],["#settingsTitle","#settingsBackdrop>.modal>.modal-head"],[".cloud-account-card span",".cloud-account-card"]].map(([fg,bg])=>{const a=l(getComputedStyle(document.querySelector(fg)).color),b=l(getComputedStyle(document.querySelector(bg)).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})});assert.ok(contrast.every(x=>x>=4.5),JSON.stringify(contrast));console.log("DEMO_DARK_SETTINGS_CONTRAST",device,contrast)}await page.keyboard.press("Escape");
   }
  }
+ // Targeted UX feedback checks, separate from the already-tested financial engine.
+ for(const [width,height,device] of [[1440,900,"desktop"],[768,1024,"tablet"],[390,844,"mobile"],[320,700,"narrow"]]){
+  await page.setViewportSize({width,height});await tab("overview");await page.emulateMedia({colorScheme:"light",reducedMotion:"reduce"});
+  const setTheme=async theme=>{if(await page.locator("html").getAttribute("data-budget-theme")!==theme)await page.locator("#quickThemeBtn").click();assert.equal(await page.locator("html").getAttribute("data-budget-theme"),theme)};
+  for(const theme of ["light","dark"]){
+   await setTheme(theme);
+   await page.locator("#settingsBtn").click();
+   assert.equal(await page.locator("#budgetThemeValue").textContent(),await page.locator("#budgetTheme").evaluate(el=>el.selectedOptions[0].textContent));
+   const surfaces=await page.evaluate(()=>{const bg=s=>getComputedStyle(document.querySelector(s)).backgroundColor;return {modal:bg("#settingsBackdrop>.modal"),head:bg("#settingsBackdrop>.modal>.modal-head"),body:bg("#settingsBackdrop .settings-modal-body"),fontSize:parseFloat(getComputedStyle(document.querySelector("#settingsBackdrop .appearance-font span")).fontSize),colorSize:parseFloat(getComputedStyle(document.querySelector("#settingsBackdrop .appearance-color span")).fontSize)}});
+   assert.equal(surfaces.modal,surfaces.head);assert.equal(surfaces.modal,surfaces.body);assert.ok(surfaces.fontSize>=12&&surfaces.colorSize>=12,JSON.stringify(surfaces));
+   const themeTrigger=page.locator('[data-select="budgetTheme"] .custom-select-trigger');
+   await themeTrigger.scrollIntoViewIfNeeded();await themeTrigger.click();const option=page.locator('[data-select="budgetTheme"] .custom-select-option[data-value="'+(theme==="dark"?"light":"dark")+'"]');await option.waitFor({state:"visible"});await capture(device+"-"+theme+"-theme-dropdown","#settingsBackdrop.open");await option.click();assert.equal(await page.locator("html").getAttribute("data-budget-theme"),theme==="dark"?"light":"dark");
+   await themeTrigger.click();await page.locator('[data-select="budgetTheme"] .custom-select-option[data-value="'+theme+'"]').click();assert.equal(await page.locator("html").getAttribute("data-budget-theme"),theme);
+   await page.locator("#settingsBackdrop [data-appearance-custom-toggle]").scrollIntoViewIfNeeded();await page.locator("#settingsBackdrop [data-appearance-custom-toggle]").click();await page.locator("#settingsBackdrop .appearance-custom-panel").waitFor({state:"visible"});await capture(device+"-"+theme+"-palette","#settingsBackdrop.open");await page.keyboard.press("Escape");
+   const month=page.locator('[data-select="monthSelect"] .custom-select-trigger');await month.click();const nowrap=await page.locator('[data-select="monthSelect"] .custom-select-option').first().locator("span").last().evaluate(el=>getComputedStyle(el).whiteSpace);assert.equal(nowrap,"nowrap");await capture(device+"-"+theme+"-month",'[data-select="monthSelect"].open');await page.keyboard.press("Escape");
+   await tab("categories");const rows=await page.locator("#categoryIncomeSlot .cat-tile-head").evaluateAll(els=>els.map(el=>{const a=el.getBoundingClientRect(),b=el.querySelector(".cat-tile-identity").getBoundingClientRect(),c=el.querySelector(".cat-tile-actions").getBoundingClientRect();return b.right<=c.left+2&&c.right<=a.right+2&&c.top>=a.top-1&&c.bottom<=a.bottom+2}));assert.ok(rows.length&&rows.every(Boolean),JSON.stringify(rows));await capture(device+"-"+theme+"-income","#categories.view.active");
+   await tab("tracking");const point=page.locator("#trackingChart .chart-planned-point").nth(4);await point.scrollIntoViewIfNeeded();await point.hover({force:true});await page.waitForFunction(()=>document.querySelector("#trackingChart .sb-chart-tip")?.classList.contains("is-visible"));assert.equal(await page.locator("#trackingChart .chart-planned-point.is-inspected").getAttribute("data-month-index"),"4");assert.ok((await page.locator("#trackingChart .chart-planned-line").getAttribute("d")).includes(" C "));await capture(device+"-"+theme+"-chart","#tracking.view.active");
+   await tab("overview");
+   // Mobile uses the bottom quick-add menu; direct openModal uses the exact same UI.
+   for(const type of ["income","expense"]){await page.evaluate(type=>openModal(type),type);await page.locator("#modalBackdrop.open").waitFor({state:"visible"});await page.locator('[data-select="categorySelect"] .custom-select-trigger').click();await capture(device+"-"+theme+"-"+type+"-modal","#modalBackdrop.open");await page.locator("#closeModal").click()}
+  }
+ }
+ console.log("DEMO_UX_FEEDBACK_CHECKS_OK");
+ // Reset only the theme preference, not the fictional transactions.
+ await page.evaluate(()=>{demoStorage.removeItem("smart-budget:assistant-theme")});await page.reload();await sync();
  await page.setViewportSize({width:1440,height:900});await page.emulateMedia({colorScheme:"light",reducedMotion:"reduce"});await tab("overview");
  async function add(type,cat,amount,label,recurring=false){
   await page.locator('[data-add="'+type+'"]').filter({visible:true}).first().click();
@@ -88,7 +113,7 @@ test("fictional demo actual frontend, no network or production storage",async t=
  console.log("DEMO_FINANCIAL_PATHS_OK");
  await page.goto(origin+"/assistant/");await page.locator("#pilotAssistant").waitFor({state:"visible",timeout:20000});
  for(const [width,height,device] of [[1440,900,"desktop"],[390,844,"mobile"]]){
-  await page.setViewportSize({width,height});for(const theme of ["light","dark"]){await page.locator("#pilotTheme").selectOption(theme);assert.equal(await page.locator("html").getAttribute("data-assistant-theme"),theme);await capture(device+"-"+theme+"-assistant","#pilotAssistant")}
+  await page.setViewportSize({width,height});for(const theme of ["light","dark"]){await page.locator("#pilotTheme").selectOption(theme);assert.equal(await page.locator("html").getAttribute("data-assistant-theme"),theme);await capture(device+"-"+theme+"-assistant","#pilotAssistant");const aligned=await page.locator("#pilotAssistant .sb-assistant-composer").evaluate(el=>{const input=el.querySelector("textarea").getBoundingClientRect(),actions=el.querySelector(".sb-assistant-actions").getBoundingClientRect();return input.right<=actions.left+2&&Math.abs((input.top+input.bottom)/2-(actions.top+actions.bottom)/2)<5});assert.ok(aligned,"Assistant composer alignment")}
  }
  await page.goto(origin+"/");await page.evaluate(()=>SmartBudgetDemo.reset(true));await page.waitForFunction(()=>cloudSyncReady);
  await page.locator(".setup-builder-title h3").filter({hasText:"Votre foyer"}).waitFor();

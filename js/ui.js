@@ -110,8 +110,9 @@ function categoryProgressMarkup(c,actual,type){
  const detailId="category-progress-"+type+"-"+c.id;
  const tip='<div id="'+escapeHtml(detailId)+'" class="cat-progress-tooltip" role="tooltip">'+
   '<strong>'+escapeHtml(c.name)+'</strong>'+
-  '<dl><div><dt>'+usedName+'</dt><dd>'+euro(current)+'</dd></div>'+
-  '<div><dt>Budget prévu</dt><dd>'+euro(planned)+'</dd></div>'+
+  '<dl><div class="sb-tip-main"><dt>'+usedName+'</dt><dd>'+euro(current)+'</dd></div></dl>'+
+  (pct===null?'':'<div class="sb-tip-gauge'+(exceeded?' is-over':'')+'" aria-hidden="true"><span style="width:'+fill+'%"></span></div>')+
+  '<dl><div><dt>Budget prévu</dt><dd>'+euro(planned)+'</dd></div>'+
   '<div><dt>'+remainingName+'</dt><dd>'+remainingValue+'</dd></div></dl></div>';
  const accessibleDetails=usedName+" : "+euro(current)+", budget prévu : "+euro(planned)+", "+remainingName+" : "+remainingValue;
  return '<div class="cat-progress-row"><div class="cat-progress-track'+(pct===null&&current>.005?" is-unbudgeted":"")+'" role="progressbar" tabindex="0" data-progress-track aria-describedby="'+escapeHtml(detailId)+'" aria-label="'+escapeHtml(c.name)+" — "+escapeHtml(accessibleDetails)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+fill+'" aria-valuetext="'+escapeHtml(progressInfo)+'">'+
@@ -324,6 +325,7 @@ function syncCustomSelect(select){customSelects.get(select)?.sync()}
 document.addEventListener("click",()=>closeCustomSelects());
 
 const monthSelect=document.getElementById("monthSelect"),prevMonthBtn=document.getElementById("prevMonth"),nextMonthBtn=document.getElementById("nextMonth");ensureMonthAvailable(state.selectedMonth);MONTHS.forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;monthSelect.appendChild(o)});monthSelect.value=state.selectedMonth;buildCustomSelect(monthSelect);
+const budgetThemeSelect=document.getElementById("budgetTheme");if(budgetThemeSelect)buildCustomSelect(budgetThemeSelect);
 function updateMonthNav(){const i=MONTHS.indexOf(state.selectedMonth);prevMonthBtn.disabled=i<=0;nextMonthBtn.disabled=false}
 function moveMonth(step){let i=MONTHS.indexOf(state.selectedMonth),next=i+step;if(next<0)return;if(next>=MONTHS.length){const label=appendNextMonth(),o=document.createElement("option");o.value=label;o.textContent=label;monthSelect.appendChild(o);rebuildCustomSelect(monthSelect)}state.selectedMonth=MONTHS[next];monthSelect.value=state.selectedMonth;syncCustomSelect(monthSelect);saveState();updateMonthNav();render()}
 monthSelect.addEventListener("change",e=>{state.selectedMonth=e.target.value;saveState();updateMonthNav();render()});

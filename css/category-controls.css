@@ -1591,3 +1591,22 @@ html.sb-follow-enabled #categories .bd-tooltip{
 }
 
 #budgetAlerts[hidden]{display:none}#budgetAlerts p{margin:.5rem 0}#budgetAlerts p:first-child{margin-top:0}#budgetAlerts p:last-child{margin-bottom:0}
+
+/* Feedback 01: one full-width income row; actions never wrap below the label. */
+#categories .category-top #categoryIncomeSlot .cat-budget-list{grid-template-columns:minmax(0,1fr);gap:.5rem}
+#categories .category-top #categoryIncomeSlot .cat-tile-head{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.375rem;min-width:0}
+#categories .category-top #categoryIncomeSlot .cat-tile-identity{display:flex;flex-wrap:wrap;align-items:baseline;gap:.125rem .375rem;min-width:0}
+#categories .category-top #categoryIncomeSlot .cat-tile-name{max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+#categories .category-top #categoryIncomeSlot .cat-tile-owner{font-size:.8125rem}
+#categories .category-top #categoryIncomeSlot .cat-tile-actions{display:flex;flex-wrap:nowrap;gap:0;margin:0}
+#categories .category-top #categoryIncomeSlot .cat-tile-icon{flex:0 0 2.5rem;inline-size:2.5rem;block-size:2.5rem}
+#categories .category-top #categoryIncomeSlot .cat-tile-icon[data-demo-armed="true"]{flex-basis:auto;inline-size:auto;padding-inline:.375rem;font-size:.75rem}
+@media(max-width:40rem){#categories .category-top #categoryIncomeSlot .cat-budget-tile{padding:.625rem}#categories .category-top #categoryIncomeSlot .cat-tile-icon{flex-basis:2.75rem;inline-size:2.75rem;block-size:2.75rem}#categories .category-top #categoryIncomeSlot .cat-tile-icon[data-demo-armed="true"]{flex-basis:auto;inline-size:auto}}
+/* One visual hierarchy for both gauge families. No extra explanatory paragraph. */
+.sb-follow-tip{min-width:min(13rem,calc(100vw - 1rem));max-width:min(16rem,calc(100vw - 1rem));padding:.75rem;line-height:1.35}
+.sb-follow-tip>strong{font-size:.875rem;margin-bottom:.5rem}
+.sb-follow-tip .sb-tip-main dd,.cat-progress-tooltip .sb-tip-main dd,.bd-tooltip .sb-tip-main dd{font-size:1rem;font-weight:650}
+.sb-follow-tip .sb-tip-gauge,.cat-progress-tooltip .sb-tip-gauge,.bd-tooltip .sb-tip-gauge{height:.375rem;border-radius:1rem;background:var(--line);overflow:hidden;margin:.5rem 0}
+.sb-tip-gauge>span{display:block;height:100%;border-radius:inherit;background:var(--accent-ink,var(--accent,#5C29D6))}
+.sb-tip-gauge.is-over>span{background:var(--expense)}
+.sb-follow-tip dl>div{gap:.5rem}
