@@ -265,6 +265,7 @@ async function cloudForcePushSessionState(){
  if(button)button.disabled=true;
  try{
   await cloudPushLocalState({force:true});
+  if(typeof cloudReconcileRemote==="function")await cloudReconcileRemote(true);
  }catch(error){
   console.error("Safe cloud sync retry",error);
   setCloudStatus(error?.code==="CLOUD_SYNC_SAFETY_GUARD"
@@ -290,6 +291,7 @@ window.addEventListener("online",()=>{
   requestCloudBootstrap().catch(error=>console.error("Cloud reconnect bootstrap",error));
   return;
  }
+ if(cloudSyncReady&&typeof cloudReconcileRemote==="function")return; // Realtime listener performs guarded reconciliation.
  if(cloudSyncReady&&cloudUnsyncedSession){
   setCloudStatus("Reconnexion…","syncing");
   cloudPushLocalState({force:true}).catch(error=>console.error("Cloud reconnect",error));
