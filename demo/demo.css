@@ -1,0 +1,10 @@
+#sb-demo-banner{position:relative;z-index:1000;background:#5C29D6;color:white;font:500 .8rem/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem .8rem;padding:.65rem 1rem}#sb-demo-banner button{font:inherit;color:white;border:1px solid #ffffff85;background:transparent;border-radius:.4rem;padding:.2rem .55rem;cursor:pointer}#sb-demo-banner button:focus-visible{outline:2px solid white;outline-offset:3px}#sb-demo-banner span{opacity:.9}@media(max-width:600px){#sb-demo-banner span{display:none}}
+/* Demonstration-only repairs found on the actual dark settings captures. */
+:root[data-budget-theme="dark"] #settingsBackdrop .cloud-account-card,
+:root[data-budget-theme="dark"] #settingsBackdrop>.modal>.modal-head{background:var(--panel-2);color:var(--text);border-color:var(--line)}
+:root[data-budget-theme="dark"] #settingsBackdrop .cloud-account-card span{color:var(--muted)}
+:root[data-budget-theme="dark"] #settingsBackdrop .cloud-account-card strong,
+:root[data-budget-theme="dark"] #settingsBackdrop #settingsTitle{color:var(--text)}
+:root[data-budget-theme="dark"] #settingsBackdrop .household-mode-switch button{background:var(--panel-2);color:var(--text);border-color:var(--line)}
+:root[data-budget-theme="dark"] #settingsBackdrop .household-mode-switch button.active{background:var(--accent-soft);color:var(--accent-deep)}
+#settingsBackdrop :is(button:disabled,[aria-disabled="true"]){opacity:.65;cursor:not-allowed}
