@@ -21,7 +21,7 @@ html :is(#overview .sb-assistant,#pilotAssistant) .demo-assistant-symbol svg{inl
 html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-composer #sbAssistantInput{min-inline-size:0;min-block-size:2.75rem;line-height:1.375rem;padding:.6875rem 0;box-sizing:border-box;font-size:1rem;resize:none;max-block-size:7rem}
 html #overview .sb-assistant-composer #sbAssistantInput{block-size:2.75rem}
 html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:.25rem}
-html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-iconbtn{flex:none;inline-size:2.75rem;block-size:2.75rem;min-inline-size:2.75rem;min-block-size:2.75rem}
+html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-composer .sb-assistant-iconbtn{flex:none;inline-size:max(44px,2.75rem);block-size:max(44px,2.75rem);min-inline-size:max(44px,2.75rem);min-block-size:max(44px,2.75rem);max-inline-size:none;max-block-size:none;box-sizing:border-box}
 html :is(#overview .sb-assistant,#pilotAssistant) label[hidden]{display:none!important}
 html #overview :is(#sbAssistantStatus,#sbAssistantResult):empty{display:none}
 html #overview .sb-assistant-suggestions{gap:.5rem}
