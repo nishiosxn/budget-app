@@ -1,7 +1,7 @@
 (function exposeAssistantConfirmation(root){
  "use strict";
  const validId=value=>typeof value==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
- function createAssistantConfirmation({identity,storage,send}){
+ function createAssistantConfirmation({identity,storage,send,onVerified}){
   const prefix="smart-budget:assistant-confirmation:"+identity.userId+":"+identity.householdId+":";
   const key=id=>prefix+id;
   const forget=id=>{try{storage.removeItem(key(id))}catch{}};
@@ -37,6 +37,8 @@
     const receipt=result.body.commit;
     if(expected&&(receipt.count!==expected.count||receipt.categoriesCreated!==expected.categoriesCreated))
      throw Error("Le reçu ne correspond pas au lot.");
+    // Keep the request recoverable until its verified receipt is handed off durably.
+    if(onVerified)onVerified(receipt);
     forget(id);
    }else if(["expired","missing"].includes(result.outcome))forget(id);
    return result;
