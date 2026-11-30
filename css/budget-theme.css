@@ -365,3 +365,24 @@
 .financial-goal-row h4{margin:0;font-size:1rem}
 .financial-goal-row progress{width:100%;height:.5rem;accent-color:var(--accent-ink)}
 @media(max-width:40rem){#financialGoalForm{grid-template-columns:minmax(0,1fr)}}
+
+/* UX8 — shared financial ledger rhythm. Preserve the existing semantic series and brand. */
+#overview .overview-indicator,#history .history-toolbar,#tracking .tracking-chart-card,#tracking .tracking-calendar-card{border-radius:var(--radius);border-color:var(--line)}
+#overview .overview-indicator strong,#tracking .tracking-detail-grid,#history .history-amount,.financial-goal-row progress{font-variant-numeric:tabular-nums}
+#settingsBackdrop :is(.settings-version,.settings-copy-note,#financialGoalBackupStatus),#tracking .tracking-calendar-content>p{color:var(--muted);font-size:.875rem;line-height:1.45}
+#overview .overview-alert-action:hover,#history .history-open:hover{background:var(--panel-2)}
+#history .history-icon{inline-size:2.25rem;block-size:2.25rem;border-radius:.625rem}
+#history .history-edit svg{inline-size:1.125rem;block-size:1.125rem}
+#tracking .tracking-calendar-entry strong,#tracking .tracking-detail-grid strong{font-weight:650}
+#settingsBackdrop .settings-back,#settingsBackdrop .settings-rubrics button,#financialGoals .financial-goal-actions button,#tracking .tracking-calendar-card summary,#history .history-open{transition:background-color 160ms cubic-bezier(.22,1,.36,1),border-color 160ms cubic-bezier(.22,1,.36,1)}
+@media(max-width:40rem){
+ #history .history-row{grid-template-columns:2.25rem minmax(0,1fr) minmax(0,auto)}
+ #history .history-amount{max-inline-size:7rem;white-space:normal;overflow-wrap:anywhere;text-align:right}
+ #tracking .tracking-detail-grid{column-gap:.375rem}
+}
+@media(prefers-reduced-motion:reduce){
+ #settingsBackdrop .settings-back,#settingsBackdrop .settings-rubrics button,#financialGoals .financial-goal-actions button,#tracking .tracking-calendar-card summary,#history .history-open{transition:none!important}
+}
+@media(forced-colors:active){
+ #overview :is(button,input,select):focus-visible,#history :is(button,input,select):focus-visible,#tracking :is(button,input,select,summary,[tabindex]):focus-visible,#settingsBackdrop :is(button,input,select,summary,[tabindex]):focus-visible{outline-color:Highlight!important}
+}

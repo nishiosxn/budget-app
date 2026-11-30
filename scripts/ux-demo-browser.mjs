@@ -36,7 +36,7 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  await frame.locator('[data-tab="tracking"]').click();await frame.locator("#trackingMonthChoice").selectOption("2026-11");
  await frame.locator("#trackingCalendar summary").click();await frame.locator("#financialGoalList").filter({hasText:"Voyage"}).waitFor();
  await frame.locator("#financialGoalAdd").click();await frame.locator("#financialGoalName").fill("Projet démo");await frame.locator("#financialGoalTarget").fill("500");await frame.locator("#financialGoalSaved").fill("50");await frame.locator("#financialGoalDue").fill("2027-05-01");await frame.locator("#financialGoalSave").click();
- await frame.locator("#financialGoalList").filter({hasText:"Projet démo"}).waitFor();
+ try{await frame.locator("#financialGoalList").filter({hasText:"Projet démo"}).waitFor({timeout:8000})}catch(error){throw Error("Demo goal diagnostics "+JSON.stringify({status:await frame.locator("#financialGoalStatus").textContent(),errors,goals:await inner.evaluate(()=>[...SmartBudgetDemo.goals.values()]),valid:await inner.evaluate(()=>document.getElementById("financialGoalForm").checkValidity())}),{cause:error})}
  await frame.locator("#settingsBtn").click();await frame.locator('[data-settings-section="appearance"]').click();await frame.locator("#settingsAppearancePicker").waitFor({state:"visible"});await frame.locator("#closeSettings").click();
  await page.setViewportSize({width:390,height:844});await frame.locator('[data-mobile-tab="overview"]').click();await frame.locator("#quickThemeBtn").click();
  await frame.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");await frame.locator("#send").click();await frame.locator("#sbAssistantResult").filter({hasText:/Lidl/i}).waitFor();

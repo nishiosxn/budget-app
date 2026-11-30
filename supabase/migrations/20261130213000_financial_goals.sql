@@ -2,7 +2,7 @@
 create table public.financial_goals (
  id uuid primary key,
  household_id uuid not null references public.households(id) on delete cascade,
- name text not null check(length(name) between 1 and 80 and name=trim(name) and name !~ '[[:cntrl:]]'),
+ name text not null check(length(name)>=1 and length(name)<=80 and name=trim(name) and name !~ '[[:cntrl:]]'),
  target_cents bigint not null check(target_cents between 1 and 1000000000),
  saved_cents bigint not null check(saved_cents between 0 and 1000000000),
  due_date date not null check(due_date between date '2000-01-01' and date '2100-12-31'),
