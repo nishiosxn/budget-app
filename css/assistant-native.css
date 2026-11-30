@@ -87,3 +87,18 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
   max-inline-size:calc(100vw - 2rem);
  }
 }
+
+/* Native controls use the same surfaces and focus treatment as the budget. */
+#nativeAssistant #sbAssistantInput::placeholder{color:var(--muted);opacity:1}
+#nativeAssistant .pilot-op-icon{color:var(--accent-ink,var(--accent))}
+#nativeAssistant .pilot-compact-action,
+.nav-row button[data-focus-native-assistant]{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.375rem;
+ min-height:44px;padding:.5rem .75rem;border:1px solid var(--line);border-radius:.75rem;
+ background:var(--panel-2);color:var(--text);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;
+}
+#nativeAssistant .pilot-compact-action:disabled{opacity:.55;cursor:not-allowed}
+#nativeAssistant .pilot-compact-action:not(:disabled):hover,
+.nav-row button[data-focus-native-assistant]:hover{border-color:var(--accent-ink);text-decoration:none}
+#nativeAssistant .pilot-compact-action:focus-visible,
+.nav-row button[data-focus-native-assistant]:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
