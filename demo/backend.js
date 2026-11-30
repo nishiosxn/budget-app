@@ -84,15 +84,17 @@ root.addEventListener("DOMContentLoaded",()=>{
  const draftKey="assistant-entry-draft";
  if(overview){
   const wrapper=document.createElement("div");wrapper.className=overview.className;
-  overview.replaceWith(wrapper);wrapper.append(panel);
-  const suggestions=panel.querySelector(".sb-assistant-suggestions");if(suggestions)form.after(suggestions);
-  const consent=panel.querySelector("#sbAssistantConsent");if(consent){consent.checked=false;consent.disabled=true;consent.closest("label").hidden=true;}
-  const status=panel.querySelector("#sbAssistantStatus");
+  const compact=document.createElement("section");compact.className="sb-assistant demo-compact-assistant";compact.setAttribute("aria-labelledby","sbAssistantTitle");
+  while(panel.firstChild)compact.append(panel.firstChild);
+  overview.replaceWith(wrapper);wrapper.append(compact);
+  const suggestions=compact.querySelector(".sb-assistant-suggestions");if(suggestions)form.after(suggestions);
+  const consent=compact.querySelector("#sbAssistantConsent");if(consent){consent.checked=false;consent.disabled=true;consent.closest("label").hidden=true;}
+  const status=compact.querySelector("#sbAssistantStatus");
   const clearLegacy=()=>{if(status&&(/laboratoire/i.test(status.textContent)||/aucune écriture financière par l’IA/i.test(status.textContent)))status.textContent=""};
   clearLegacy();if(status)new MutationObserver(clearLegacy).observe(status,{childList:true,subtree:true,characterData:true});
   const fit=()=>{input.style.height="auto";input.style.height=Math.min(112,Math.max(44,input.scrollHeight))+"px"};
   input.addEventListener("input",fit);
-  panel.addEventListener("click",e=>{if(e.target.closest("[data-assistant-suggestion]"))queueMicrotask(fit)});
+  compact.addEventListener("click",e=>{if(e.target.closest("[data-assistant-suggestion]"))queueMicrotask(fit)});
   form.addEventListener("submit",e=>{
    e.preventDefault();e.stopImmediatePropagation();const command=input.value.trim();if(!command)return;
    try{storage.setItem(draftKey,JSON.stringify({command,at:Date.now()}));const link=document.querySelector("[data-open-assistant]");location.assign(link?.href||new URL("assistant/",location.href));}
