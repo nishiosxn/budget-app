@@ -280,6 +280,8 @@ function renderCategories(m){
   '<div class="cg-head-end">'+sectionFigures(savingActual,savingPlanned)+(showExtras&&savingCats.length?categoryBulkButtons("expense","__savings__","Épargne"):"")+'</div></div>'+
   '<div class="category-cards income-cards">'+savingCard+'</div></section>';
  const gridHost=document.getElementById("categoryGrid");
+ const focused=typeof document.activeElement?.closest==="function"&&document.activeElement.closest("#categoryGrid [data-demo-settings]")?document.activeElement:null;
+ const focusKey=focused?.dataset?.demoSettings,focusType=focused?.dataset?.categoryType;
  const visibleIncome=(!filter||filter.type==="income")?incomeGroup:"";
  const visibleExpense=(!filter||filter.type==="expense")?expenseGroup:"";
  const visibleSaving=(!filter||filter.type==="saving")?savingGroup:"";
@@ -295,6 +297,12 @@ function renderCategories(m){
  }else{
   // DOM-light regression harnesses still use the legacy single target.
   gridHost.innerHTML=banner+visibleIncome+visibleExpense+visibleSaving;
+ }
+ // Realtime can rebuild the category rows immediately after a modal closes.
+ // Preserve focus on the same logical control; never steal focus from an open dialog.
+ if(focusKey&&!focused.isConnected&&!gridHost.closest?.("[inert]")&&typeof gridHost.querySelectorAll==="function"){
+  const replacement=[...gridHost.querySelectorAll("[data-demo-settings]")].find(node=>node.dataset.demoSettings===focusKey&&node.dataset.categoryType===focusType);
+  if(replacement&&replacement.getClientRects().length)replacement.focus({preventScroll:true});
  }
 }
 

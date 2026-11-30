@@ -79,8 +79,11 @@ test("UX3–8 actual populated household: layouts, goals, settings, history and 
   await page.locator("#settingsBtn").click();await page.locator('[data-settings-section="appearance"]').click();
   await measure("settings",width,theme,font,"#settingsAppearanceHeading");
   assert.ok(await page.locator("#settingsBackdrop .settings-rubrics button").first().evaluate(e=>getComputedStyle(e).minHeight==="44px"||parseFloat(getComputedStyle(e).minHeight)>=44));
+  // A real keyboard step activates :focus-visible (programmatic focus after a click may not).
   await page.locator("#closeSettings").focus();
-  assert.ok(await page.locator("#closeSettings").evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth)>=2));
+  await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"closeSettings");
+  assert.ok(await page.locator("#closeSettings").evaluate(e=>e.matches(":focus-visible")&&getComputedStyle(e).outlineStyle!=="none"&&parseFloat(getComputedStyle(e).outlineWidth)>=2));
   await shot("ux4-"+tag);
   await page.keyboard.press("Escape");assert.equal(await page.evaluate(()=>document.activeElement.id),"settingsBtn");
  }

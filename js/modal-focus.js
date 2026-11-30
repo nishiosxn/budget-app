@@ -11,6 +11,11 @@
   return element instanceof HTMLElement&&element.isConnected&&element.getClientRects().length>0&&
    getComputedStyle(element).visibility==="visible"&&!element.closest("[inert],[hidden],[aria-hidden=true]");
  }
+ function categoryOpener(element){
+  const key=element?.dataset?.demoSettings,type=element?.dataset?.categoryType;
+  if(!key||!element.closest("#categoryGrid"))return null;
+  return ()=>[...document.querySelectorAll("#categoryGrid [data-demo-settings]")].find(node=>node.dataset.demoSettings===key&&node.dataset.categoryType===type);
+ }
  function panelOf(layer){return layer?.querySelector('[role="dialog"]')??null}
  function focusWithin(panel){
   if(panel.contains(document.activeElement)&&available(document.activeElement))return;
@@ -27,7 +32,7 @@
   for(const layer of candidates){
    if(!opened.some(item=>item.layer===layer)){
     const opener=trigger||document.activeElement;
-    opened.push({layer,opener,fallback:opener?.closest("#mobileQuickAdd")?document.getElementById("mobileAddButton"):null});
+    opened.push({layer,opener,resolveOpener:categoryOpener(opener),fallback:opener?.closest("#mobileQuickAdd")?document.getElementById("mobileAddButton"):null});
    }
   }
   trigger=null;
@@ -45,7 +50,7 @@
   }
   const panel=panelOf(active?.layer);
   if(previous&&!opened.includes(previous)){
-   const target=[previous.opener,previous.fallback].find(item=>available(item)&&(!panel||panel.contains(item)));
+   const target=[previous.opener,previous.resolveOpener?.(),previous.fallback].find(item=>available(item)&&(!panel||panel.contains(item)));
    target?.focus({preventScroll:true});
   }
   if(panel)focusWithin(panel);

@@ -20,12 +20,17 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  });
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));t.after(()=>server.close());
  const origin="http://127.0.0.1:"+server.address().port,browser=await (process.env.SB_NATIVE_BROWSER==="webkit"?webkit:chromium).launch();t.after(()=>browser.close());
- const page=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"}),external=[],errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"}),external=[],errors=[],messages=[];
+ page.on("console",m=>{if(m.type()==="error"||m.type()==="warning")messages.push(m.text())});
  page.on("pageerror",e=>errors.push(e.message));page.on("request",r=>{if(!r.url().startsWith(origin+"/"))external.push(r.url())});
  await page.goto(origin+"/");await page.evaluate(()=>localStorage.setItem("budget-foyer-v2.5","PARENT-SENTINEL"));
  await page.goto(origin+"/demo/");
  const frame=page.frameLocator("iframe");
- await frame.locator("#householdTitle").filter({hasText:"Foyer fictif"}).waitFor();
+ try{await frame.locator("#householdTitle").filter({hasText:"Foyer fictif"}).waitFor({timeout:10000})}catch(error){
+  const candidate=page.frames().find(f=>f.url().endsWith("/demo/app/index.html"));
+  const state=candidate?await candidate.evaluate(()=>({origin:window.origin,demo:!!window.SmartBudgetDemo,body:document.body?.innerText.slice(0,600),storage:typeof Object.getOwnPropertyDescriptor(window,"localStorage")?.value})).catch(e=>String(e)):null;
+  throw Error("Demo boot diagnostics "+JSON.stringify({errors,messages,external,state}),{cause:error});
+ }
  const inner=page.frames().find(f=>f.url().endsWith("/demo/app/index.html"));assert.ok(inner);
  assert.equal(await inner.evaluate(()=>window.origin),"null");
  assert.equal(await inner.evaluate(()=>localStorage.getItem("budget-foyer-v2.5")),null);

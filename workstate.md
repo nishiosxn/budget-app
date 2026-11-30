@@ -752,3 +752,5 @@ Local : achats simples chez toute enseigne non ambiguë sans catégorie inventé
 ### UX8 — finition des captures et isolation de la démo
 - Captures réelles de la recette 46517052435 : regroupement des trois indicateurs sur mobile, libellés de filtres raccourcis, objectifs présentés en cartes. Aucun changement de calcul.
 - Démo : le test Chromium a atteint tous les écrans, la création d'objectif et la réponse Assistant, sans réseau externe ni erreur JS. Après ouverture directe, le stockage est volontairement neutralisé ; vérifier la sentinelle depuis la page parente plutôt que depuis le shim. Nouvelle recette requise.
+
+- ca6dda : Validate application et Chromium de démonstration verts. La recette précédente a réussi la restauration chiffrée (46518278815). Deux anomalies clavier : WebKit ne déclenche pas nécessairement :focus-visible avec focus() après clic, donc recette via Tab/Shift+Tab réel ; le retour de focus Catégories doit retrouver le bouton logique si Realtime a remplacé le DOM. Correctifs dans modal-focus et renderCategories. Ajout de diagnostics de démarrage WebKit démo sans assouplir CSP.
