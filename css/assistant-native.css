@@ -102,3 +102,16 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
 .nav-row button[data-focus-native-assistant]:hover{border-color:var(--accent-ink);text-decoration:none}
 #nativeAssistant .pilot-compact-action:focus-visible,
 .nav-row button[data-focus-native-assistant]:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+
+/* Only the bounded context of the current proposal is visible. */
+#nativeAssistant .native-conversation-context{display:grid;gap:.5rem;min-width:0}
+#nativeAssistant .native-turn{display:grid;gap:.25rem;padding:.625rem .75rem;border-inline-start:2px solid var(--accent);border-radius:.5rem;background:var(--panel);overflow-wrap:anywhere}
+#nativeAssistant .native-turn p{margin:0;font-size:.875rem;line-height:1.4;color:var(--text)}
+#nativeAssistant .native-turn .native-turn-reply{color:var(--muted)}
+#nativeAssistant #sbAssistantStatus:not(:empty){padding:.375rem .625rem;color:var(--text);overflow-wrap:anywhere}
+#nativeAssistant [data-state="error"] #sbAssistantStatus{border-inline-start:2px solid var(--expense);background:var(--panel);border-radius:.5rem}
+#nativeAssistant [data-state="analysis"] #sbAssistantStatus{display:flex;align-items:center;gap:.5rem}
+#nativeAssistant [data-state="analysis"] #sbAssistantStatus::before{content:"";flex:none;width:.875rem;height:.875rem;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:native-analysis-spin .8s linear infinite}
+#nativeAssistant #cancel:not([hidden]){justify-self:end;min-height:44px}
+@keyframes native-analysis-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#nativeAssistant [data-state="analysis"] #sbAssistantStatus::before{animation:none}}
