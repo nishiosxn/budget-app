@@ -223,3 +223,7 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
 @media(prefers-reduced-motion:reduce){
  #nativeAssistant *,#nativeAssistant *::before,#nativeAssistant *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* UX 1C.7 — do not rely on stale inherited text colors in WebKit. */
+:root[data-budget-theme="dark"] #nativeAssistant,:root[data-budget-theme="light"] #nativeAssistant{color:var(--sa-ink)}
+#nativeAssistant :is(#pilotSubmittedText,.pilot-op-info>strong,.pilot-category-heading){color:var(--sa-ink)}
