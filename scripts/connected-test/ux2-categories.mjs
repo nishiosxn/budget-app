@@ -189,3 +189,98 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  console.log("UX2_BASELINE_TOUCH_READ_ONLY_OK");
  if(output)await writeFile(join(output,"measurements.json"),JSON.stringify(measurements,null,2));
 });
+
+
+test("UX2.5: five fonts, custom accents, real category dialogs and reduced motion",{timeout:120000},async t=>{
+ const browserName=process.env.SB_UX2_BROWSER||"chromium";
+ const env=await connected(t,{browserName}),owner=await env.session(env.users[0]);
+ const {h}=await completeSetup(owner,"couple");
+ await owner.context.addInitScript(()=>{localStorage.setItem("budget-foyer-v2.5-pwa-dismissed-at",String(Date.now()));localStorage.removeItem("smart-budget:assistant-theme")});
+ const page=await owner.openApp(h);
+ await page.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
+ await page.setViewportSize({width:1440,height:960});
+ await page.locator('[data-tab="categories"]').click();
+ const grid=page.locator("#categoryGrid"),row=grid.locator('[data-category-row="groceries"]');
+ const opener=row.locator('[data-demo-settings="groceries"]');
+ const dialog=page.locator("#categorySettingsBackdrop");
+ const output=process.env.SB_VISUAL_OUTPUT,measurements=[];
+ if(output)await mkdir(output,{recursive:true});
+ const shot=async name=>{if(output)await page.screenshot({path:join(output,"ux25-"+name+".png"),animations:"disabled"})};
+ const snapshot=async()=>JSON.stringify(await Promise.all(["categories","budgets","transactions","recurrences"].map(async table=>(await rows(owner,table,h)).sort((a,b)=>a.id.localeCompare(b.id)))));
+ const before=await snapshot(),modelBefore=await page.evaluate(()=>JSON.stringify({metrics:metrics(),transactions:state.transactions}));
+ const original=await page.evaluate(()=>currentUserAppearance());
+ const fonts=["current","compact","rounded","classic","mono"];
+ const colors=["#5C29D6","#FFFFFF","#000000","#FFFF00","#00FFFF"];
+ const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ for(const theme of ["light","dark"])for(let i=0;i<fonts.length;i++){
+  const font=fonts[i],customColor=colors[i],width=(i+(theme==="dark"?1:0))%2===0?320:1440;
+  await page.setViewportSize({width,height:width===320?844:960});
+  await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
+  await page.waitForFunction(t=>document.documentElement.dataset.budgetTheme===t,theme);
+  // Apply the application's own appearance function without persisting user preferences.
+  await page.evaluate(({font,customColor})=>applyUserAppearance({font,color:"custom",customColor},{persistLocal:false}),{font,customColor});
+  await settle();
+  await opener.scrollIntoViewIfNeeded();
+  await shot(theme+"-"+font+"-categories-"+width);
+  await opener.click();
+  await dialog.waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#categorySettingsBackdrop [role=dialog]").contains(document.activeElement));
+  await page.locator("#categorySettingsName").focus();
+  await page.keyboard.press("Shift+Tab");
+  const data=await page.evaluate(()=>{
+   const root=document.documentElement,panel=document.querySelector("#categorySettingsBackdrop .sb-settings-modal");
+   const cs=e=>getComputedStyle(e),rect=e=>e.getBoundingClientRect();
+   const canvas=document.createElement("canvas");canvas.width=canvas.height=1;
+   const ctx=canvas.getContext("2d",{willReadFrequently:true});
+   const rgba=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle="#000";ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
+   const luminance=rgb=>rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+   const ratio=(a,b)=>{const x=luminance(rgba(a)),y=luminance(rgba(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+   const background=e=>{for(let n=e;n;n=n.parentElement){const bg=cs(n).backgroundColor;if(rgba(bg)[3]===255)return bg}return "#fff"};
+   const contrast=e=>ratio(cs(e).color,background(e));
+   const visible=e=>e.getClientRects().length&&cs(e).visibility==="visible"&&!e.closest("[hidden]");
+   const controls=[...panel.querySelectorAll("button,input,select")].filter(visible);
+   const fields=[...panel.querySelectorAll("label,input,select,button")].filter(e=>visible(e)&&!e.disabled);
+   const focused=document.activeElement,focusStyle=cs(focused);
+   const target=panel.querySelector(".sb-settings-submit");
+   const zero=dur=>dur.split(",").every(v=>parseFloat(v)===0);
+   return {font:root.dataset.appearanceFont,theme:root.dataset.budgetTheme,color:root.style.getPropertyValue("--theme-color"),
+    fontFamily:cs(document.body).fontFamily,modalFont:cs(panel.querySelector("input")).fontFamily,
+    width:innerWidth,scrollWidth:root.scrollWidth,panelWidth:rect(panel).width,
+    minHeight:Math.min(...controls.map(e=>rect(e).height)),minWidth:Math.min(...controls.map(e=>rect(e).width)),
+    contrast:fields.map(e=>({label:e.id||e.textContent.trim(),ratio:contrast(e)})),
+    panelContrast:contrast(panel),focus:{id:focused.id,style:focusStyle.outlineStyle,width:parseFloat(focusStyle.outlineWidth),ratio:ratio(focusStyle.outlineColor,background(panel))},
+    reduced:zero(cs(target).transitionDuration)&&zero(cs(target).animationDuration)&&zero(cs(document.querySelector(".sb-follow-tip")).transitionDuration),
+    inert:document.querySelector(".app").inert};
+  });
+  assert.equal(data.font,font);assert.equal(data.theme,theme);assert.equal(data.color,customColor);
+  assert.equal(data.modalFont,data.fontFamily,JSON.stringify(data));
+  assert.ok(data.scrollWidth<=width+1&&data.panelWidth<=width+1,JSON.stringify(data));
+  assert.ok(data.minHeight>=43.9&&data.minWidth>=43.9,JSON.stringify(data));
+  assert.ok(data.panelContrast>=4.5&&data.contrast.every(x=>x.ratio>=4.5),JSON.stringify(data));
+  assert.equal(data.focus.id,"categorySettingsClose");
+  assert.ok(data.focus.style!=="none"&&data.focus.width>=2&&data.focus.ratio>=3,JSON.stringify(data));
+  assert.ok(data.reduced&&data.inert,JSON.stringify(data));
+  await shot(theme+"-"+font+"-dialog-"+width);
+  await dialog.locator(".sb-settings-submit").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"categorySettingsClose");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
+  await page.waitForFunction(()=>!document.querySelector(".app").inert);
+  assert.equal(await opener.evaluate(e=>document.activeElement===e),true,"Focus returns to the category trigger");
+  measurements.push(data);
+  console.log("UX25_APPEARANCE",JSON.stringify({browserName,...data}));
+ }
+ await page.evaluate(value=>applyUserAppearance(value,{persistLocal:false}),original);
+ await page.setViewportSize({width:390,height:844});await settle();
+ await row.locator('[data-delete-category="groceries"]').click();
+ const deletion=page.locator("#categoryDeleteBackdrop");
+ await deletion.waitFor({state:"visible"});
+ await shot("delete-confirmation");
+ await deletion.locator("#cancelCategoryDelete").click();
+ await deletion.waitFor({state:"hidden"});
+ assert.equal(await snapshot(),before);
+ assert.equal(await page.evaluate(()=>JSON.stringify({metrics:metrics(),transactions:state.transactions})),modelBefore);
+ if(output)await writeFile(join(output,"ux25-measurements.json"),JSON.stringify(measurements,null,2));
+ console.log("UX25_APPEARANCE_DIALOG_READ_ONLY_OK",browserName,measurements.length);
+});
