@@ -974,7 +974,7 @@
   }
   draw();
  }
- function wipe(){if(native){$("pilotAssistant").classList.remove("native-confirming");nativeIntent="";stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Demande au Smart Assistant";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
+ function wipe(){if(native){$("pilotAssistant").classList.remove("native-confirming");nativeIntent="";stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Smart Assistant…";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
  function logout(){if(native&&$("pilotDiscardDialog").open)$("pilotDiscardDialog").close("keep");sharedRules?.reset();epoch++;usageRequest++;session=null;atomicClient=null;ruleContext=null;personalRules=Object.create(null);showRules();ruleNotice("");busy=false;send.disabled=false;$("cancel").disabled=false;$("pilotLogout").disabled=false;wipe();resetMeter();$("pilotAssistant").hidden=!native;$("pilotSession").hidden=true;if(native){status.textContent="";status.dataset.source="";$("ruleMerchant").value="";$("allowGemma").checked=false;}$("pilotLogin").hidden=false;$("pilotPassword").value="";$("pilotLoginStatus").textContent="Session terminée."}
  function headers(token){return {apikey:native?appSession.publicKey:PILOT_PUBLIC_KEY,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}
  async function json(path,options){
@@ -1118,7 +1118,7 @@
    $("pilotAssistant").dataset.state="review";requestAnimationFrame(()=>{if(current===epoch&&result.childNodes.length)result.focus()});
    history=["draft","clarify"].includes(v.kind)?[...(native?prior:history),{command,result:JSON.parse(JSON.stringify(v))}].slice(-2):[];
    if(native&&v.kind==="clarify"&&prior.some(t=>t.result.kind==="draft"))history=[prior.findLast(t=>t.result.kind==="draft"),{command,result:v}];
-   if(native){$("pilotAssistant").dataset.state=v.kind==="clarify"?"clarify":"review";input.placeholder=v.kind==="clarify"?"Précise ta demande…":"Demande au Smart Assistant";}
+   if(native){$("pilotAssistant").dataset.state=v.kind==="clarify"?"clarify":"review";input.placeholder=v.kind==="clarify"?"Précise ta demande…":"Smart Assistant…";}
    $("cancel").hidden=false;
    const local=r.body.metering?.source==="local-rules";
    status.dataset.source=local?"smart-engine":"gemma";
