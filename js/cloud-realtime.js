@@ -31,6 +31,7 @@ async function cloudReconcileRemote(request=true){
  if(outcome==="busy"||outcome==="pending")cloudScheduleReconcileRetry();
  if(outcome==="conflict")setCloudStatus("Conflit de synchronisation · action requise","error");
  if(outcome==="error")setCloudStatus("Erreur de synchronisation · réessayer","error");
+ window.dispatchEvent(new CustomEvent("smart-budget:reconcile",{detail:{scope,outcome}}));
  return outcome;
 }
 function scheduleCloudRealtimeReload(){
