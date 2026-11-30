@@ -332,7 +332,7 @@
   const ops=draft.operations||[],created=draft.kind==="categoryDraft"?1:draft.categories?.length||0;
   const categoryVersions=ops.map(op=>ctx.categories.find(c=>c.id===op.categoryId)?.version??null);
   const response=await atomicClient.submit(id,{command,draft,expectedPlans,categoryVersions},{count:created+ops.length,categoriesCreated:created});
-  if(response.outcome==="complete"){if(native)void appSession.reconcile(session);return response;}
+  if(response.outcome==="complete"){if(native)void appSession.reconcile(session,true);return response;}
   if(["expired","missing","rejected"].includes(response.outcome))return {ok:false,status:409,body:{error:"confirm_stale"}};
   throw Error("Confirmation non vérifiée.");
  }
@@ -353,7 +353,7 @@
    try{
     const response=await client.recover(id,resume);
     if(client!==atomicClient)return;
-    if(native&&response.outcome==="complete")void appSession.reconcile(session);
+    if(native&&response.outcome==="complete")void appSession.reconcile(session,true);
     if(response.outcome==="prepared"){
      message.textContent="Lot prêt à être enregistré. Tu peux reprendre la confirmation.";
      retry.hidden=false;status.textContent="Prêt à reprendre.";return;
