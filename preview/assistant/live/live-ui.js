@@ -948,7 +948,7 @@
   draw();
  }
  function wipe(){if(native){stopAnalysis();nativeContext([]);status.textContent="";status.dataset.source="";input.placeholder="Smart Assistant · Que souhaites-tu faire ?";}confirmationStarted=false;$("pilotAssistant").dataset.state="initial";$("pilotExamples").open=true;pendingReview=null;history=[];$("pilotSubmitted").hidden=true;$("pilotSubmittedText").textContent="";result.replaceChildren();input.value="";resizeComposer();$("cancel").hidden=true;voice.stop({discard:true});focusInput()}
- function logout(){sharedRules?.reset();epoch++;usageRequest++;session=null;atomicClient=null;ruleContext=null;personalRules=Object.create(null);showRules();ruleNotice("");busy=false;send.disabled=false;$("cancel").disabled=false;$("pilotLogout").disabled=false;wipe();resetMeter();$("pilotAssistant").hidden=!native;$("pilotSession").hidden=true;if(native){status.textContent="";status.dataset.source="";$("ruleMerchant").value="";$("allowGemma").checked=false;}$("pilotLogin").hidden=false;$("pilotPassword").value="";$("pilotLoginStatus").textContent="Session terminée."}
+ function logout(){if(native&&$("pilotDiscardDialog").open)$("pilotDiscardDialog").close("keep");sharedRules?.reset();epoch++;usageRequest++;session=null;atomicClient=null;ruleContext=null;personalRules=Object.create(null);showRules();ruleNotice("");busy=false;send.disabled=false;$("cancel").disabled=false;$("pilotLogout").disabled=false;wipe();resetMeter();$("pilotAssistant").hidden=!native;$("pilotSession").hidden=true;if(native){status.textContent="";status.dataset.source="";$("ruleMerchant").value="";$("allowGemma").checked=false;}$("pilotLogin").hidden=false;$("pilotPassword").value="";$("pilotLoginStatus").textContent="Session terminée."}
  function headers(token){return {apikey:native?appSession.publicKey:PILOT_PUBLIC_KEY,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}
  async function json(path,options){
   if(native)return appSession.read(path,options,session);
@@ -1038,7 +1038,19 @@
   finally{$("pilotSignIn").disabled=false}
  });
  $("pilotLogout").addEventListener("click",async()=>{if(busy)return;if(send.disabled&&pendingReview&&!window.confirm("Vérifie l’historique du foyer avant de ressaisir un lot dont l’enregistrement n’est pas vérifié. Se déconnecter ?"))return;if(!await askDiscard())return;if(input.value.trim()&&!await confirmDiscard("Se déconnecter et abandonner la demande non envoyée ?"))return;logout();if(appSession&&!native)location.assign("../")});
- $("cancel").addEventListener("click",async()=>{if(native&&busy){epoch++;busy=false;send.disabled=false;stopAnalysis();$("pilotAssistant").dataset.state=pendingReview?"review":"initial";status.textContent="Analyse annulée. Aucune opération enregistrée.";focusInput();return}if(confirmationStarted&&(busy||send.disabled)||!await askDiscard())return;if(busy&&!await confirmDiscard("Interrompre l’analyse et commencer une nouvelle demande ?"))return;if(!busy&&input.value.trim()&&!await confirmDiscard("Abandonner la demande non envoyée ?"))return;epoch++;busy=false;send.disabled=false;wipe();status.textContent="Nouvelle demande."});
+ $("cancel").addEventListener("click",async()=>{
+  if(native){
+   if(busy){epoch++;busy=false;send.disabled=false;stopAnalysis();$("pilotAssistant").dataset.state=pendingReview?"review":"initial";status.textContent="Analyse annulée. Aucune opération enregistrée.";focusInput();return}
+   const at=epoch,identity=session;
+   if((pendingReview||input.value.trim()||history.length)&&!await confirmDiscard("Abandonner la proposition, le contexte et la saisie en cours ?"))return;
+   if(at!==epoch||identity!==session||!appSession.same(identity))return;
+   epoch++;busy=false;send.disabled=false;wipe();status.textContent="Nouvelle demande.";return;
+  }
+  if(confirmationStarted&&(busy||send.disabled)||!await askDiscard())return;
+  if(busy&&!await confirmDiscard("Interrompre l’analyse et commencer une nouvelle demande ?"))return;
+  if(!busy&&input.value.trim()&&!await confirmDiscard("Abandonner la demande non envoyée ?"))return;
+  epoch++;busy=false;send.disabled=false;wipe();status.textContent="Nouvelle demande.";
+ });
  document.querySelectorAll("[data-assistant-suggestion]").forEach(b=>b.addEventListener("click",async()=>{if(busy||send.disabled)return;if(input.value.trim()&&!await confirmDiscard("Remplacer le texte de la demande par cet exemple ?"))return;voice.stop({discard:true});input.value=b.dataset.assistantSuggestion;resizeComposer();input.focus()}));
  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
  
