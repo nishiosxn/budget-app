@@ -2,7 +2,7 @@ name: V3.1 connected test
 
 on:
   push:
-    branches: [work/v3.1-ux2-categories]
+    branches: [work/v3.1-ux2-categories, work/v3.1-ux3-ux8]
   pull_request:
     branches: [develop]
   workflow_dispatch:

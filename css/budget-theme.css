@@ -224,3 +224,18 @@
   outline-color:Highlight!important;
  }
 }
+
+
+/* UX3 · distinctions financières, scoped to the overview. */
+#overview .overview-ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.65rem,.5rem + .5vw,1rem);margin-block:1rem}
+#overview .overview-indicator{min-width:0;padding:clamp(.875rem,.7rem + .75vw,1.25rem);background:var(--panel);color:var(--text);border-color:var(--line)}
+#overview .overview-indicator h2{margin:0;color:var(--muted);font:inherit;font-weight:650;font-size:.875rem;line-height:1.35}
+#overview .overview-indicator strong{display:block;margin-block:.4rem;font-size:clamp(1.35rem,1rem + 1vw,1.85rem);line-height:1.15;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#overview .overview-indicator p{margin:0;color:var(--muted);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
+#overview .overview-indicator strong[data-negative=true]{color:var(--text)}
+#overview .overview-alert-action{display:block;width:100%;min-height:44px;text-align:left;background:transparent;color:var(--text);border:0;border-bottom:1px solid var(--line);font:inherit;font-size:.875rem;line-height:1.4;padding:.5rem .75rem;cursor:pointer;overflow-wrap:anywhere}
+#overview .overview-alert-action:last-child{border-bottom:0}
+#overview .overview-alert-action:focus-visible,#overview .person-opening:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:.375rem}
+#overview .person-opening{min-height:44px}
+@media(max-width:40rem){#overview .overview-ledger{grid-template-columns:1fr;margin-block:.5rem}#overview .overview-ledger{order:2}#overview>.two-col.section{order:5}#overview .overview-indicator{padding:.875rem}}
+@media(prefers-reduced-motion:reduce){#overview .overview-alert-action{transition:none}}

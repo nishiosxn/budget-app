@@ -69,6 +69,11 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  await two.waitForFunction(()=>cloudRealtimeChannel?.state==="joined",null,{timeout:10000});
  await dismissInstall(one);
  await dismissInstall(two);
+ // The three overview values remain separate and missing openings are not invented.
+ await one.locator("#overviewBudgetRemaining").waitFor({state:"visible"});
+ assert.equal(await one.locator("#overviewBudgetRemaining").textContent(),await one.evaluate(()=>euro(metrics().plannedExpense-metrics().expense)));
+ assert.equal(await one.locator("#overviewAccountTotal").textContent(),"—");
+ assert.equal(await one.locator("#accountBalanceB").textContent(),"—");
  for(const tab of ["overview","categories","history","tracking"]){
   await two.locator(`[data-tab="${tab}"]`).click();
   await visual.capture(two,tab);

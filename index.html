@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux25b" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux3a" />
   <link rel="stylesheet" href="css/assistant-native.css?v=1c6" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -110,7 +110,19 @@
         </div>
       </div>
 
-      <div class="section-head"><h2>Répartition du mois</h2><span>Solde après répartition des montants réels</span></div>
+      <section class="overview-ledger" aria-label="Budget et comptes">
+        <article class="card overview-indicator">
+          <h2>Budget restant</h2>
+          <strong id="overviewBudgetRemaining">—</strong>
+          <p>Budget dépenses prévu − dépenses réelles</p>
+        </article>
+        <article class="card overview-indicator">
+          <h2>Solde bancaire du foyer</h2>
+          <strong id="overviewAccountTotal">—</strong>
+          <p id="overviewAccountNote">Solde initial + mouvements enregistrés</p>
+        </article>
+      </section>
+      <div class="section-head"><h2>Comptes individuels</h2><span>Soldes de départ et mouvements du mois</span></div>
       <div class="people">
         <article class="card person">
           <div class="person-top"><div><div class="person-name" data-person-label="B">Personne 1</div><button class="person-opening" type="button" data-edit-opening-balance="B">Solde initial <strong id="openingBValue">—</strong></button></div><div class="avatar" data-person-avatar="B">1</div></div>

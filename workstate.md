@@ -1,5 +1,12 @@
 # Workstate — Budget foyer
 
+## UX 3–8 — exécution autonome (30 novembre 2026)
+
+- Branche work/v3.1-ux3-ux8 créée depuis 809b509, quatre CI de base vertes. Production main e207206 / gh-pages 254adc0 inchangée. Les maquettes UX 1–8 ont été approuvées dans la conversation de référence; détail mobile : soldes individuels, rubriques Paramètres, calendrier depuis Suivi.
+- Audit UX3 initial : les métriques du mois existent déjà, mais les enveloppes et les soldes bancaires ne sont pas explicitement séparés; un solde initial manquant était présenté comme zéro; alertes non actionnables. Direction carnet financier, tokens existants, conserver les IDs et moteur financier. Le skill Unslop local demandé est inaccessible (404); méthode des neuf passes à poursuivre.
+- Premier correctif UX3 : indicateurs distincts du budget de dépenses restant (prévu moins réel, montant signé, non assimilé à de la trésorerie) et du solde bancaire du foyer (uniquement si tous les soldes de départ requis sont renseignés), libellés, montants par personne, boutons d'alerte vers l'éditeur de budget ou historique. Aucun changement de calcul, de sync ou de schéma. Ce premier correctif reste à valider visuellement et fonctionnellement; compléter la densité, les alertes et la disposition mobile conforme aux maquettes, puis UX4–8.
+- Recettes de branche : quatre workflows de test isolés étendus à work/v3.1-ux3-ux8, sans publication. Au prochain passage, vérifier les CI du HEAD, corriger tout échec, terminer UX3 (tests de navigation des alertes, solo/duo, soldes absents/renseignés, 5 résolutions et thèmes), puis avancer UX4. Aucun bouton intermédiaire. Ne pas publier la production.
+ 
 ## Livraison V3.1 — réconciliation de main (30 novembre 2026)
 
 - Comparaison des arbres Git : les 82 fichiers de main V3.0.2 sont présents dans le candidat. Main et develop 463ae1b4beafbf96fc47d4fc16972dd434a181ea (ancêtre du candidat) sont identiques pour tous les fichiers applicatifs ; seules quatre documentations différaient. Les 30 commits propres à main sont incorporés comme second parent de la réconciliation. Aucun reset ni remplacement de main.

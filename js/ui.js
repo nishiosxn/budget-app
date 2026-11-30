@@ -3,19 +3,31 @@ function render(){
  syncHouseholdUi();
  const m=metrics();
  document.getElementById("balanceValue").innerHTML=`${euro(m.balance).replace("€","")}<small>€</small>`;
- document.getElementById("balanceSummary").textContent=`${euro(m.income)} de revenus · ${euro(m.expense+m.saving)} de sorties`;
+ document.getElementById("balanceSummary").textContent=`Revenus ${euro(m.income)} · dépenses ${euro(m.expense)} · épargne ${euro(m.saving)}`;
+ renderOverviewIndicators(m);
  document.getElementById("balanceRestB").textContent=euro(m.restB);
  document.getElementById("balanceRestA").textContent=euro(m.restA);
  document.getElementById("incomeTotal").textContent=euro(m.income);document.getElementById("incomePlanned").textContent=`Prévu ${euro(m.plannedIncome)}`;
  document.getElementById("expenseTotal").textContent=euro(m.expense);document.getElementById("expensePlanned").textContent=`Budget ${euro(m.plannedExpense)}`;
  document.getElementById("saveB").textContent=euro(m.savingsBMonth);document.getElementById("saveA").textContent=euro(m.savingsAMonth);document.getElementById("saveBCumulative").textContent=euro(m.savingsB);document.getElementById("saveACumulative").textContent=euro(m.savingsA);
- document.getElementById("openingBValue").textContent=euro(m.openingB);document.getElementById("openingAValue").textContent=euro(m.openingA);
- document.getElementById("accountBalanceB").textContent=euro(m.accountBalanceB);document.getElementById("accountBalanceA").textContent=euro(m.accountBalanceA);
- document.getElementById("personBDetail").textContent=`Départ ${euro(m.openingB)} · +${euro(m.incomeB)} · −${euro(m.expenseB+m.savingBShare)}`;
- document.getElementById("personADetail").textContent=`Départ ${euro(m.openingA)} · +${euro(m.incomeA)} · −${euro(m.expenseA+m.savingAShare)}`;
+ document.getElementById("openingBValue").textContent=m.openingBDefined?euro(m.openingB):"À renseigner";document.getElementById("openingAValue").textContent=m.openingADefined?euro(m.openingA):"À renseigner";
+ document.getElementById("accountBalanceB").textContent=m.openingBDefined?euro(m.accountBalanceB):"—";document.getElementById("accountBalanceA").textContent=m.openingADefined?euro(m.accountBalanceA):"—";
+ document.getElementById("personBDetail").textContent=m.openingBDefined?`Départ ${euro(m.openingB)} · +${euro(m.incomeB)} · −${euro(m.expenseB+m.savingBShare)}`:"Renseigne le solde de départ pour calculer ce montant.";
+ document.getElementById("personADetail").textContent=m.openingADefined?`Départ ${euro(m.openingA)} · +${euro(m.incomeA)} · −${euro(m.expenseA+m.savingAShare)}`:"Renseigne le solde de départ pour calculer ce montant.";
  renderBudgetAlerts(m);renderSections(m);renderTop(m);renderRecent(m);globalThis.SmartBudgetCategoryDistribution?.render();renderCategories(m);renderHistory(m);renderTracking();
  window.SmartBudgetMotion?.afterRender();
  document.getElementById("transactionCount").textContent=`${m.tx.length} opération${m.tx.length>1?"s":""}`;
+}
+// UX3 — presentation only: no mutation of the financial ledger.
+function renderOverviewIndicators(m){
+ const remaining=document.getElementById("overviewBudgetRemaining");
+ const value=Math.round((m.plannedExpense-m.expense)*100)/100;
+ remaining.textContent=euro(value);
+ remaining.dataset.negative=String(value<0);
+ const total=document.getElementById("overviewAccountTotal"),note=document.getElementById("overviewAccountNote");
+ const solo=householdIsSolo(),known=m.openingBDefined&&(solo||m.openingADefined);
+ total.textContent=known?euro(m.accountBalanceB+(solo?0:m.accountBalanceA)):"—";
+ note.textContent=known?"Soldes de départ + mouvements enregistrés":"Renseigne "+(solo?"le solde de départ":"les soldes de départ")+" ci-dessous.";
 }
 function renderSections(m){const sections=["Obligatoires","Abonnements","Vie courante"];document.getElementById("sectionCards").innerHTML=sections.map(s=>{const cats=visibleExpenseCategories().filter(c=>c.section===s),planned=sum(cats.map(c=>c.budget)),actual=sum(EXPENSE_CATEGORIES.filter(c=>!c.saving&&c.section===s).map(c=>m.expMap[c.id]||0))+sum(Object.values(LEGACY_CATEGORY_DEFS).filter(c=>c.type==="expense"&&c.section===s).map(c=>m.expMap[c.id]||0)),pct=planned?actual/planned*100:(actual?100:0),over=actual>planned;return `<article class="card budget-card"><div class="budget-card-head"><h3>${s}</h3><span class="${over?'row-value exp':'row-sub'}">${Math.round(pct)}%</span></div><div class="nums"><strong>${euro(actual)}</strong> / ${euro(planned)}</div><div class="progress ${over?'over':''}"><span style="width:${Math.min(pct,100)}%"></span></div><div class="budget-foot">${over?`Dépassement de ${euro(actual-planned)}`:`Il reste ${euro(Math.max(planned-actual,0))}`}</div></article>`}).join("")}
 function renderTop(m){const items=visibleExpenseCategories().map(c=>{const actual=m.expMap[c.id]||0,pct=c.budget>0?actual/c.budget*100:(actual>0?999:0);return {...c,actual,pct}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);document.getElementById("topCategories").innerHTML=items.length?items.map(c=>{const over=c.budget>0&&c.actual>c.budget,remaining=c.budget>0?c.budget-c.actual:0,label=over?`Dépassé de ${euro(Math.abs(remaining))}`:c.budget>0?`Il reste ${euro(Math.max(remaining,0))}`:"Aucun budget prévu",pill=over?"danger":c.pct>=90?"warn":"ok";return `<div class="row"><div class="watch-status"><div class="watch-copy"><div class="watch-title">${escapeHtml(c.name)}</div><div class="watch-sub">${euro(c.actual)} / ${euro(c.budget)}</div></div><span class="watch-pill ${pill}">${label}</span></div></div>`}).join(""):`<div class="empty">Tout est dans les budgets ce mois-ci.</div>`}
@@ -377,20 +389,23 @@ updateMonthNav();
 document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{if(window.SmartBudgetMotion?.changeView){window.SmartBudgetMotion.changeView(btn);return;}document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.getElementById(btn.dataset.tab).classList.add("active")}));
 
 function renderBudgetAlerts(m){
- const panel=document.getElementById("budgetAlerts");
- const missing=[],overspent=[];
+ const panel=document.getElementById("budgetAlerts"),messages=[];
  for(const category of visibleExpenseCategories()){
-  const actual=Math.round((m.expMap[category.id]||0)*100);
-  const planned=Math.round((category.budget||0)*100);
+  const actual=Math.round((m.expMap[category.id]||0)*100),planned=Math.round((category.budget||0)*100);
   if(actual<=0)continue;
-  if(planned===0)missing.push(category.name);
-  else if(actual>planned)overspent.push(category.name+" (+"+euro((actual-planned)/100)+")");
+  if(planned===0)messages.push({label:"Dépenses sans budget · "+category.name,category:category.id});
+  else if(actual>planned)messages.push({label:"Budget dépassé · "+category.name+" (+"+euro((actual-planned)/100)+")",category:category.id});
  }
  const unknown=m.tx.filter(t=>t.type==="expense"&&!catById(t.category,t.type)).length;
- const messages=[];
- if(missing.length)messages.push("Dépenses sans budget · "+missing.join(", "));
- if(overspent.length)messages.push("Budgets dépassés · "+overspent.join(", "));
- if(unknown)messages.push(unknown+" dépense"+(unknown>1?"s":"")+" à catégoriser");
+ if(unknown)messages.push({label:unknown+" dépense"+(unknown>1?"s":"")+" à catégoriser"});
  panel.hidden=!messages.length;
- panel.replaceChildren(...messages.map(text=>{const p=document.createElement("p");p.textContent=text;return p}));
+ panel.replaceChildren(...messages.map(item=>{
+  const button=document.createElement("button");button.type="button";button.className="overview-alert-action";
+  button.textContent=item.label;
+  button.addEventListener("click",()=>{
+   if(item.category){openCategoryEditor(item.category,null,"planned","expense");return;}
+   document.querySelector('.tab[data-tab="history"]')?.click();
+  });
+  return button;
+ }));
 }

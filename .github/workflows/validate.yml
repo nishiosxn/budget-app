@@ -2,7 +2,7 @@ name: Validate application
 
 on:
   push:
-    branches: [work/v3.1-ux2-categories]
+    branches: [work/v3.1-ux2-categories, work/v3.1-ux3-ux8]
   pull_request:
     branches:
       - main
