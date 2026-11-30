@@ -52,3 +52,12 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
  html #overview .sb-assistant-suggestions{display:flex;flex-wrap:wrap;gap:.375rem}
  html #overview .sb-assistant-suggestions button{flex:1 1 7rem;min-width:0;font-size:.75rem}
 }
+
+/* Keep the interactive composer above the decorative card surface.
+   The title remains accessible without participating in pointer hit testing. */
+html #overview .sb-assistant .demo-assistant-title{pointer-events:none}
+html #overview .sb-assistant #sbAssistantForm{position:relative;z-index:1;min-inline-size:0}
+html #overview .sb-assistant .sb-assistant-composer{position:relative;isolation:isolate;min-inline-size:0}
+html #overview .sb-assistant .sb-assistant-actions{position:relative;z-index:2;pointer-events:auto}
+html #overview .sb-assistant .sb-assistant-actions button{position:relative;pointer-events:auto}
+html #overview .sb-assistant .sb-assistant-actions button svg{pointer-events:none}
