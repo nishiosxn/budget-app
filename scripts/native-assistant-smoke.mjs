@@ -17,6 +17,9 @@ var cloudSyncReady=true,activeHouseholdId="${H}",cloudSession={user:{id:"${U}"}}
 const SUPABASE_PROJECT_URL=location.origin,SUPABASE_PUBLISHABLE_KEY="fictional";
 const cloudClient={auth:{getSession:async()=>({data:{session:{user:cloudSession.user,access_token:"fixture"}}}),onAuthStateChange:()=>({})}};
 const monthKey=x=>x;
+// Isolated adapter for browser receipt lifecycle; actual V2.5 pipeline is tested in native-sync.test.mjs.
+var fixtureSyncOutcome="synced",fixtureSyncReads=0;
+async function cloudReconcileRemote(){fixtureSyncReads++;return fixtureSyncOutcome;}
 document.getElementById("sbBootScreen")?.remove();
 document.querySelectorAll(".cloud-gate.open").forEach(el=>el.classList.remove("open"));
 document.querySelectorAll(".nav-row [data-tab]").forEach(b=>b.onclick=()=>document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===b.dataset.tab)));
@@ -215,6 +218,23 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(written.length,staleWrites);assert.equal(atomicCalls.length,staleCalls+1);assert.equal(atomicCalls.at(-1).action,"prepare_atomic");
   assert.match(await page.locator("#sbAssistantStatus").textContent(),/périmée|refusée/);
   console.log("NATIVE_ATOMIC_STALE_OK");
+  // A verified receipt is not a second write when the budget refresh fails.
+  await page.evaluate(()=>{fixtureSyncOutcome="offline"});
+  await submit("J'ai dépensé 35 € chez Lidl");
+  const syncCalls=atomicCalls.length,syncWrites=written.length;
+  await confirm().click();await page.waitForFunction(()=>!document.getElementById("send").disabled);
+  await page.getByText("Reçu vérifié · actualisation à la reconnexion.",{exact:true}).waitFor();
+  const marker=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("smart-budget:assistant-reconcile:")));
+  assert.equal(marker.length,1);assert.ok(marker[0].includes(H2));assert.equal(written.length,syncWrites+1);
+  assert.equal(atomicCalls.length,syncCalls+2);
+  await page.evaluate(id=>{activeHouseholdId=id},H);
+  await page.waitForFunction(()=>document.getElementById("nativeReconcileStatus").hidden);
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),marker[0]),"1");
+  await page.evaluate(id=>{fixtureSyncOutcome="synced";activeHouseholdId=id},H2);
+  await page.getByText("Reçu vérifié · budget actualisé.",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),marker[0]),null);
+  assert.equal(atomicCalls.length,syncCalls+2);assert.equal(written.length,syncWrites+1);
+  console.log("NATIVE_SYNC_RECEIPT_SCOPE_RETRY_OK");
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }finally{await browser.close()}
 });
