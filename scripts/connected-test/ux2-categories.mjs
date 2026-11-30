@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdir,writeFile} from "node:fs/promises";
+import {join} from "node:path";
+import {connected} from "./harness.mjs";
+import {completeSetup,rows,insert,verified} from "./financial-fixture.mjs";
+
+test("UX2 baseline: actual category page, read-only interactions and local household", {timeout:120000},async t=>{
+ const env=await connected(t),owner=await env.session(env.users[0]);
+ const {h}=await completeSetup(owner,"couple");
+ await owner.context.addInitScript(()=>{localStorage.setItem("budget-foyer-v2.5-pwa-dismissed-at",String(Date.now()));localStorage.removeItem("smart-budget:assistant-theme")});
+ const page=await owner.openApp(h);
+ await page.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
+ const month=await page.evaluate(()=>monthKey(state.selectedMonth));
+ const cats=await rows(owner,"categories",h);
+ const id=key=>cats.find(c=>c.legacy_id===key&&!c.archived_at)?.id;
+ const plan=await rows(owner,"budgets",h,"&category_id=eq."+id("transport"));
+ assert.ok(plan.length);
+ await verified(owner.call("/rest/v1/budgets?id=eq."+plan[0].id,{method:"PATCH",body:{planned_amount:0}}));
+ for(const [key,amount,type] of [["groceries",125,"expense"],["fuel",45,"expense"],["transport",18,"expense"],["saving",12,"expense"],["salary",900,"income"]]){
+  assert.ok(id(key),key);
+  await insert(owner,"transactions",{household_id:h,category_id:id(key),legacy_id:"ux2-"+key,owner_slot:"B",transaction_date:month+"-01",amount,label:"Recette "+key,metadata:{type}});
+ }
+ await page.reload();await page.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
+ await page.setViewportSize({width:1440,height:960});
+ await page.locator('[data-tab="categories"]').click();
+ await page.locator("#categories.active").waitFor();
+ const grid=page.locator("#categoryGrid"),row=k=>grid.locator('[data-category-row="'+k+'"]');
+ assert.equal(await grid.locator(".category-group").count(),3);
+ assert.match(await row("groceries").innerText(),/125,00/);
+ assert.match(await row("fuel").locator(".cat-progress-caption").innerText(),/150\s*%/);
+ assert.match(await row("transport").locator(".cat-progress-caption").innerText(),/Sans budget prévu/);
+ assert.equal(await row("saving").locator("[data-progress-track]").getAttribute("role"),"progressbar");
+ assert.ok(await grid.locator("[data-demo-fill-all]").count()>=3);
+ assert.ok(await grid.locator("[data-demo-clear-all]").count()>=3);
+ const snapshot=async()=>JSON.stringify((await rows(owner,"transactions",h)).map(x=>[x.id,x.amount,x.archived_at]).sort());
+ const before=await snapshot(),modelBefore=await page.evaluate(()=>JSON.stringify({metrics:metrics(),state:state.transactions}));
+ const output=process.env.SB_VISUAL_OUTPUT,measurements=[];
+ if(output)await mkdir(output,{recursive:true});
+ const shot=async name=>{if(output)await page.screenshot({path:join(output,name+".png"),fullPage:true,animations:"disabled"})};
+ const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const bar=row("groceries").locator("[data-progress-track]");
+ await bar.hover();await page.locator(".sb-follow-tip.is-visible").waitFor();
+ assert.match(await page.locator(".sb-follow-tip").innerText(),/125,00/);
+ await page.mouse.move(0,0);await bar.focus();await page.locator(".sb-follow-tip.is-visible").waitFor();
+ await shot("ux2-reference-keyboard-tooltip");await page.keyboard.press("Escape");
+ await page.locator(".sb-follow-tip.is-visible").waitFor({state:"hidden"});
+ const segment=grid.locator(".bd-segment[data-bd-key]").first();
+ const key=await segment.getAttribute("data-bd-key");assert.ok(key);
+ await segment.click();
+ await grid.locator(".category-filter-banner").waitFor();
+ assert.ok(await page.evaluate(()=>SmartBudgetCategoryDistribution.filter()?.ids.length>0));
+ await grid.locator("[data-clear-category-filter]").click();
+ await grid.locator(".category-filter-banner").waitFor({state:"hidden"});
+ assert.equal(await grid.locator(".category-group").count(),3);
+ console.log("UX2_BASELINE_HOVER_KEYBOARD_FILTER_OK");
+ for(const theme of ["light","dark"])for(const width of [320,390,768,1440,1920]){
+  await page.setViewportSize({width,height:width<600?844:960});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
+  await page.waitForFunction(t=>document.documentElement.dataset.budgetTheme===t,theme);
+  await page.evaluate(()=>window.scrollTo(0,0));await settle();
+  const data=await page.evaluate(()=>{
+   const root=document.documentElement,rect=e=>e.getBoundingClientRect();
+   const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==="visible";
+   const tiles=[...document.querySelectorAll("#categories .cat-budget-tile")].filter(visible);
+   const actions=[...document.querySelectorAll("#categories .cat-tile-icon,#categories .cat-bulk")].filter(visible);
+   const groups=[...document.querySelectorAll("#categories .category-group")].filter(visible);
+   const tokens=getComputedStyle(document.getElementById("categories"));
+   return {viewport:innerWidth,scrollWidth:root.scrollWidth,tileCount:tiles.length,
+    minActionHeight:Math.min(...actions.map(e=>rect(e).height)),minActionWidth:Math.min(...actions.map(e=>rect(e).width)),
+    outside:tiles.filter(e=>rect(e).right>innerWidth+1||rect(e).left< -1).map(e=>e.dataset.categoryRow),
+    groupWidths:groups.map(e=>Math.round(rect(e).width)),
+    groupHeights:groups.map(e=>Math.round(rect(e).height)),
+    warning:tokens.getPropertyValue("--sb-warning").trim(),danger:tokens.getPropertyValue("--sb-danger").trim()};
+  });
+  assert.equal(data.tileCount,9);
+  measurements.push({theme,width,...data});
+  console.log("UX2_BASELINE_LAYOUT",JSON.stringify({theme,width,...data}));
+  await shot("ux2-reference-"+width+"-"+theme);
+ }
+ await page.setViewportSize({width:390,height:844});await settle();
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:true});
+ await bar.scrollIntoViewIfNeeded();
+ const box=await bar.boundingBox();assert.ok(box);
+ const point={x:box.x+box.width/2,y:box.y+box.height/2};
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
+ await page.locator(".sb-follow-tip.is-visible").waitFor();
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:point.x+14,y:point.y}]});
+ await settle();
+ assert.match(await page.locator(".sb-follow-tip").innerText(),/125,00/);
+ await shot("ux2-reference-touch-390-dark");
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:false});await cdp.detach();
+ assert.equal(await snapshot(),before);
+ assert.equal(await page.evaluate(()=>JSON.stringify({metrics:metrics(),state:state.transactions})),modelBefore);
+ console.log("UX2_BASELINE_TOUCH_READ_ONLY_OK");
+ if(output)await writeFile(join(output,"measurements.json"),JSON.stringify(measurements,null,2));
+});
