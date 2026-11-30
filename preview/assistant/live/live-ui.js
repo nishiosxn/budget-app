@@ -578,7 +578,7 @@
      if(!still())return;
      if(r.ok&&r.body?.commit?.kind===(atom?"batch":"category")&&r.body.commit.requestId===requestId){
       created=true;locked=true;pendingReview=null;history=[];saveError="";
-      status.textContent=atom?(native&&!appSession.fixtureAtomic?"Reçu vérifié · catégorie enregistrée.":"Reçu vérifié · catégorie enregistrée dans le foyer de test."):
+      status.textContent=atom?"Reçu vérifié · "+(native&&!appSession.fixtureAtomic?"catégorie enregistrée.":"catégorie enregistrée dans le foyer de test."):
        "Catégorie « "+r.body.commit.name+" » confirmée dans le foyer de test"+(r.body.commit.expenseCreated?" avec sa dépense initiale.":" et son budget mensuel.");
       void loadRuleCategories();
      }else if(atom&&r.status===409){

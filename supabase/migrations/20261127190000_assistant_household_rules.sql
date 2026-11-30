@@ -22,7 +22,7 @@ returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from private.v31_pilot_rule_members p
   where p.household_id=p_household and p.user_id=(select auth.uid()))
  or exists(select 1 from private.v31_assistant_release where singleton and enabled)
-$;
+$$;
 revoke all on function private.v31_can_read_rules(uuid) from public,anon,authenticated;
 grant execute on function private.v31_can_read_rules(uuid) to authenticated;
 

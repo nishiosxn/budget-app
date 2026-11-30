@@ -152,7 +152,7 @@ begin
  assert (select count(*)=1 from public.categories where household_id=solo and legacy_id='v31-compat-base-expense' and archived_at is not null and not is_custom);
  assert not exists(select 1 from public.budgets b join public.categories c on c.id=b.category_id where c.legacy_id like 'v31-compat-base-%');
  assert (select household_mode='solo' from public.households where id=solo);
-end $;
+end $$;
 
 -- Normal new registrations work only after explicit release activation.
 do $
@@ -169,5 +169,5 @@ declare newcomer uuid:=gen_random_uuid(); h uuid;begin
  begin perform public.budget_builder_setup(h);raise exception 'Closed release resumed';exception when insufficient_privilege then null;end;
  update private.v31_builder_release set enabled=true where singleton;
  assert public.budget_builder_setup(h)->>'status'='pending';
-end $;
+end $$;
 rollback;
