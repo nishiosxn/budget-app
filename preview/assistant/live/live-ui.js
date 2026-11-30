@@ -318,7 +318,7 @@
  function setupAtomicClient(identity){
   if(native&&!appSession.fixtureAtomic)return null;
   try{
-   return globalThis.createSmartBudgetAssistantConfirmation?.({identity,storage:localStorage,send:async body=>{
+   return globalThis.createSmartBudgetAssistantConfirmation?.({identity,storage:localStorage,...(native?{onVerified:receipt=>appSession.receiptVerified(receipt,identity)}:{}),send:async body=>{
     if(session!==identity||native&&!appSession.same(identity))throw Error("Session modifiée.");
     const response=native?await appSession.confirm(body,identity):await json("/functions/v1/smart-assistant-v31",{method:"POST",headers:headers(identity.token),body:JSON.stringify(body)});
     if(session!==identity||native&&!appSession.same(identity))throw Error("Session modifiée.");
@@ -332,7 +332,7 @@
   const ops=draft.operations||[],created=draft.kind==="categoryDraft"?1:draft.categories?.length||0;
   const categoryVersions=ops.map(op=>ctx.categories.find(c=>c.id===op.categoryId)?.version??null);
   const response=await atomicClient.submit(id,{command,draft,expectedPlans,categoryVersions},{count:created+ops.length,categoriesCreated:created});
-  if(response.outcome==="complete")return response;
+  if(response.outcome==="complete"){if(native)void appSession.reconcile(session);return response;}
   if(["expired","missing","rejected"].includes(response.outcome))return {ok:false,status:409,body:{error:"confirm_stale"}};
   throw Error("Confirmation non vérifiée.");
  }
@@ -353,6 +353,7 @@
    try{
     const response=await client.recover(id,resume);
     if(client!==atomicClient)return;
+    if(native&&response.outcome==="complete")void appSession.reconcile(session);
     if(response.outcome==="prepared"){
      message.textContent="Lot prêt à être enregistré. Tu peux reprendre la confirmation.";
      retry.hidden=false;status.textContent="Prêt à reprendre.";return;
@@ -948,7 +949,7 @@
      }
      if(!r.ok||r.body.commit?.requestId!==requestId||r.body.commit?.count!==entries.length||
        (batch&&r.body.commit?.kind!=="batch"))throw Error("Unverified save");
-     saved=true;locked=true;pendingReview=null;history=[];budgetReads.clear();status.dataset.source="";status.textContent=native?"Reçu vérifié · opération fictive enregistrée. Synchronisation du solde non activée.":"Enregistré · aucun appel IA.";if(native)nativeContext([]);
+     saved=true;locked=true;pendingReview=null;history=[];budgetReads.clear();status.dataset.source="";status.textContent=native?"Reçu vérifié · opération fictive enregistrée.":"Enregistré · aucun appel IA.";if(native)nativeContext([]);
     }catch{
       if(!still())return;
      saveError="Enregistrement non vérifié. Réessaie le même lot ; ne le ressaisis pas.";
@@ -1012,7 +1013,7 @@
      session=active;atomicClient=setupAtomicClient(active);resetMeter();readPersonal();showRules();
      $("pilotLogin").hidden=true;$("pilotSession").hidden=false;
      if(!displayQuota(check.body.quota))$("pilotQuotaText").textContent="Quota indisponible";
-     void loadRuleCategories();void refreshSharedRules();if(native&&atomicClient?.pending().length)renderPendingConfirmation();return true;
+     void loadRuleCategories();void refreshSharedRules();if(native&&atomicClient?.pending().length)renderPendingConfirmation();if(native)void appSession.reconcile(active);return true;
     }catch(error){if(at===generation)$("pilotLoginStatus").textContent="Assistant indisponible. Réessaie dans un instant.";return false;}
    })();
    starting=work;void work.finally(()=>{if(starting===work)starting=null});return work;
