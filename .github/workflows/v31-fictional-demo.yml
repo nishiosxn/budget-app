@@ -1,0 +1,40 @@
+name: V3.1 fictional demo (build only)
+on:
+  pull_request:
+    branches: [work/v3.1-transition-isolated]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build isolated fictional demo
+        run: node scripts/prepare-v31-demo.mjs "$RUNNER_TEMP/smart-budget-demo"
+      - name: Test only new demonstration
+        run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/smart-budget-demo-visual"
+          DEMO_ROOT="$RUNNER_TEMP/smart-budget-demo" DEMO_VISUAL="$RUNNER_TEMP/smart-budget-demo-visual" node --test --test-timeout=90000 scripts/demo-smoke.mjs
+      - name: Keep demo screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-budget-v31-demo-visual
+          path: ${{ runner.temp }}/smart-budget-demo-visual/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Keep build for review (no deploy)
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-budget-v31-fictional-demo
+          path: ${{ runner.temp }}/smart-budget-demo/
+          if-no-files-found: error
+          retention-days: 7

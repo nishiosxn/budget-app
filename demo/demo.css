@@ -1,0 +1,70 @@
+#sb-demo-banner{position:relative;z-index:1000;background:#5C29D6;color:white;font:500 .8rem/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem .8rem;padding:.65rem 1rem}#sb-demo-banner button{font:inherit;color:white;border:1px solid #ffffff85;background:transparent;border-radius:.4rem;padding:.2rem .55rem;cursor:pointer}#sb-demo-banner button:focus-visible{outline:2px solid white;outline-offset:3px}#sb-demo-banner span{opacity:.9}@media(max-width:600px){#sb-demo-banner span{display:none}}
+
+#settingsBackdrop :is(button:disabled,[aria-disabled="true"]){opacity:.65;cursor:not-allowed}
+
+/* Keep account identity readable at intermediate modal widths. Demo only. */
+@media (min-width:40rem) and (max-width:64rem){
+ #settingsBackdrop .cloud-account-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}
+ #settingsBackdrop .cloud-account-card>div{min-inline-size:0;grid-column:span 1}
+ #settingsBackdrop .cloud-account-card>div strong{overflow-wrap:anywhere;white-space:normal}
+ #settingsBackdrop .cloud-account-card>:is(button,a){grid-column:1/-1;inline-size:100%;white-space:normal}
+}
+
+/* UX 1B: compact product composer and readable settings. */
+html #overview .assistant-local{margin-block:0 .875rem}
+html #overview .assistant-local .sb-assistant{position:relative;background:transparent;border:0;box-shadow:none;padding:0;margin:0;gap:.45rem}
+html :is(#overview .sb-assistant,#pilotAssistant) .demo-assistant-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;padding:0!important;margin:0!important}
+html :is(#overview .sb-assistant,#pilotAssistant) #sbAssistantForm{gap:0}
+html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-composer{display:grid;grid-template-columns:auto minmax(0,1fr) max-content;align-items:center;gap:.5rem;padding:.25rem .375rem .25rem .625rem;border-radius:1.5rem}
+html :is(#overview .sb-assistant,#pilotAssistant) .demo-assistant-symbol{inline-size:2rem;block-size:2rem;border-radius:.625rem;flex:none;display:grid;place-items:center;background:#5C29D6;color:white}
+html :is(#overview .sb-assistant,#pilotAssistant) .demo-assistant-symbol svg{inline-size:1.125rem;block-size:1.125rem}
+html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-composer #sbAssistantInput{min-inline-size:0;min-block-size:2.75rem;line-height:1.375rem;padding:.6875rem 0;box-sizing:border-box;font-size:1rem;resize:none;max-block-size:7rem}
+html #overview .sb-assistant-composer #sbAssistantInput{block-size:2.75rem}
+html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:.25rem}
+html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-composer .sb-assistant-iconbtn{flex:none;inline-size:max(44px,2.75rem);block-size:max(44px,2.75rem);min-inline-size:max(44px,2.75rem);min-block-size:max(44px,2.75rem);max-inline-size:none;max-block-size:none;box-sizing:border-box}
+html :is(#overview .sb-assistant,#pilotAssistant) label[hidden]{display:none!important}
+html #overview :is(#sbAssistantStatus,#sbAssistantResult):empty{display:none}
+html #overview .sb-assistant-suggestions{gap:.5rem}
+html #overview .sb-assistant-suggestions button{justify-content:flex-start;min-block-size:2.75rem}
+html #pilotSession .pilot-meter-disclaimer{display:none}
+html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:47.51rem){
+ html #settingsBackdrop>.modal{width:min(75rem,calc(100vw - 2.5rem));max-width:none;max-height:calc(100dvh - 2.5rem)}
+ html #settingsBackdrop .settings-modal-body{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1rem}
+ html #settingsBackdrop .cloud-account-card{grid-template-columns:repeat(6,minmax(0,1fr));gap:.625rem;align-items:start}
+ html #settingsBackdrop .cloud-account-card>div{grid-column:span 3}
+ html #settingsBackdrop .cloud-account-card>:is(button,a){grid-column:span 2;inline-size:100%;white-space:normal}
+ html #settingsBackdrop .settings-appearance{min-inline-size:0}
+}
+@media(max-width:47.5rem){
+ html #settingsBackdrop .cloud-account-card{grid-template-columns:1fr}
+ html #settingsBackdrop .cloud-account-card>*{grid-column:1/-1}
+}
+@media(min-width:72rem){
+ html .tracking-month-row .month-name{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.375rem}
+ html .tracking-month-row .month-status{justify-self:start}
+}
+@media(max-width:71.99rem){
+ html .tracking-month-row .month-name{display:flex;align-items:flex-start;flex-direction:column;gap:.25rem}
+}
+@media(max-width:32rem){
+ html :is(#overview .sb-assistant,#pilotAssistant) .sb-assistant-composer{gap:.25rem;padding-inline:.375rem}
+ html #overview .sb-assistant-suggestions{display:flex;flex-wrap:wrap;gap:.375rem}
+ html #overview .sb-assistant-suggestions button{flex:1 1 7rem;min-width:0;font-size:.75rem}
+}
+
+/* Keep the interactive composer above the decorative card surface.
+   The title remains accessible without participating in pointer hit testing. */
+html #overview .sb-assistant .demo-assistant-title{pointer-events:none}
+html #overview .sb-assistant #sbAssistantForm{position:relative;z-index:1;min-inline-size:0}
+html #overview .sb-assistant .sb-assistant-composer{position:relative;isolation:isolate;min-inline-size:0}
+html #overview .sb-assistant .sb-assistant-actions{position:relative;z-index:2;pointer-events:auto}
+html #overview .sb-assistant .sb-assistant-actions button{position:relative;pointer-events:auto}
+html #overview .sb-assistant .sb-assistant-actions button svg{pointer-events:none}
+
+/* The compact overview section has no click action of its own.
+   Only its actual controls participate in hit testing. */
+html #overview .demo-compact-assistant{pointer-events:none;overflow:visible}
+html #overview .demo-compact-assistant :is(form,.sb-assistant-composer,.sb-assistant-suggestions,#sbAssistantStatus,#sbAssistantResult,textarea,button){pointer-events:auto}
+html #overview .demo-compact-assistant .demo-assistant-title{pointer-events:none}
+html #overview .demo-compact-assistant .sb-assistant-composer{overflow:visible}

@@ -1,0 +1,19 @@
+# Démonstration fictive V3.1 — préparation uniquement
+
+Base 311f4ba8413ad7a055927ffd478f4d10b0d2e1b0, RC1 625717f préservé. Branche distincte work/v3.1-demo-fiction, PR vers le candidat alternatif, aucune fusion. Interface réelle du candidat via le constructeur de paquet existant ; aucune refonte. Simulation dans un espace sessionStorage préfixé, données fictives réinitialisables, pas de SDK ni d'accès Supabase, CSP connect-src none. Les pages réutilisent le moteur de calcul, Builder, catégories, historiques, assistant local et thèmes. Adaptateur local des requêtes, brouillons et confirmations. Pas de service worker, installation PWA, authentification réelle, administration, invitation, envoi d'email, synchronisation inter-appareils, dictée réseau ou IA externe. La simulation ne remplace ni Postgres ni les tests réels de RLS. Le test ciblé vérifie ouverture, données fictives, ajout, assistant et démarrage Builder, conservation d'une clé historique, absence de requêtes externes. Parcours complets et rendu desktop/mobile à confirmer avant publication. Aucun déploiement.
+
+## Recette élargie — suite de la démonstration
+
+La première CI (46422162338, 72 fichiers, artefact 15378683244) a réussi. Extension ciblée sans reprise des audits RC1 : parcours réel Builder jusqu'au bilan puis confirmation, reprise du checkpoint en rechargeant, mensualisation annuelle, Assistant mixte création/budget/dépense sans écriture avant accord, captures desktop/mobile et thèmes. Ajout d'un mois précédent fictif ; correction du scope des budgets récurrents dans l'adaptateur exclusivement. Le constructeur refuse toute divergence du frontend suivi par rapport au candidat 311f4ba. Résultats de cette extension à vérifier dans la CI ; les captures ne constituent pas encore une revue visuelle. Aucune publication, aucune modification des candidats.
+
+
+## Revue des rendus et recette complémentaire
+
+CI 46422692910 verte, parcours couple intégral/reprise, Assistant dépense et création mixte validés. Huit captures téléchargées et réellement examinées : plusieurs affichent encore le chargement ou une transition au lieu de l'écran attendu. La capture attend maintenant la disparition du logo et des classes de transition, puis la visibilité de l'écran attendu ; le test vérifie les dimensions et débordements horizontaux. Les quatre combinaisons desktop/mobile clair/sombre sont couvertes pour les quatre onglets, les paramètres, l'Assistant et le Builder. Le déclencheur d'installation PWA est désactivé dans le paquet non installable. Tests supplémentaires : CRUD de mouvements, récurrence, annulation et remplissage groupé, rechargement, Builder solo complet. Nouvelle CI à confirmer et captures à examiner, aucun changement de frontend source. Aucune publication.
+
+
+## Revue finale des captures 0031ff0
+
+CI 46423233255 réussie, 37 captures récupérées : quatre combinaisons desktop/mobile clair/sombre, aucune largeur document supérieure au viewport. CRUD, récurrence, annulation, remplissage, rechargement et Builder seul/à deux verts ; Assistant local et mixte verts. Inspection des 28 vues principales : paramètres sombres présentent encore un fond clair et du texte peu contrasté (en particulier en mobile). Le correctif est limité à la CSS de démonstration, avec contrôle du contraste calculé >= 4,5:1 des textes concernés. Les boutons d'import/migration et de déconnexion sont neutralisés pour éviter des données réelles et le libellé de synchronisation des paramètres est explicite. Nouvelle CI et nouvelles captures à confirmer. Aucun déploiement, source RC1 et candidat alternatif inchangés.
+
+La CI 46424597466 a détecté une réactivation d'importBtn lors de l'initialisation du compte simulé. Correctif limité au paquet fictif : attributs disabled dès le HTML, maintien lors des mutations et interception des événements sur les commandes indisponibles. L'assertion de blocage est conservée. Nouvelle recette nécessaire avant gel.
