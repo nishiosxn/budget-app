@@ -50,6 +50,7 @@ test("the exact isolated preview package loads and confirms a local-only expense
  }
  const unsigned=await fetch(edge,{method:"POST",headers:{Origin:official,"Content-Type":"application/json"},body:"{}",redirect:"error"});
  assert.equal(unsigned.status,401);
+ await owner.context.addInitScript(()=>{globalThis.__SB_NATIVE_ATOMIC_FIXTURE__=true});
  const page=await owner.openApp(h,"",root);
  await page.waitForFunction(h=>cloudSyncReady&&activeHouseholdId===h&&!cloudBootstrapPromise&&
   cloudReadSyncBaseline()?.householdId===h&&cloudLastSyncedDigest===cloudSyncDigest(),h,{timeout:10000});
@@ -58,11 +59,12 @@ test("the exact isolated preview package loads and confirms a local-only expense
  if(await later.isVisible())await later.click();
  await page.locator('[data-tab="categories"]').click();
  assert.equal(await page.evaluate(()=>[...cloudBuildLocalSnapshot().tables.categories.keys()].length),9);
- await page.locator(".assistant-nav[data-open-assistant]").click();
+ await page.locator(".nav-row [data-focus-native-assistant]").click();
+ await page.waitForFunction(()=>SmartBudgetNativeSession.fixtureAtomic&&SmartBudgetNativeController?.isReady());
  await page.locator("#pilotAssistant").waitFor({state:"visible",timeout:10000});
  await page.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");
  await page.locator("#send").click();
- await page.locator("#sbAssistantStatus").filter({hasText:/0 token IA/}).waitFor({timeout:10000});
+ await page.waitForFunction(()=>document.getElementById("pilotLastUsage").textContent.includes("0 token IA"),null,{timeout:10000});
  await page.locator(".pilot-op").filter({hasText:/Lidl/}).waitFor({timeout:10000});
  assert.deepEqual(await rows(owner,"transactions",h,"&archived_at=is.null"),[]);
  await page.getByRole("button",{name:"Confirmer",exact:true}).click();

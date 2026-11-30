@@ -29,6 +29,8 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  const visual=await visualRecorder(t);
  const [owner,partner]=await Promise.all(env.users.slice(0,2).map(user=>env.session(user)));
  const household=await provision(owner);
+ // The production guard stays closed; opt in only inside the disposable fixture.
+ await owner.context.addInitScript(()=>{globalThis.__SB_NATIVE_ATOMIC_FIXTURE__=true});
  const one=await owner.openApp(household);
  await waitText(one,selectors.title,/Votre foyer/);
  await dismissInstall(one);
@@ -153,11 +155,12 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  assert.deepEqual(await rows(partner,"transactions",household,"&archived_at=is.null"),[]);
 
  await env.startAssistant(household,[owner.user.id,partner.user.id]);
- await one.locator(".assistant-nav[data-open-assistant]").click();
+ await one.locator(".nav-row [data-focus-native-assistant]").click();
+ await one.waitForFunction(()=>SmartBudgetNativeSession.fixtureAtomic&&SmartBudgetNativeController?.isReady());
  await one.locator("#pilotAssistant").waitFor({state:"visible",timeout:10000});
  await one.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");
  await one.locator("#send").click();
- await waitText(one,"#sbAssistantStatus",/0 token IA/);
+ await one.waitForFunction(()=>document.getElementById("pilotLastUsage").textContent.includes("0 token IA"));
  await waitText(one,".pilot-op",/Lidl/);
  await visual.capture(one,"assistant-review");
  owner.dropNextAssistantResponse("commit_atomic");
@@ -165,13 +168,16 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  await waitText(one,"#sbAssistantStatus",/Confirmation à vérifier/);
  one.once("dialog",dialog=>dialog.accept());
  await one.reload();
+ await one.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId,null,{timeout:15000});
+ await dismissInstall(one);
+ await one.locator("#sbAssistantInput").focus();
  await waitText(one,"#sbAssistantStatus",/Reçu vérifié/);
  await waitText(two,"#expenseTotal",/28,00/);
  const tx=await rows(partner,"transactions",household,"&archived_at=is.null");
  assert.equal(tx.length,1);
  assert.equal(Number(tx[0].amount),28);
  await visual.capture(one,"assistant-receipt");
- await two.goto(new URL("admin/",two.url()).href);
+ await two.goto(env.origin+"/__app/admin/");
  await two.locator("#adminDeniedView:not([hidden]),#adminLoginView:not([hidden])").first().waitFor();
  await visual.capture(two,"admin");
  for(const [name,path] of [["builder-reference","preview/builder/"],["categories-reference","preview/category-distribution/"]]){

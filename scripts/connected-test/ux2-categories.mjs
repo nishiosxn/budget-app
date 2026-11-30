@@ -90,11 +90,19 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  await chart.locator('[data-bd-level="family"]').click();
  console.log("UX24_SCOPE_ZERO_SORT_OK");
  const toggle=id=>page.locator('[aria-labelledby="'+id+'"] .cg-disclosure');
- const boxFor=async selector=>{const b=await page.locator(selector).boundingBox();assert.ok(b,selector);return b};
  const checkDesktop=async()=>{
-  const [chartBox,income,expense,saving]=await Promise.all(["#categoryDistribution","#categoryIncomeSlot","#categoryExpenseSlot","#categorySavingSlot"].map(boxFor));
-  assert.ok(chartBox.y+chartBox.height<=income.y+1&&income.y<=saving.y&&expense.y===income.y);
-  assert.ok(Math.abs(income.x-saving.x)<=1&&expense.x>income.x+income.width&&expense.width>income.width);
+  // Measure all four boxes in one layout snapshot after resize/disclosure settles.
+  const geometry=()=>{
+   const [c,i,e,s]=["#categoryDistribution","#categoryIncomeSlot","#categoryExpenseSlot","#categorySavingSlot"].map(x=>document.querySelector(x).getBoundingClientRect());
+   return {chartBottom:c.bottom,incomeTop:i.top,expenseTop:e.top,savingTop:s.top,incomeLeft:i.left,savingLeft:s.left,incomeRight:i.right,expenseLeft:e.left,expenseWidth:e.width,incomeWidth:i.width};
+  };
+  await page.waitForFunction(()=>{
+   const [c,i,e,s]=["#categoryDistribution","#categoryIncomeSlot","#categoryExpenseSlot","#categorySavingSlot"].map(x=>document.querySelector(x).getBoundingClientRect());
+   return c.bottom<=i.top+1&&i.top<=s.top+1&&Math.abs(e.top-i.top)<=1&&Math.abs(i.left-s.left)<=1&&e.left>i.right&&e.width>i.width;
+  },null,{timeout:5000});
+  const g=await page.evaluate(geometry);
+  assert.ok(g.chartBottom<=g.incomeTop+1&&g.incomeTop<=g.savingTop+1&&Math.abs(g.expenseTop-g.incomeTop)<=1,JSON.stringify(g));
+  assert.ok(Math.abs(g.incomeLeft-g.savingLeft)<=1&&g.expenseLeft>g.incomeRight&&g.expenseWidth>g.incomeWidth,JSON.stringify(g));
   assert.ok(await toggle("cg-revenues").isHidden());
  };
  await checkDesktop();

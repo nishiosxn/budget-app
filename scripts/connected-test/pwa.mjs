@@ -76,13 +76,12 @@ test("the PWA updates on a local origin, purges old cache, and stays cloud-only 
   }
   timing.installability=installability.installabilityErrors;
   await cdp.detach();
-  await page.evaluate(()=>{
-   document.querySelector(".assistant-local").open=true;
-  });
-  await page.waitForFunction(()=>!document.getElementById("sbAssistantForm").inert);
-  assert.ok(await page.evaluate(()=>typeof SmartBudgetAssistantCore.validateResult==="function"));
-  await page.evaluate(()=>document.querySelector(".assistant-local [data-assistant-suggestion]").click());
+  // This PWA fixture intentionally has no authenticated user. Exercise native lazy loading,
+  // not a financial submission or a removed laboratory disclosure.
+  await page.evaluate(()=>document.querySelector("#nativeAssistant [data-assistant-suggestion]").click());
   assert.notEqual(await page.locator("#sbAssistantInput").inputValue(),"");
+  await page.waitForFunction(()=>typeof globalThis.SmartBudgetAssistantCore?.validateResult==="function"&&!!globalThis.SmartBudgetNativeController);
+  assert.equal(await page.evaluate(()=>SmartBudgetNativeSession.fixtureAtomic),false);
 
   revision=2;
   await page.evaluate(async()=>{
