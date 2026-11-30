@@ -96,7 +96,7 @@ test("inline review edits are local, with read-only budget lookup and no write e
  assert.match(js,/reviewEditor\.validate\(entries,ctx\)/);
  assert.match(js,/reviewEditor\.categoryFromFields\(draft,fields,ctx\)/);
  assert.match(js,/readEditedBudget\(next\.op\)/);
- assert.match(js,/ok\.disabled=locked\|\|busy\|\|stale\|\|editing!==-1\|\|!checked\.ok/);
+ assert.match(js,/ok\.disabled=native&&\(!atomicEnabled\(ctx\)\|\|!real\)\|\|locked\|\|busy\|\|stale\|\|editing!==-1\|\|!checked\.ok/);
  assert.doesNotMatch(js,/method:"(?:PUT|PATCH|DELETE)"|\/rest\/v1\/(?:transactions|recurrences)/);
 });
 
@@ -166,7 +166,7 @@ test("analysis releases busy before rendering a valid review, while saving remai
   const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{}});return nodes.get(id)};
   const state={kind},observed=[];
   const ctx={
-   appSession:null,atomicClient:null,session:{token:"test",householdId:"test"},busy:false,epoch:0,pendingReview:null,history:[],
+   native:false,appSession:null,atomicClient:null,session:{token:"test",householdId:"test"},busy:false,epoch:0,pendingReview:null,history:[],
    send:{disabled:false},input:{value:"test prompt"},status:{dataset:{}},result:{replaceChildren(){}},
    form:{addEventListener(type,callback){assert.equal(type,"submit");ctx.submit=callback}},
    $:node,voice:{stop(){}},resizeComposer(){},headers(){return {}},
@@ -182,7 +182,7 @@ test("analysis releases busy before rendering a valid review, while saving remai
   assert.deepEqual(observed,[{busy:false,sendDisabled:true}],kind);
   assert.equal(ctx.busy,false);assert.equal(ctx.send.disabled,false);
  }
- assert.match(js,/ok\.disabled=locked\|\|busy\|\|stale\|\|editing!==-1\|\|!checked\.ok/);
+ assert.match(js,/ok\.disabled=native&&\(!atomicEnabled\(ctx\)\|\|!real\)\|\|locked\|\|busy\|\|stale\|\|editing!==-1\|\|!checked\.ok/);
  assert.match(js,/setSavingPilot\(true\);draw\(\)/);
 });
 
@@ -232,7 +232,7 @@ test("31ab: mixed review renders the 31z card structure, controls and no runtime
  const nodes=[];
  const context={
   document:{createElement(tag){const n=new Node(tag);nodes.push(n);return n},createElementNS(_,tag){return new Node(tag)}},
-  result:new Node(),ctx:null,core:{categoryRules:[{key:"home",name:"Maison / entretien",kind:"expense",aliases:["Maison"],icon:"home"}],normalizeCategory:s=>String(s).toLowerCase(),validateMixedDraft:v=>({ok:true,value:v}),validateReview:v=>({ok:true,value:v})},
+  native:false,session:null,atomicClient:null,result:new Node(),ctx:null,core:{categoryRules:[{key:"home",name:"Maison / entretien",kind:"expense",aliases:["Maison"],icon:"home"}],normalizeCategory:s=>String(s).toLowerCase(),validateMixedDraft:v=>({ok:true,value:v}),validateReview:v=>({ok:true,value:v})},
   reviewEditor:{key:o=>o.categoryId+"|"+o.date.slice(0,7),planPreview:e=>e.baseline?{beforeCents:e.baseline.beforeCents,afterCents:e.baseline.beforeCents+e.op.amountCents}:null,cents:()=>1000,money:v=>String(v/100),categoryFromFields:()=>({ok:false,error:"non testé"})},
   euro:n=>(n/100).toFixed(2)+" €",busy:false,pendingReview:null,history:[],status:{dataset:{},textContent:""},
   readExpenseBudget:async()=>({actualCents:1200}),monthReviewDate:()=> "nov.",
@@ -282,7 +282,7 @@ test("31ac: standalone Gundam category uses normal card and a visible 90-euro bu
  const nodes=[],root=new Node(),buttons=[];
  const doc={createElement(tag){const n=new Node(tag);nodes.push(n);return n},createElementNS(_ns,tag){return new Node(tag)}};
  const context={
-  document:doc,result:root,busy:false,pendingReview:null,history:[],atomicClient:null,status:{dataset:{},textContent:""},
+  native:false,session:null,document:doc,result:root,busy:false,pendingReview:null,history:[],atomicClient:null,status:{dataset:{},textContent:""},
   euro:n=>(n/100).toFixed(2)+" €",
   monthReviewDate:()=> "nov.",
   core:{normalizeLanguage:v=>v,validateCategoryDraft:v=>({ok:true,value:v})},
@@ -370,8 +370,8 @@ test("31af: explicit category confirmation has unique retry token and never crea
  assert.match(js,/function categoryExplicitIntent\(command\)/);
  assert.match(js,/action:"confirm_category"/);
  assert.match(js,/if\(!requestId\)requestId=crypto\.randomUUID\(\)/);
- assert.match(js,/const canWrite=\(atom\|\|ctx\.solo&&ctx\.actor==="B"\)&&categoryExplicitIntent\(core\.normalizeLanguage\(sourceCommand\)\)/);
- assert.match(js,/const canWrite=\(atom\|\|ctx\.solo&&ctx\.actor==="B"\)&&categoryExplicitIntent\(core\.normalizeLanguage\(sourceCommand\)\)/);
+ assert.match(js,/const canWrite=\(atom\|\|!native&&ctx\.solo&&ctx\.actor==="B"\)&&categoryExplicitIntent\(core\.normalizeLanguage\(sourceCommand\)\)/);
+ assert.match(js,/const canWrite=\(atom\|\|!native&&ctx\.solo&&ctx\.actor==="B"\)&&categoryExplicitIntent\(core\.normalizeLanguage\(sourceCommand\)\)/);
  assert.match(js,/catégorie, son budget et la dépense initiale ensemble/);
  assert.match(js,/canWrite\?"Confirmer":"Simuler"/);
  assert.match(js,/r\.body\.commit\.requestId===requestId/);
@@ -381,7 +381,7 @@ test("31af: explicit category confirmation has unique retry token and never crea
 
 
 test("31ai: explicit category with initial expense is confirmable and monthly forward semantics are displayed",()=>{
- assert.match(js,/const canWrite=\(atom\|\|ctx\.solo&&ctx\.actor==="B"\)&&categoryExplicitIntent\(core\.normalizeLanguage\(sourceCommand\)\)/);
+ assert.match(js,/const canWrite=\(atom\|\|!native&&ctx\.solo&&ctx\.actor==="B"\)&&categoryExplicitIntent\(core\.normalizeLanguage\(sourceCommand\)\)/);
  assert.doesNotMatch(js,/const canWrite=[^\n]+expenseCents===null/);
  assert.match(js,/Budget mensuel reconduit/);
  assert.match(js,/savePilotCategory\(requestId,sourceCommand,draft\)/);
@@ -425,7 +425,7 @@ test("31ak: repeated confirmation cannot create a fresh request or allow editing
 test("31am: inline interactive missing-category card uses the same financial surface, explicit consent and safe paths",()=>{
  const css=fs.readFileSync(base+"native-dark.css","utf8");
  assert.match(js,/function renderMissingCategory\(offer,ctx,sourceCommand\)/);
- assert.match(js,/renderMissingCategory\(r\.body\.missingCategory,ctx,command\)/);
+ assert.match(js,/renderMissingCategory\(r\.body\.missingCategory,ctx,intent\)/);
  assert.match(js,/categoryDraft",name:name\.trim\(\)/);
  assert.match(js,/action:"confirm_missing_category"/);
  assert.match(js,/action:"confirm"/);
