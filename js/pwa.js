@@ -105,9 +105,18 @@
     }
   }
 
+  function nativeAssistantIsActive(){
+    const root=document.querySelector("[data-assistant-native]");
+    if(!root||!root.getClientRects().length)return false;
+    const input=root.querySelector("textarea"),submitted=document.getElementById("pilotSubmitted"),result=document.getElementById("sbAssistantResult");
+    return root.contains(document.activeElement)||!!input?.value.trim()||
+      !!(submitted&&!submitted.hidden)||!!result?.childElementCount;
+  }
+
   function showInstallPrompt(){
     showTimer=null;
-    if(isStandalone()||!isMobile()||recentlyDismissed()||!appIsVisible()||document.getElementById("pwaInstallBackdrop"))return;
+    // Installation is optional: never interrupt an in-progress native assistant flow.
+    if(isStandalone()||!isMobile()||recentlyDismissed()||!appIsVisible()||nativeAssistantIsActive()||document.getElementById("pwaInstallBackdrop"))return;
 
     const copy=getInstructions();
     const backdrop=document.createElement("div");
