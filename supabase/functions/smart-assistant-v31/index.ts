@@ -1,6 +1,7 @@
 // Independent V3.1 pilot entrypoint. Never deploy over smart-assistant v30.
 // Provider disabled by construction for this pilot; only project-managed platform keys are shared.
 import "../_shared/smart-assistant-core.js";
+import {localConversation} from "./conversation.mjs";
 import {createAssistantGateway} from "../smart-assistant/gateway.mjs";
 import {createTransactionCommit} from "../smart-assistant/commit.mjs";
 import {createCategoryCommit} from "../smart-assistant/category-commit.mjs";
@@ -219,7 +220,7 @@ const atomicReview=createAtomicReview({
   return await r.json();
  }
 });
-const handle=createAssistantGateway({enabled:cfg.enabled&&allowlist.size===1&&(allowedUsers.size===1||extendedMovements&&allowedUsers.size===2),providerEnabled:false,model:cfg.model,authorize,reserve,infer,validate,validateReview,normalizeDraft,normalizeProvider,quickExpense,planPreview,queryPreview,getQuota,commitTransactions,commitCategory,commitBatch,commitMovements,atomicReview});
+const handle=createAssistantGateway({enabled:cfg.enabled&&allowlist.size===1&&(allowedUsers.size===1||extendedMovements&&allowedUsers.size===2),providerEnabled:false,model:cfg.model,authorize,reserve,infer,validate,validateReview,normalizeDraft,normalizeProvider,quickExpense,quickConversation:(command:string,context:unknown,history:unknown[])=>localConversation(command,context,history,(globalThis as any).SmartBudgetAssistantCore),planPreview,queryPreview,getQuota,commitTransactions,commitCategory,commitBatch,commitMovements,atomicReview});
 function headers(req:Request){
  return {"Access-Control-Allow-Origin":req.headers.get("origin")===originAllowed?originAllowed:"null","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-smart-budget-sync-version, x-retry-count, traceparent, tracestate, baggage","Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json"};
 }
