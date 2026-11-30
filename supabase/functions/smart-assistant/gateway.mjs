@@ -68,7 +68,7 @@ export function decodeModelResponse(raw){
  throw Error("Unexpected provider schema");
 }
 const response=(status,body)=>({status,body});
-export function createAssistantGateway({enabled,providerEnabled=true,model,authorize,reserve,infer,validate,validateReview=validate,normalizeDraft=null,normalizeProvider=null,quickExpense=null,planPreview=async()=>[],queryPreview=async()=>null,getQuota=async()=>null,commitTransactions=null,commitCategory=null,commitBatch=null,commitMovements=null,atomicReview=null}){
+export function createAssistantGateway({enabled,providerEnabled=true,model,authorize,reserve,infer,validate,validateReview=validate,normalizeDraft=null,normalizeProvider=null,quickExpense=null,quickConversation=null,planPreview=async()=>[],queryPreview=async()=>null,getQuota=async()=>null,commitTransactions=null,commitCategory=null,commitBatch=null,commitMovements=null,atomicReview=null}){
  const inFlight=new Map();
  return async function handleAssistant({token,body}){
   if(!enabled)return response(503,{error:"assistant_not_enabled"});
@@ -130,7 +130,7 @@ export function createAssistantGateway({enabled,providerEnabled=true,model,autho
    }
   }
   // Only after authentication and context validation: exact known single expense, no provider call.
-  const quick=quickExpense?.(body.command.trim(),auth.context);
+  const quick=quickConversation?.(body.command.trim(),auth.context,history)||quickExpense?.(body.command.trim(),auth.context);
   if(quick?.ok){
    let previews=[],report=null;try{if(["draft","mixedDraft"].includes(quick.value.kind))previews=await planPreview(token,body.householdId,quick.value,auth.context);if(quick.value.kind==="query")report=await queryPreview(token,body.householdId,quick.value,auth.context)}catch{return response(503,{error:"budget_preview_unavailable"})}
    return response(200,{result:quick.value,model:"local-rules",metering:{source:"local-rules",reservedNeurons:0,tokens:{input:0,output:0,total:0}},context:auth.context,...(previews.length?{planPreviews:previews}:{}),...(report?{categoryReport:report}:{}),...(quick.suggestions?.length?{categorySuggestions:quick.suggestions}:{}),...(quick.missingCategory?{missingCategory:quick.missingCategory}:{})});
