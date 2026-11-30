@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile,mkdir} from "node:fs/promises";
 import path from "node:path";
-import {chromium} from "playwright";
+import {chromium,webkit} from "playwright";
+const engine=process.env.SB_NATIVE_BROWSER==="webkit"?webkit:chromium;
 import "../supabase/functions/_shared/smart-assistant-core.js";
 import {localConversation} from "../supabase/functions/smart-assistant-v31/conversation.mjs";
 import {createAtomicReview} from "../supabase/functions/smart-assistant/atomic-review.mjs";
@@ -29,7 +30,7 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
  assert.ok(!html.includes('src="js/assistant-lab.js'));
  assert.ok(!html.includes("data-open-assistant"));
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
- const browser=await chromium.launch({headless:true});
+ const browser=await engine.launch({headless:true});
  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
  const errors=[],requests=[],external=[];let failNext=false;
  const records=new Map(),written=[],atomicCalls=[];let loseReceipt=false;
@@ -83,7 +84,8 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
  });
  try{
   const snap=async name=>{if(process.env.NATIVE_VISUAL){await mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,name+".png")})}};
-  await page.goto(origin+"/");
+  const startup=performance.now();await page.goto(origin+"/");
+  console.log("NATIVE_STARTUP_MS",Math.round(performance.now()-startup));
   await snap("unslop-initial-desktop");
   assert.equal(await page.locator("#pilotExamples button:visible").count(),3);
   assert.equal(await page.evaluate(()=>typeof SmartBudgetNativeController),"undefined");
@@ -91,8 +93,9 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   assert.equal(await page.locator("#nativeAssistant #sbAssistantResult").count(),1);
   assert.ok(await page.evaluate(()=>document.querySelector("#nativeAssistant").compareDocumentPosition(document.querySelector(".hero-grid"))&Node.DOCUMENT_POSITION_FOLLOWING));
   const input=page.locator("#sbAssistantInput"),send=page.locator("#send");
-  await input.fill("J’ai dépensé 35 € chez Lidl");await send.click();
+  const firstStart=performance.now();await input.fill("J’ai dépensé 35 € chez Lidl");await send.click();
   await page.getByText("Lidl",{exact:true}).first().waitFor({timeout:15000});
+  console.log("NATIVE_FIRST_PROPOSAL_MS",Math.round(performance.now()-firstStart));
   assert.equal(page.url(),origin+"/");
   assert.equal(await page.getByRole("button",{name:"Confirmation indisponible"}).isDisabled(),true);
   assert.equal(requests.filter(b=>b.command).length,1);
@@ -122,6 +125,12 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   console.log("NATIVE_CONVERSATION_OK bounded correction clarification retry cancellation");
   const blocked=await page.evaluate(async()=>{try{await SmartBudgetNativeSession.read("/functions/v1/smart-assistant-v31",{method:"POST",body:JSON.stringify({householdId:activeHouseholdId,action:"commit_atomic"})},null);return false}catch{return true}});
   assert.equal(blocked,true);assert.ok(!requests.some(b=>b.action&&b.action!=="usage"));
+  const rejectCount=await page.evaluate(async()=>{
+   const api=SmartBudgetNativeSession,id=await api.current(),path="/functions/v1/smart-assistant-v31",base={householdId:id.householdId,command:"test",localOnly:true};
+   const read=(body)=>api.read(path,{method:"POST",body:JSON.stringify(body)},id);
+   const probes=[()=>read({...base,localOnly:false}),()=>read({...base,command:"x".repeat(1601)}),()=>read({...base,history:[{},{},{}]}),()=>read({...base,householdId:"other"}),()=>read({...base,action:"confirm"}),()=>read({...base,provider:"external"}),()=>api.read("/rest/v1/categories?household_id=eq."+id.householdId+"&household_id=eq.other",{method:"GET"},id),()=>api.read("https://example.test/functions/v1/smart-assistant-v31",{method:"POST",body:JSON.stringify(base)},id),()=>api.confirm({action:"commit_atomic",householdId:"other",requestId:crypto.randomUUID()},id)];
+   let n=0;for(const probe of probes)try{await probe()}catch{n++}return n;
+  });assert.equal(rejectCount,9);console.log("NATIVE_TRANSPORT_REJECTIONS",rejectCount);
   await page.evaluate(id=>{activeHouseholdId=id},H2);
   await page.waitForFunction(()=>!document.getElementById("sbAssistantResult").textContent);
   await input.fill("retard");const delayedRequest=page.waitForRequest(r=>r.url().endsWith("/functions/v1/smart-assistant-v31")&&r.postDataJSON()?.command==="retard");await send.click();await delayedRequest;assert.equal(requests.filter(b=>b.command).at(-1).history,undefined);
