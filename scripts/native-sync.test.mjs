@@ -127,3 +127,26 @@ test("push busy and remote event during load are retained; changed household rej
   console.log("NATIVE_SYNC_DEFERRED_SCOPE_OK");
  }finally{a.close()}
 });
+
+test("a concurrent local edit during actual V2.5 push keeps the old baseline until the next merge",async()=>{
+ const db=database(),a=device(db,"alice"),b=device(db,"bob");
+ try{
+  await Promise.all([a.run("cloudLoadState()"),b.run("cloudLoadState()")]);
+  a.local("before-push",10);
+  const p=a.pause("transactions"),push=a.run("cloudPushLocalStateV25()");
+  await p.began;
+  // A remote assistant confirmation and a local edit both arrive during the push.
+  db.add("atomic-remote",35);a.local("during-push",15);
+  assert.equal(await a.run("cloudReconciler.request()"),"busy");
+  p.release();await push;
+  assert.ok(a.ids().includes("during-push"));
+  assert.equal(a.run("cloudReadSyncBaseline().tables.transactions['atomic-remote']"),undefined);
+  assert.equal(await a.run("cloudReconciler.resume()"),"synced");
+  assert.equal(await b.run("cloudReconciler.request()"),"synced");
+  assert.deepEqual(Array.from(a.ids()),["atomic-remote","before-push","during-push"]);
+  assert.deepEqual(Array.from(b.ids()),Array.from(a.ids()));
+  assert.equal(db.tables.transactions.filter(t=>t.id==="atomic-remote").length,1);
+  assert.ok(!db.writes.some(w=>w.row.archived_at));
+  console.log("NATIVE_SYNC_PUSH_RACE_OK");
+ }finally{a.close();b.close()}
+});
