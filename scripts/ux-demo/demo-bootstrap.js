@@ -53,6 +53,12 @@ if(globalThis.SmartBudgetDemo){
 if(globalThis.SmartBudgetDemo){
  const overview=document.getElementById("overview"),hero=overview.querySelector(".hero-grid"),ledger=overview.querySelector(".overview-ledger");
  hero.after(ledger);
+ // Align names with their avatars on the right, and keep the opening balance editable on the left.
+ for(const top of overview.querySelectorAll(".people .person-top")){
+  const name=top.querySelector(".person-name"),avatar=top.querySelector(".avatar"),opening=top.querySelector(".person-opening");
+  const identity=document.createElement("div");identity.className="demo-account-identity";identity.append(name,avatar);
+  top.replaceChildren(opening,identity);
+ }
  document.getElementById("budgetAlerts").hidden=true;
  document.getElementById("pilotExamples").hidden=true;
  document.querySelector(".nav-row [data-focus-native-assistant]")?.setAttribute("hidden","");
@@ -76,10 +82,12 @@ if(globalThis.SmartBudgetDemo){
   const row=template.content.firstElementChild,head=row.querySelector(".cat-tile-head"),fin=row.querySelector(".cat-tile-finances"),actions=row.querySelector(".cat-tile-actions"),progress=row.querySelector(".cat-progress-row");
   const actualButton=fin.querySelector("[data-edit-actual]"),planButton=fin.querySelector("[data-edit-planned]");
   actualButton.classList.add("demo-real");planButton.classList.add("demo-plan");
-  head.insertBefore(actualButton,actions);
+  head.append(actualButton);
+  progress.append(actions);
   const caption=progress.querySelector(".cat-progress-caption");caption.classList.add("sr-only");
   progress.insertBefore(planButton,caption);
   fin.remove();
+  actualButton.classList.add("demo-real-end");
   for(const b of actions.querySelectorAll(".cat-tile-fill,.cat-tile-delete"))b.hidden=true;
   row.classList.add("demo-category-row");
   return row.outerHTML;
@@ -103,7 +111,7 @@ if(globalThis.SmartBudgetDemo){
  };
  const distribution=document.getElementById("categoryDistribution"),oldDistribution=globalThis.SmartBudgetCategoryDistribution;
  let selected=null,lookup=new Map();
- const colors={"Obligatoires":"#9377dc","Abonnements":"#5799bb","Vie courante":"#c99360","Autres":"#87949c"},incomeColors=["#55a87e","#83bea1","#6f9c91"],savingColors=["#679bc7","#92b6d7","#7a86c6"];
+ const colors={"Obligatoires":"#7959ce","Abonnements":"#9d87d7","Vie courante":"#b9add7","Autres":"#8991a2"},incomeColors=["#668f7a","#86ac97","#adc8b9"],savingColors=["#7794b7","#9cabc7","#b0b8d0"];
  const cents=n=>Math.round((Number(n)||0)*100),eu=n=>euro(n/100),total=(a,k)=>a.reduce((s,x)=>s+x[k],0);
  const item=(key,name,type,cats,planned,used,color)=>({key,name,type,ids:cats.map(c=>c.id),planned,used,color});
  function bar(items,planned,used,label,type){

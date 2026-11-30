@@ -42,6 +42,15 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  assert.ok(await frame.locator(".demo-watch-track").count()>=3);
  assert.equal(await frame.locator(".demo-watch-track.over").count(),1);
  assert.ok(await frame.locator(".demo-watch-track.full").count()>=2);
+ const overviewLayout=await inner.evaluate(()=>{
+  const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
+  const rows=[...document.querySelectorAll(".demo-watch-row")].map(e=>({track:rect(e.querySelector(".demo-watch-track")),badge:rect(e.querySelector(".watch-pill")),empty:e.querySelector(".demo-watch-track.empty")?parseFloat(e.querySelector(".demo-watch-track i").style.width):null}));
+  const people=[...document.querySelectorAll(".demo-account-identity")].map(e=>({name:rect(e.querySelector(".person-name")),avatar:rect(e.querySelector(".avatar"))}));
+  return {rows,people,shell:rect(document.querySelector("main.shell"))};
+ });
+ for(const r of overviewLayout.rows){for(const k of ["x","right"])assert.ok(Math.abs(r.track[k]-overviewLayout.rows[0].track[k])<1.5,JSON.stringify(overviewLayout.rows));for(const k of ["x","right"])assert.ok(Math.abs(r.badge[k]-overviewLayout.rows[0].badge[k])<1.5);if(r.empty!==null)assert.equal(r.empty,0)}
+ for(const p of overviewLayout.people){assert.ok(Math.abs(p.name.y+p.name.h/2-p.avatar.y-p.avatar.h/2)<1.5);assert.ok(p.name.right<=p.avatar.x)}
+ assert.ok(overviewLayout.shell.w>1280);
  if(process.env.NATIVE_VISUAL){await fs.promises.mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-overview.png"),fullPage:true,animations:"disabled"})}
  await frame.locator('[data-tab="categories"]').click();await frame.locator("#categoryDistribution .bd-segment").first().waitFor();
  assert.ok(await frame.locator(".demo-dist-savings .demo-dist-bar").count()>=2);
@@ -49,6 +58,18 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  const widths=await inner.evaluate(()=>{const track=document.querySelector(".demo-dist-right .demo-budget-track"),m=metrics();return {used:[...track.querySelectorAll(".demo-real-segment")].reduce((s,x)=>s+parseFloat(x.style.flexBasis),0),expected:Math.min(100,Math.max(0,m.expense/m.plannedExpense*100)),rest:[...track.querySelectorAll(".demo-remaining-segment")].reduce((s,x)=>s+parseFloat(x.style.flexBasis),0)}});
  assert.ok(Math.abs(widths.used-widths.expected)<.01,JSON.stringify(widths));
  assert.ok(Math.abs(widths.used+widths.rest-100)<.01,JSON.stringify(widths));
+ const categoryLayout=await inner.evaluate(()=>{
+  const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
+  const groups=[...document.querySelectorAll("#categoryExpenseSlot .cat-family-block")].slice(0,3).map(rect);
+  const title=rect(document.querySelector("#cg-revenues")),figures=rect(document.querySelector("#categoryIncomeSlot .cg-figures"));
+  const rows=[...document.querySelectorAll(".demo-category-row")].filter(e=>e.getClientRects().length).map(e=>({head:rect(e.querySelector(".cat-tile-head")),actual:rect(e.querySelector(".demo-real")),plan:rect(e.querySelector(".demo-plan")),gear:rect(e.querySelector(".cat-tile-settings")),bar:rect(e.querySelector(".cat-progress-track"))}));
+  return {groups,title,figures,rows,shell:rect(document.querySelector("main.shell"))};
+ });
+ assert.equal(categoryLayout.groups.length,3);assert.ok(categoryLayout.groups.every((g,i,a)=>Math.abs(g.y-a[0].y)<2&&(i===0||g.x>a[i-1].x)),JSON.stringify(categoryLayout.groups));
+ assert.ok(Math.abs(categoryLayout.title.y+categoryLayout.title.h/2-categoryLayout.figures.y-categoryLayout.figures.h/2)<2,JSON.stringify(categoryLayout));
+ for(const r of categoryLayout.rows){assert.ok(Math.abs(r.actual.right-r.head.right)<2);assert.ok(r.gear.x>=r.plan.right-1&&r.plan.x>=r.bar.right-1);assert.ok(Math.abs(r.gear.y+r.gear.h/2-r.plan.y-r.plan.h/2)<2)}
+ assert.equal(categoryLayout.shell.w,overviewLayout.shell.w);
+ console.log("FEEDBACK_V5_ALIGNMENT_OK",JSON.stringify({watch:overviewLayout.rows.length,categoryRows:categoryLayout.rows.length,groups:categoryLayout.groups.length,width:categoryLayout.shell.w}));
  if(process.env.NATIVE_VISUAL)await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-categories.png"),animations:"disabled"});
  await frame.locator('[data-tab="history"]').click();await frame.locator(".history-day-heading").first().waitFor();
  await frame.locator('[data-tab="tracking"]').click();await frame.locator("#trackingMonthChoice").selectOption("2026-11");
@@ -56,7 +77,9 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  await frame.locator("#financialGoalAdd").click();await frame.locator("#financialGoalName").fill("Projet démo");await frame.locator("#financialGoalTarget").fill("500");await frame.locator("#financialGoalSaved").fill("50");await frame.locator("#financialGoalDue").fill("2027-05-01");await frame.locator("#financialGoalSave").click();
  try{await frame.locator("#financialGoalList").filter({hasText:"Projet démo"}).waitFor({timeout:8000})}catch(error){throw Error("Demo goal diagnostics "+JSON.stringify({status:await frame.locator("#financialGoalStatus").textContent(),errors,goals:await inner.evaluate(()=>[...SmartBudgetDemo.goals.values()]),valid:await inner.evaluate(()=>document.getElementById("financialGoalForm").checkValidity())}),{cause:error})}
  await frame.locator("#settingsBtn").click();await frame.locator("#demoSettingsView.active").waitFor();await frame.locator('[data-settings-section="appearance"]').click();await frame.locator("#settingsAppearancePicker").waitFor({state:"visible"});assert.equal(await inner.evaluate(()=>document.getElementById("settingsBackdrop").closest(".modal-backdrop")===null),true);if(process.env.NATIVE_VISUAL)await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-settings.png"),animations:"disabled"});await frame.locator("#closeSettings").click();
- await page.setViewportSize({width:390,height:844});await frame.locator('[data-mobile-tab="overview"]').click();await frame.locator("#quickThemeBtn").click();
+ await page.setViewportSize({width:390,height:844});await frame.locator('[data-mobile-tab="categories"]').click();
+ const mobile=await inner.evaluate(()=>[...document.querySelectorAll("#categoryExpenseSlot .cat-family-block")].slice(0,3).map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y})));assert.ok(mobile.every((g,i,a)=>Math.abs(g.x-a[0].x)<2&&(i===0||g.y>a[i-1].y)),JSON.stringify(mobile));
+ await frame.locator('[data-mobile-tab="overview"]').click();await frame.locator("#quickThemeBtn").click();
  await frame.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");await frame.locator("#send").click();await frame.locator("#sbAssistantResult").filter({hasText:/Lidl/i}).waitFor();
  assert.equal(await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).filter({visible:true}).count()===0||await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).first().isDisabled(),true);
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
