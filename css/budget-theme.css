@@ -134,3 +134,93 @@
 /* UX 1C.7 — explicit theme inheritance for WebKit after a theme switch. */
 :root[data-budget-theme="dark"] body,:root[data-budget-theme="light"] body{color:var(--text);background-color:var(--bg)}
 :root[data-budget-theme="dark"] .brand h1,:root[data-budget-theme="light"] .brand h1{color:var(--text)}
+
+
+/* UX 2.5 — category polish; scope to the approved layout and category dialogs.
+   Preserve event targets, financial states and pointer geometry. */
+#categories,
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop){
+ --ux25-control:max(44px,2.75rem);
+ --ux25-radius:.625rem;
+ --ux25-focus:var(--text);
+ --ux25-gap:.5rem;
+}
+#categories #categoryGrid :is(.cat-tile-owner,.cat-tile-kicker,.cat-progress-caption,.cat-bulk,.cat-empty-note),
+#categories #categoryDistribution .bd-allocation span{
+ font-size:.8125rem;line-height:1.4;
+}
+#categories #categoryGrid :is(.cat-tile-money-button,.cat-tile-name,.cat-section-total),
+#categories #categoryDistribution :is(.bd-legend-name,.bd-allocation strong){
+ overflow-wrap:anywhere;min-inline-size:0;
+}
+#categories #categoryGrid .cat-tile-money-button,
+#categories #categoryDistribution .bd-allocation strong{font-variant-numeric:tabular-nums}
+#categories #categoryGrid :is(.cat-tile-icon,.cat-bulk,.add-category),
+#categories #categoryDistribution :is(.bd-sort-trigger,.bd-zero-filter),
+#categories .cg-disclosure{border-radius:var(--ux25-radius)}
+#categories #categoryGrid .cat-tile-icon svg{
+ inline-size:1.125rem;block-size:1.125rem;flex:none;
+}
+#categories :is(.cat-bulk,.add-category,.category-menu button,.cat-section-menu button,.bd-sort-menu button){
+ min-block-size:var(--ux25-control);line-height:1.35;
+}
+#categories :is(.category-menu,.cat-section-menu,.bd-sort-menu){
+ background:var(--panel);color:var(--text);border-color:var(--line);
+}
+#categories #categoryGrid .cat-empty-note{padding-block:var(--ux25-gap)}
+/* Neutral focus indicator remains legible even for very pale/dark custom accents.
+   A panel-coloured separator prevents the ring blending into a filled control. */
+#categories :is(button,input,select,a,[tabindex]):focus-visible,
+#categories #categoryGrid .cat-budget-tile :is(button,[tabindex]):focus-visible,
+#categories #categoryDistribution .bd-segment:focus-visible,
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(button,input,select,textarea,[tabindex]):focus-visible{
+ outline:.125rem solid var(--ux25-focus)!important;
+ outline-offset:.125rem;
+}
+#categories #categoryDistribution :is(.bd-toolbar,.bd-level) .is-active{
+ border-color:var(--accent-ink);
+}
+#categories #categoryDistribution .bd-zero-filter[aria-pressed=true]{
+ color:var(--text);border-color:var(--accent-ink);
+}
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(.modal,.sb-settings-modal,.modal-head){
+ background:var(--panel);color:var(--text);border-color:var(--line);
+}
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(.field label,.sb-settings-field label,.scope-hint,.modal-kind){
+ color:var(--muted);font-size:.875rem;line-height:1.4;letter-spacing:normal;text-transform:none;
+}
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(button:not([hidden]),input:not([type=hidden]),select){
+ min-block-size:var(--ux25-control);
+}
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(.close,#categorySettingsClose){
+ min-inline-size:var(--ux25-control);flex-shrink:0;
+}
+:is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(.owner-option,.btn,.sb-settings-submit){
+ white-space:normal;overflow-wrap:anywhere;line-height:1.4;
+}
+#categorySettingsBackdrop .sb-settings-submit{
+ background:var(--accent-surface,var(--sb-brand));color:#fff;
+}
+#categorySettingsBackdrop .sb-settings-field :is(input,select){
+ font-family:var(--app-font,inherit);border-radius:var(--ux25-radius);
+}
+#categorySettingsBackdrop .sb-settings-grid{gap:.875rem}
+.sb-follow-tip{background:var(--panel);color:var(--text);border-color:var(--line)}
+.sb-follow-tip dt,.sb-follow-tip>small{color:var(--muted);opacity:1}
+@media(max-width:40rem){
+ #categorySettingsBackdrop .sb-settings-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ #categories,#categories *,#categories *::before,#categories *::after,
+ .sb-follow-tip,
+ :is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop),
+ :is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) *{
+  animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important;
+ }
+}
+@media(forced-colors:active){
+ #categories :is(button,[tabindex]):focus-visible,
+ :is(#categoryEditBackdrop,#categorySettingsBackdrop,#categoryDeleteBackdrop,#recurrenceEditBackdrop,#recurrenceDeleteBackdrop) :is(button,input,select,[tabindex]):focus-visible{
+  outline-color:Highlight!important;
+ }
+}
