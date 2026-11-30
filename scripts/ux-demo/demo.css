@@ -41,3 +41,5 @@
 @media(min-width:70rem){#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .category-group-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}#categories #categoryGrid .cg-figures{display:flex;gap:.75rem;justify-content:flex-end;text-align:right}}
 @media(max-width:70rem){.demo-dist-grid{grid-template-columns:1fr;gap:1rem}.demo-dist-right{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--line);padding-top:1rem}}
 @media(max-width:40rem){.demo-watch-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem}.demo-watch-row .watch-pill{grid-column:2;justify-self:end}.demo-watch-name{grid-row:span 2}.demo-watch-progress{grid-column:2}#overview .overview-ledger{margin-block:.5rem}#categories #categoryGrid .demo-category-row .cat-progress-row{padding-inline-end:0}}
+
+#categories #categoryDistribution .demo-budget-track .demo-remaining-segment::before{background:transparent!important;box-shadow:none!important}

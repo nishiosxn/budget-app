@@ -46,8 +46,9 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  await frame.locator('[data-tab="categories"]').click();await frame.locator("#categoryDistribution .bd-segment").first().waitFor();
  assert.ok(await frame.locator(".demo-dist-savings .demo-dist-bar").count()>=2);
  assert.ok(await frame.locator(".demo-dist-right .demo-budget-track").count()>=4);
- const usedWidth=await inner.evaluate(()=>[...document.querySelectorAll(".demo-dist-right .demo-budget-track:first-of-type .bd-segment")].slice(0,3).reduce((s,x)=>s+parseFloat(x.style.flexBasis),0));
- assert.ok(usedWidth>0);
+ const widths=await inner.evaluate(()=>{const track=document.querySelector(".demo-dist-right .demo-budget-track"),m=metrics();return {used:[...track.querySelectorAll(".demo-real-segment")].reduce((s,x)=>s+parseFloat(x.style.flexBasis),0),expected:Math.min(100,Math.max(0,m.expense/m.plannedExpense*100)),rest:[...track.querySelectorAll(".demo-remaining-segment")].reduce((s,x)=>s+parseFloat(x.style.flexBasis),0)}});
+ assert.ok(Math.abs(widths.used-widths.expected)<.01,JSON.stringify(widths));
+ assert.ok(Math.abs(widths.used+widths.rest-100)<.01,JSON.stringify(widths));
  if(process.env.NATIVE_VISUAL)await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-categories.png"),animations:"disabled"});
  await frame.locator('[data-tab="history"]').click();await frame.locator(".history-day-heading").first().waitFor();
  await frame.locator('[data-tab="tracking"]').click();await frame.locator("#trackingMonthChoice").selectOption("2026-11");

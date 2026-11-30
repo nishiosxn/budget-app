@@ -115,6 +115,8 @@ if(globalThis.SmartBudgetDemo){
    return '<button type="button" class="bd-segment demo-real-segment'+(selected?.key===x.key?' is-active':'')+'" data-bd-key="'+escapeHtml(x.key)+'" style="--bd-segment-color:'+x.color+';flex:0 0 '+(Math.max(0,x.used)*ratio/planned*100)+'%" aria-label="'+escapeHtml(x.name+" · "+eu(x.used)+" / "+eu(x.planned))+'"></button>';
   }).join("");
   const rest=Math.max(0,planned-used);
+  const grayWidth=planned>0?100*(1-draw/planned):100;
+  if(grayWidth>0){const x=items.length===1?items[0]:item("remaining:"+type,label,type,[],planned,used,"transparent");lookup.set(x.key,x);pieces+='<button type="button" class="bd-segment demo-remaining-segment" data-bd-key="'+escapeHtml(x.key)+'" style="--bd-segment-color:transparent;flex:0 0 '+grayWidth+'%" aria-label="'+escapeHtml(label+" · reste "+eu(rest))+'"></button>'}
   return '<div class="demo-dist-bar"><div class="demo-dist-heading"><strong>'+escapeHtml(label)+'</strong><span><b>'+eu(used)+'</b> / '+eu(planned)+'</span></div><div class="bd-track demo-budget-track" aria-label="'+escapeHtml(label+" · "+eu(used)+" sur "+eu(planned))+'">'+pieces+'</div><div class="demo-dist-foot"><span>'+(planned>0?Math.round(used/planned*100)+" %":"Aucun budget prévu")+'</span><span class="'+(used>planned&&type==="expense"?"demo-over":"")+'">'+(used>planned?(type==="expense"?"Dépassé de ":"Au-dessus du prévu de ")+eu(used-planned):eu(rest)+(type==="income"?" attendus":type==="saving"?" à épargner":" restants"))+'</span></div></div>';
  }
  function renderDistribution(){
