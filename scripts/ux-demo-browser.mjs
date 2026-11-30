@@ -37,13 +37,24 @@ test("isolated UX demo uses actual renderers and never accesses parent storage o
  assert.equal(await inner.evaluate(()=>localStorage.getItem("budget-foyer-v2.5")),null);
  assert.equal(await page.evaluate(()=>localStorage.getItem("budget-foyer-v2.5")),"PARENT-SENTINEL");
  assert.match(await frame.locator("#overviewAccountTotal").textContent(),/€/);
+ assert.equal(await frame.locator("#budgetAlerts").isVisible(),false);assert.equal(await frame.locator("#pilotExamples").isVisible(),false);
+ assert.equal(await inner.evaluate(()=>document.querySelector(".hero-grid").nextElementSibling.classList.contains("overview-ledger")),true);
+ assert.ok(await frame.locator(".demo-watch-track").count()>=3);
+ assert.equal(await frame.locator(".demo-watch-track.over").count(),1);
+ assert.ok(await frame.locator(".demo-watch-track.full").count()>=2);
+ if(process.env.NATIVE_VISUAL){await fs.promises.mkdir(process.env.NATIVE_VISUAL,{recursive:true});await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-overview.png"),fullPage:true,animations:"disabled"})}
  await frame.locator('[data-tab="categories"]').click();await frame.locator("#categoryDistribution .bd-segment").first().waitFor();
+ assert.ok(await frame.locator(".demo-dist-savings .demo-dist-bar").count()>=2);
+ assert.ok(await frame.locator(".demo-dist-right .demo-budget-track").count()>=4);
+ const usedWidth=await inner.evaluate(()=>[...document.querySelectorAll(".demo-dist-right .demo-budget-track:first-of-type .bd-segment")].slice(0,3).reduce((s,x)=>s+parseFloat(x.style.flexBasis),0));
+ assert.ok(usedWidth>0);
+ if(process.env.NATIVE_VISUAL)await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-categories.png"),animations:"disabled"});
  await frame.locator('[data-tab="history"]').click();await frame.locator(".history-day-heading").first().waitFor();
  await frame.locator('[data-tab="tracking"]').click();await frame.locator("#trackingMonthChoice").selectOption("2026-11");
  await frame.locator("#trackingCalendar summary").click();await frame.locator("#financialGoalList").filter({hasText:"Voyage"}).waitFor();
  await frame.locator("#financialGoalAdd").click();await frame.locator("#financialGoalName").fill("Projet démo");await frame.locator("#financialGoalTarget").fill("500");await frame.locator("#financialGoalSaved").fill("50");await frame.locator("#financialGoalDue").fill("2027-05-01");await frame.locator("#financialGoalSave").click();
  try{await frame.locator("#financialGoalList").filter({hasText:"Projet démo"}).waitFor({timeout:8000})}catch(error){throw Error("Demo goal diagnostics "+JSON.stringify({status:await frame.locator("#financialGoalStatus").textContent(),errors,goals:await inner.evaluate(()=>[...SmartBudgetDemo.goals.values()]),valid:await inner.evaluate(()=>document.getElementById("financialGoalForm").checkValidity())}),{cause:error})}
- await frame.locator("#settingsBtn").click();await frame.locator('[data-settings-section="appearance"]').click();await frame.locator("#settingsAppearancePicker").waitFor({state:"visible"});await frame.locator("#closeSettings").click();
+ await frame.locator("#settingsBtn").click();await frame.locator("#demoSettingsView.active").waitFor();await frame.locator('[data-settings-section="appearance"]').click();await frame.locator("#settingsAppearancePicker").waitFor({state:"visible"});assert.equal(await inner.evaluate(()=>document.getElementById("settingsBackdrop").closest(".modal-backdrop")===null),true);if(process.env.NATIVE_VISUAL)await page.screenshot({path:path.join(process.env.NATIVE_VISUAL,"feedback-settings.png"),animations:"disabled"});await frame.locator("#closeSettings").click();
  await page.setViewportSize({width:390,height:844});await frame.locator('[data-mobile-tab="overview"]').click();await frame.locator("#quickThemeBtn").click();
  await frame.locator("#sbAssistantInput").fill("J’ai dépensé 28 € chez Lidl.");await frame.locator("#send").click();await frame.locator("#sbAssistantResult").filter({hasText:/Lidl/i}).waitFor();
  assert.equal(await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).filter({visible:true}).count()===0||await frame.locator("#sbAssistantResult button").filter({hasText:/^Confirmer$/}).first().isDisabled(),true);

@@ -1,0 +1,36 @@
+name: UX demo approved feedback
+on:
+  push:
+    branches: [work/v3.1-ux-demo-feedback]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - run: SB_NATIVE_BROWSER=${{ matrix.browser }} NATIVE_VISUAL="$RUNNER_TEMP/feedback-visual" node --test scripts/ux-demo-browser.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feedback-visual-${{ matrix.browser }}
+          path: ${{ runner.temp }}/feedback-visual
+          if-no-files-found: warn
+      - if: matrix.browser == 'chromium'
+        run: node scripts/prepare-ux-demo.mjs "$RUNNER_TEMP/feedback-package"
+      - if: matrix.browser == 'chromium'
+        uses: actions/upload-artifact@v4
+        with:
+          name: feedback-package
+          path: ${{ runner.temp }}/feedback-package

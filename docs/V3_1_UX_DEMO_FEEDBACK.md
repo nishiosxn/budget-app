@@ -1,0 +1,3 @@
+# Retours validés — démo UX
+
+Reprise stricte de la vue d'ensemble des deux captures : Assistant seul, solde et quatre KPI, budget restant/solde bancaire, comptes individuels, budget par groupe, À surveiller et derniers mouvements côte à côte. Barres rouges au dépassement, orange à 100 %, grises sans budget. Répartition sur prévu, réel à gauche, gris à droite, épargne par personne; paramètres pleine page. Historique icônes selon mouvement, Suivi conservé. Adaptations limitées à l'adaptateur de la démo, aucun moteur ni base de production touché. Les interactions de gestion existantes sont conservées via l'éditeur de catégorie. Recette des deux moteurs obligatoire avant mise à jour isolée.
