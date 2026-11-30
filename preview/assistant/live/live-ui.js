@@ -74,7 +74,7 @@
  const voice=globalThis.SmartBudgetAssistantVoice.bind({input,button:$("mic"),status,clock:document.querySelector(".sb-voice-clock"),authorize:()=>window.confirm(native?"La dictée peut transmettre ton audio au service vocal du navigateur. Continuer ?":"Autoriser la dictée du navigateur ? Utilise uniquement des données fictives."),onTextChange:resizeComposer});
  input.addEventListener("input",resizeComposer);
  window.addEventListener("resize",resizeComposer);
- if(typeof ResizeObserver==="function"){let width=0;new ResizeObserver(entries=>{const next=entries[0].contentRect.width;if(next!==width){width=next;resizeComposer()}}).observe(input)}
+ if(typeof ResizeObserver==="function"){let width=0,frame=0;new ResizeObserver(entries=>{const next=entries[0].contentRect.width;if(Math.abs(next-width)>.5){width=next;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;resizeComposer()})}}).observe(input)}
  resizeComposer();
  function append(v){const line=document.createElement("div");line.className="sb-assistant-result-row";line.textContent=v;result.append(line)}
  let ruleContext=null,personalRules=Object.create(null);
