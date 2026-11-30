@@ -135,7 +135,7 @@ if(modular&&exists("js/ui.js")){
   const remainderMarkers=['id="balanceSummary"','id="balanceRestB"','id="balanceRestA"'];
   const missingRemainderMarkers=remainderMarkers.filter(marker=>!overviewHtml.includes(marker));
   if(missingRemainderMarkers.length)fail("Carte Reste disponible incomplète: "+missingRemainderMarkers.join(", "));
-  else if(!overviewUi.includes("m.restB")||!overviewUi.includes("m.restA")||!overviewUi.includes("m.expense+m.saving"))fail("Rendu du reste réel par personne incomplet");
+  else if(!overviewUi.includes("m.restB")||!overviewUi.includes("m.restA")||!overviewUi.includes("euro(m.expense)")||!overviewUi.includes("euro(m.saving)"))fail("Rendu du reste réel par personne incomplet");
   else ok("Carte Reste disponible : total foyer et restes réels Baptiste/Anaëlle présents");
 }
 

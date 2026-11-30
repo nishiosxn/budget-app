@@ -79,7 +79,11 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
   await visual.capture(two,tab);
  }
  await two.locator('[data-tab="overview"]').click();
+ await two.waitForFunction(()=>document.getElementById("overviewBudgetRemaining").textContent===euro(Math.round((metrics().plannedExpense-metrics().expense)*100)/100));
+ assert.equal(await two.locator("#overviewAccountTotal").textContent(),await two.evaluate(()=>{const m=metrics(),solo=householdIsSolo();return m.openingBDefined&&(solo||m.openingADefined)?euro(m.accountBalanceB+(solo?0:m.accountBalanceA)):"—"}));
  await two.locator("#settingsBtn").click();
+ await two.locator('[data-settings-section="appearance"]').click();
+ assert.equal(await two.locator('[data-settings-panel="account"]').isHidden(),true);
  await visual.capture(two,"settings");
  assert.equal(await two.locator(".app").evaluate(app=>app.inert),true);
  await two.locator("#closeSettings").focus();
@@ -95,10 +99,20 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  await two.emulateMedia({colorScheme:"dark",reducedMotion:"reduce"});
  await two.waitForFunction(()=>document.documentElement.dataset.budgetTheme==="dark");
  await two.locator("#settingsBtn").click();
+ assert.equal(await two.locator(".settings-rubrics").isVisible(),true);
+ await two.locator('[data-settings-section="appearance"]').click();
+ assert.equal(await two.locator(".settings-rubrics").isHidden(),true);
  await two.locator("#budgetTheme").selectOption("light");
  assert.equal(await two.locator("html").getAttribute("data-budget-theme"),"light");
  await two.locator("#budgetTheme").selectOption("system");
  assert.equal(await two.locator("html").getAttribute("data-budget-theme"),"dark");
+ await visual.shot(two,"ux4-appearance-mobile");
+ await two.locator("#settingsBack").click();
+ assert.equal(await two.locator(".settings-rubrics").isVisible(),true);
+ await visual.shot(two,"ux4-menu-mobile");
+ await two.locator('[data-settings-section="data"]').click();
+ assert.equal(await two.locator("#exportBtn").isVisible(),true);
+ assert.equal(await two.locator("#resetBtn").isVisible(),true);
  await two.keyboard.press("Escape");
  await two.locator("#mobileAddButton").click();
  await two.locator('#mobileQuickAdd [data-add="expense"]').click();

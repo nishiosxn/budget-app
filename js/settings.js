@@ -82,11 +82,43 @@ saveAppearanceBtn?.addEventListener("click",async()=>{
   alert("Impossible d’enregistrer l’apparence pour le moment.");
  }finally{saveAppearanceBtn.disabled=false}
 });
+// UX4: one live instance of each control; navigation never rebuilds or saves a draft.
+const settingsBody=settingsBackdrop.querySelector(".settings-modal-body");
+const settingsRubrics=[...settingsBody.querySelectorAll("[data-settings-section]")];
+const settingsPanels=[...settingsBody.querySelectorAll("[data-settings-panel]")];
+const settingsBack=document.getElementById("settingsBack");
+const settingsCompact=matchMedia("(max-width: 47.5rem)");
+let settingsPage="account",settingsLastPage="account";
+function showSettingsPage(page,{focus=false}={}){
+ const previous=settingsPage;
+ if(page!=="menu"&&!settingsPanels.some(panel=>panel.dataset.settingsPanel===page))return;
+ if(page!=="menu")settingsLastPage=page;
+ settingsPage=page;
+ settingsBody.dataset.settingsPage=page;
+ for(const panel of settingsPanels)panel.hidden=panel.dataset.settingsPanel!==page;
+ for(const button of settingsRubrics){
+  if(button.dataset.settingsSection===page)button.setAttribute("aria-current","page");
+  else button.removeAttribute("aria-current");
+ }
+ settingsBack.hidden=page==="menu"||!settingsCompact.matches;
+ settingsBody.scrollTop=0;
+ if(focus){
+  const target=page==="menu"?settingsRubrics.find(button=>button.dataset.settingsSection===previous):settingsPanels.find(panel=>panel.dataset.settingsPanel===page)?.querySelector("h4");
+  target?.focus({preventScroll:true});
+ }
+}
+for(const button of settingsRubrics)button.addEventListener("click",()=>showSettingsPage(button.dataset.settingsSection,{focus:true}));
+settingsBack.addEventListener("click",()=>showSettingsPage("menu",{focus:true}));
+settingsCompact.addEventListener("change",()=>{
+ if(!settingsBackdrop.classList.contains("open"))return;
+ showSettingsPage(settingsCompact.matches?"menu":settingsLastPage,{focus:true});
+});
 function openSettings(){
  fillHouseholdSettings();
  fillAppearanceSettings();
  if(typeof updateCloudAccountUi==="function")updateCloudAccountUi();
  if(typeof updateCloudHouseholdUi==="function")updateCloudHouseholdUi();
+ showSettingsPage(settingsCompact.matches?"menu":"account");
  settingsBackdrop.classList.add("open");
  settingsBackdrop.setAttribute("aria-hidden","false");
 }

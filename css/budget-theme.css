@@ -239,3 +239,35 @@
 #overview .person-opening{min-height:44px}
 @media(max-width:40rem){#overview .overview-ledger{grid-template-columns:1fr;margin-block:.5rem}#overview .overview-ledger{order:2}#overview>.two-col.section{order:5}#overview .overview-indicator{padding:.875rem}}
 @media(prefers-reduced-motion:reduce){#overview .overview-alert-action{transition:none}}
+
+/* UX4 — one panel at a time; the existing account/appearance controls retain their identity. */
+#settingsBackdrop .settings-modal-body{display:grid;grid-template-columns:minmax(10rem,13rem) minmax(0,1fr);gap:1rem;align-items:start}
+#settingsBackdrop .settings-rubrics{display:grid;gap:.25rem;align-content:start;min-width:0}
+#settingsBackdrop .settings-rubrics button{display:grid;gap:.25rem;text-align:left;background:transparent;color:var(--text);border:1px solid transparent;border-radius:.625rem;padding:.75rem;min-height:44px;font:inherit;font-weight:600;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}
+#settingsBackdrop .settings-rubrics button span{font-size:.8125rem;font-weight:400;color:var(--muted)}
+#settingsBackdrop .settings-rubrics button[aria-current=page]{background:var(--panel-2);border-color:var(--accent-ink)}
+#settingsBackdrop .settings-pages{min-width:0;display:grid;gap:.75rem;align-content:start}
+#settingsBackdrop [data-settings-panel]{min-width:0}
+#settingsBackdrop [data-settings-panel] h4{font-size:1.125rem;line-height:1.35;margin:0 0 .75rem;color:var(--text);font-weight:650}
+#settingsBackdrop :is([data-settings-panel],[data-settings-panel] *,#settingsBack)[hidden]{display:none!important}
+#settingsBackdrop :is(.settings-household,.settings-appearance,.cloud-account-card){background:var(--panel);margin:0;min-width:0;border-color:var(--line)}
+#settingsBackdrop .cloud-account-card{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+#settingsBackdrop .cloud-account-card .btn{white-space:normal;text-align:center;min-height:44px;overflow-wrap:anywhere}
+#settingsBackdrop .settings-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+#settingsBackdrop .settings-actions .btn,#settingsBackdrop .settings-danger .btn,#settingsBackdrop #settingsBack{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#settingsBackdrop .settings-danger{padding:1rem 0 0;margin-top:1rem}
+#settingsBackdrop .settings-version{grid-column:1/-1;margin:0;font-size:.8125rem;color:var(--muted)}
+#settingsBackdrop :is(button,input,select,a,summary,[tabindex]):focus-visible{outline:max(2px,.125rem) solid var(--text)!important;outline-offset:2px}
+#settingsBackdrop :is(.settings-copy,.settings-copy-note,.settings-appearance-head p){font-size:.875rem;line-height:1.5}
+#settingsBackdrop .settings-sync-notice:has(>[hidden]){display:none}
+#settingsBackdrop .settings-sync-notice{order:-1}
+@media(min-width:47.501rem){#settingsBackdrop .settings-rubrics{position:sticky;top:0}}
+@media(max-width:47.5rem){
+ #settingsBackdrop .settings-modal-body{display:block}
+ #settingsBackdrop .settings-rubrics button{background:var(--panel);border-color:var(--line);min-height:3.75rem}
+ #settingsBackdrop .settings-modal-body:not([data-settings-page=menu]) .settings-rubrics{display:none}
+ #settingsBackdrop .settings-pages{margin-block:.75rem}
+ #settingsBackdrop .cloud-account-card{grid-template-columns:minmax(0,1fr)}
+ #settingsBackdrop .settings-name-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){#settingsBackdrop *,#settingsBackdrop *::before,#settingsBackdrop *::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}

@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
   <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux3a" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux4a" />
   <link rel="stylesheet" href="css/assistant-native.css?v=1c6" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
@@ -373,7 +373,17 @@
 <div id="settingsBackdrop" class="modal-backdrop" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-head"><div><h3 id="settingsTitle">Paramètres & données</h3><div class="modal-kind">Budget foyer · V3.1</div></div><button class="close" id="closeSettings" aria-label="Fermer">×</button></div>
-    <div class="settings-modal-body">
+    <div class="settings-modal-body" data-settings-page="account">
+      <nav class="settings-rubrics" aria-label="Rubriques des paramètres">
+        <button type="button" data-settings-section="account" aria-current="page">Compte et accès<span>Connexion, invitation</span></button>
+        <button type="button" data-settings-section="household">Foyer<span>Seul ou à deux, noms</span></button>
+        <button type="button" data-settings-section="appearance">Apparence<span>Thème, couleur et police</span></button>
+        <button type="button" data-settings-section="assistant">Smart Assistant<span>Consommation et règles</span></button>
+        <button type="button" data-settings-section="data">Sauvegardes et données<span>Exporter, restaurer, réinitialiser</span></button>
+      </nav>
+      <div class="settings-pages">
+      <button type="button" class="settings-back btn btn-ghost" id="settingsBack" hidden>Retour aux paramètres</button>
+      <section data-settings-panel="account" aria-labelledby="settingsAccountHeading"><h4 id="settingsAccountHeading" tabindex="-1">Compte et accès</h4>
       <div class="cloud-account-card">
         <div><span>FOYER PARTAGÉ</span><strong id="cloudActiveHousehold">Aucun foyer</strong></div>
         <div><span>ACCÈS</span><strong id="cloudAccountEmail">Non connecté</strong></div>
@@ -381,6 +391,8 @@
         <a class="btn btn-ghost cloud-admin-link" href="admin/">Administration</a>
         <button id="cloudSignOutBtn" class="btn btn-ghost" type="button">Se déconnecter</button>
       </div>
+      </section>
+      <section data-settings-panel="household" aria-labelledby="settingsHouseholdHeading" hidden><h4 id="settingsHouseholdHeading" tabindex="-1">Foyer</h4>
       <div class="settings-household">
         <div class="field">
           <label>MODE DU FOYER</label>
@@ -396,6 +408,8 @@
         </div>
         <button id="saveHouseholdBtn" class="btn btn-income" type="button">Enregistrer le foyer</button>
       </div>
+      </section>
+      <section data-settings-panel="appearance" aria-labelledby="settingsAppearanceHeading" hidden><h4 id="settingsAppearanceHeading" tabindex="-1">Apparence</h4>
       <div class="settings-appearance">
         <div class="settings-appearance-head">
           <div><span>APPARENCE</span><strong>Personnaliser mon interface</strong></div>
@@ -404,7 +418,9 @@
         <label for="budgetTheme" id="budgetThemeLabel">Thème</label><div class="theme-select-wrap"><select id="budgetTheme" class="month-select" tabindex="-1" aria-hidden="true"><option value="system">Système</option><option value="light">Clair</option><option value="dark">Sombre</option></select><div class="custom-select" data-select="budgetTheme"><button type="button" class="custom-select-trigger" aria-labelledby="budgetThemeLabel budgetThemeValue" aria-haspopup="listbox" aria-expanded="false"><span id="budgetThemeValue" class="custom-select-value">Système</span><span class="custom-select-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span></button><div class="custom-select-menu" role="listbox" aria-labelledby="budgetThemeLabel"><div class="custom-select-scroll"></div></div></div></div><div id="settingsAppearancePicker"></div>
         <button id="saveAppearanceBtn" class="btn btn-income" type="button">Enregistrer l’apparence</button>
       </div>
-      <details class="settings-assistant-options"><summary>Smart Assistant</summary><label><input id="allowGemma" type="checkbox" disabled> Autoriser le traitement externe (indisponible pendant cette étape)</label><section id="pilotSession" class="native-assistant-meter" hidden><div class="sb-assistant-header"><strong>Consommation IA</strong><button id="pilotLogout" type="button" class="sb-assistant-secondary">Réinitialiser l’assistant</button></div>
+      </section>
+      <section data-settings-panel="assistant" aria-labelledby="settingsAssistantHeading" hidden><h4 id="settingsAssistantHeading" tabindex="-1">Smart Assistant</h4>
+      <details class="settings-assistant-options" open><summary>Smart Assistant</summary><label><input id="allowGemma" type="checkbox" disabled> Autoriser le traitement externe (indisponible pendant cette étape)</label><section id="pilotSession" class="native-assistant-meter" hidden><div class="sb-assistant-header"><strong>Consommation IA</strong><button id="pilotLogout" type="button" class="sb-assistant-secondary">Réinitialiser l’assistant</button></div>
 <div id="pilotMeter" class="pilot-meter" aria-label="Consommation IA quotidienne" aria-live="polite">
 <details id="pilotUsageDetails"><summary class="pilot-meter-head"><span>Quota IA <span class="pilot-subtle">· neurones estimés</span></span><strong id="pilotQuotaText">— / 8 000</strong></summary>
 <progress id="pilotQuotaBar" max="8000" value="0" aria-label="Neurones estimés consommés sur 8 000"></progress>
@@ -423,7 +439,8 @@
 <div class="pilot-rules-footer"><span>Associations partagées avec les membres de ce foyer.</span><button id="clearRules" type="button" class="pilot-link">Tout effacer</button></div>
 <details class="pilot-standard-rules"><summary>Voir les règles automatiques</summary><div id="ruleDefault"></div></details>
 </details><p>Les confirmations et modifications partagées sont désactivées pendant cette étape d’intégration.</p></details>
-      <p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
+      </section>
+      <div class="settings-sync-notice" id="settingsSyncNotice">
       <div id="cloudConflictCard" class="cloud-conflict-card" hidden>
         <div>
           <strong>Conflit de synchronisation</strong>
@@ -434,6 +451,9 @@
           <button id="cloudConflictKeepRemote" class="btn btn-ghost" type="button">Garder la version cloud</button>
         </div>
       </div>
+      </div>
+      <section data-settings-panel="data" aria-labelledby="settingsDataHeading" hidden><h4 id="settingsDataHeading" tabindex="-1">Sauvegardes et données</h4>
+      <p class="settings-copy">Les données sont synchronisées en ligne. En cas d’échec, la relance effectue une fusion sécurisée.</p>
       <div class="settings-actions">
         <button id="migrateLocalBtn" class="btn btn-ghost" type="button">Migrer une ancienne version locale</button>
         <button id="exportBtn" class="btn btn-ghost" type="button">Exporter une sauvegarde</button>
@@ -442,6 +462,8 @@
       </div>
       <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
       <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
+      </section>
+      </div>
       <div class="settings-version">V3.1 (préversion) · synchronisation cloud directe · Supabase</div>
     </div>
   </div>
@@ -522,7 +544,7 @@
 <script src="js/category-pointer.js?v=ux24" defer></script>
 <script src="js/category-distribution.js?v=ux24" defer></script>
 <script src="js/transactions.js?v=20261116-v29a" defer></script>
-<script src="js/settings.js?v=20261006-v27c" defer></script>
+<script src="js/settings.js?v=ux4" defer></script>
 <script src="js/tracking.js" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>

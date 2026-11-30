@@ -7,6 +7,11 @@
 - Premier correctif UX3 : indicateurs distincts du budget de dépenses restant (prévu moins réel, montant signé, non assimilé à de la trésorerie) et du solde bancaire du foyer (uniquement si tous les soldes de départ requis sont renseignés), libellés, montants par personne, boutons d'alerte vers l'éditeur de budget ou historique. Aucun changement de calcul, de sync ou de schéma. Ce premier correctif reste à valider visuellement et fonctionnellement; compléter la densité, les alertes et la disposition mobile conforme aux maquettes, puis UX4–8.
 - Recettes de branche : quatre workflows de test isolés étendus à work/v3.1-ux3-ux8, sans publication. Au prochain passage, vérifier les CI du HEAD, corriger tout échec, terminer UX3 (tests de navigation des alertes, solo/duo, soldes absents/renseignés, 5 résolutions et thèmes), puis avancer UX4. Aucun bouton intermédiaire. Ne pas publier la production.
  
+### UX3/UX4 — reprise manuelle
+- f783aea : audit intégrité échoué sur ancien marqueur statique dépenses + épargne, adapté aux libellés séparés sans retirer les formules critiques. Recette réelle des montants affichés ajoutée.
+- UX4 audit structure : paramètres auparavant tous empilés, actions sensibles et préférences mélangées; direction carnet financier, neutres existants, accent de sélection, cinq rubriques natives et navigation mobile dédiée. Skill effectivement retrouvé dans .agents/skills/unslop/SKILL.md et tokens.md. Passes appliquées : rythme, surfaces, absence d'icônes décoratives, microcopy, échelle, navigation, focus, aperçu existant, mouvement réduit. Aucun changement de moteur, persistance, export, import ou reset. Tests de navigation desktop/mobile et captures ajoutés; à valider via CI, vérifier les rendus réels et autres parcours avant clôture. Les chantiers UX5–8 restent à traiter.
+- Ne pas publier. Reprendre sur HEAD réel, pas de réécriture concurrente.
+
 ## Livraison V3.1 — réconciliation de main (30 novembre 2026)
 
 - Comparaison des arbres Git : les 82 fichiers de main V3.0.2 sont présents dans le candidat. Main et develop 463ae1b4beafbf96fc47d4fc16972dd434a181ea (ancêtre du candidat) sont identiques pour tous les fichiers applicatifs ; seules quatre documentations différaient. Les 30 commits propres à main sont incorporés comme second parent de la réconciliation. Aucun reset ni remplacement de main.
