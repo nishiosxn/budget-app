@@ -9,18 +9,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Check published preview bytes, sandbox and exact source
+      - name: Verify the served feedback package and unchanged official page
         run: |
           set -euo pipefail
-          base=https://nishiosxn.github.io/budget-app/v3.1/ux-demo
-          curl --fail --silent --show-error --retry 4 --retry-delay 3 --max-time 25 "$base/?verify=2ca4c22" -o /tmp/wrapper.html
-          curl --fail --silent --show-error --retry 4 --retry-delay 3 --max-time 25 "$base/app/index.html?verify=2ca4c22" -o /tmp/app.html
-          curl --fail --silent --show-error --retry 4 --retry-delay 3 --max-time 25 "$base/app/preview-source.json?verify=2ca4c22" -o /tmp/source.json
-          test "$(git hash-object /tmp/wrapper.html)" = e04db4749f39872da9fb4f683fea6c5afa1779ab
-          test "$(git hash-object /tmp/app.html)" = 906f32971842ee9bdf947a4381729fb8cd9e97cf
-          test "$(git hash-object /tmp/source.json)" = 7eba16453b8fa53766f5823d28dfa9966544abbc
-          jq -e '.sourceSha=="2ca4c220f813a564976494564df959bfee088edf" and .production==false and .storage=="memory-only"' /tmp/source.json
-          echo "PUBLIC_PREVIEW_HTTP_OK $base/"
-          curl --fail --silent --show-error --max-time 25 https://nishiosxn.github.io/budget-app/ -o /tmp/official.html
+          base=https://nishiosxn.github.io/budget-app/v3.1/ux-demo/app
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 "$base/preview-source.json?verify=276ff45-$i" -o /tmp/source.json && test "$(git hash-object /tmp/source.json)" = 1c480df41ddb366a8470f6b2ac36a252e3ce4899; then break; fi
+            sleep 5
+          done
+          test "$(git hash-object /tmp/source.json)" = 1c480df41ddb366a8470f6b2ac36a252e3ce4899
+          for item in "demo-bootstrap.js:20b00fc670a468624df6d0d6d9de7db999d0d873" "demo.css:42de3a2dcaced989a1931425bc89fdf56a2fa38f" "js/category-pointer.js:b10ebfc4aec96d3f1325c2f4851de75893037a14"; do
+            file="${item%:*}"; hash="${item##*:}"
+            curl -fsS --max-time 25 "$base/$file?verify=276ff45" -o /tmp/asset
+            test "$(git hash-object /tmp/asset)" = "$hash"
+          done
+          curl -fsS --max-time 25 https://nishiosxn.github.io/budget-app/ -o /tmp/official.html
           test "$(git hash-object /tmp/official.html)" = 825e18a5608c6b706cda3d25bec6d8324800b583
+          echo "PUBLIC_FEEDBACK_HTTP_OK https://nishiosxn.github.io/budget-app/v3.1/ux-demo/"
           echo "OFFICIAL_ROOT_UNCHANGED"
