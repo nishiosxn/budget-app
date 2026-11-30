@@ -115,3 +115,22 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
 #nativeAssistant #cancel:not([hidden]){justify-self:end;min-height:44px}
 @keyframes native-analysis-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#nativeAssistant [data-state="analysis"] #sbAssistantStatus::before{animation:none}}
+
+/* UX 1C.4: keep before/after/delta visually distinct in native budget proposals. */
+#nativeAssistant .pilot-op-money:has(.pilot-old-amount){
+ display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;
+ column-gap:.5rem;row-gap:.25rem;min-inline-size:0;max-inline-size:100%;
+}
+#nativeAssistant .pilot-op-money .pilot-old-amount{
+ color:var(--muted);font-size:.875em;font-weight:500;text-decoration:line-through;
+}
+#nativeAssistant .pilot-op-money .pilot-old-amount+span{color:var(--text);font-weight:700}
+#nativeAssistant .pilot-budget-delta{
+ flex-basis:100%;text-align:right;font-size:.8em;font-weight:600;
+}
+#nativeAssistant .pilot-positive{color:var(--income)}
+#nativeAssistant .pilot-negative{color:var(--expense)}
+@media(max-width:32rem){
+ #nativeAssistant .pilot-op-money:has(.pilot-old-amount){justify-content:flex-start}
+ #nativeAssistant .pilot-budget-delta{text-align:left}
+}
