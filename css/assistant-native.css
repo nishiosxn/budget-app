@@ -76,3 +76,14 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
  #overview.view.active>.section-head:has(+.budget-sections){order:5}
  #overview.view.active>.budget-sections{order:6}
 }
+
+/* Align the month popover to its right edge on tablet; closed popovers
+   must not extend document scroll width and open ones stay accessible. */
+@media(min-width:40.01rem) and (max-width:56.25rem){
+ .nav-primary-actions .month-wrap .custom-select-menu{
+  left:auto;right:0;
+  inline-size:max(100%,14rem);
+  min-inline-size:0;
+  max-inline-size:calc(100vw - 2rem);
+ }
+}
