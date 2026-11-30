@@ -193,8 +193,10 @@
   const item=ui.items.find(v=>v.key===key);
   if(!item){tip.hidden=true;return}
   const total=ui.items.reduce((n,v)=>n+v.amount,0);
-  tip.innerHTML='<strong>'+esc(item.name)+'</strong>'+breakdownMarkup(item)+
-   '<small>'+esc(percent(item.amount,total))+' du total prévu</small>';
+  const b=usageFor(item),ratio=b.planned>0?Math.max(0,Math.min(100,b.used/b.planned*100)):0;
+  tip.innerHTML='<strong>'+esc(item.name)+'</strong><dl><div class="sb-tip-main"><dt>'+b.label+'</dt><dd>'+esc(money(b.used))+'</dd></div></dl>'+
+   (b.planned>0?'<div class="sb-tip-gauge'+(ui.scope==="expense"&&b.remaining<0?' is-over':'')+'" aria-hidden="true"><span style="width:'+ratio+'%"></span></div>':'')+
+   '<dl><div><dt>Budget prévu</dt><dd>'+esc(money(b.planned))+'</dd></div><div><dt>'+b.remainingLabel+'</dt><dd>'+esc(b.planned>0?money(Math.abs(b.remaining)):"Sans budget")+'</dd></div></dl>';
   const seg=[...track.querySelectorAll("[data-bd-key]")].find(el=>el.dataset.bdKey===key);
   const wrap=host.querySelector(".bd-track-wrap");
   if(seg&&wrap){
