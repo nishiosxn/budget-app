@@ -138,6 +138,8 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   ctx.categories=[
    {...ctx.categories[0],version},
    {id:"salary",name:"Salaire",kind:"income",owner:"B",version},
+   {id:"extra",name:"Revenus supplémentaires",kind:"income",owner:"B",version},
+   {id:"subscriptions",name:"Abonnements",kind:"expense",owner:"B",version},
    {id:"savings",name:"Épargne",kind:"saving",owner:"B",version}
   ];
   await page.setViewportSize({width:1440,height:900});
@@ -146,10 +148,16 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
    "J'ai dépensé 35 € chez Lidl",
    "J'ai reçu 100 € de salaire",
    "J'ai mis 20 euros de côté",
+   "J'ai transféré 15 € de mon compte courant vers mon livret A",
+   "Ajoute un abonnement de 10 € par mois",
+   "Ajoute un salaire de 100 € par mois",
    "Ajoute 10 € au budget Courses",
    "Diminue le budget Courses de 5 €",
    "Mets le budget Courses à 0 €",
-   "Crée une catégorie Lego avec un budget de 60 €"
+   "Crée une catégorie Lego avec un budget de 60 €",
+   "Ajoute 10 € au budget Courses et crée une catégorie Gundam avec un budget de 90 €",
+   "J'ai dépensé 35 € chez Lidl et j'ai dépensé 20 € chez Aldi",
+   "Ajoute 10 € au budget Courses et j'ai dépensé 20 € chez Lidl"
   ];
   for(const command of cases){
    const parsed=core.quickCommand(command,ctx);assert.ok(parsed?.ok&&["draft","categoryDraft","mixedDraft"].includes(parsed.value.kind),"Fixture parser: "+command);
