@@ -19,7 +19,7 @@ test("UX2.4 actual UI: fill, cancel, clear, undo, recurring and household isolat
  const cats=await rows(owner,"categories",h);
  const id=key=>cats.find(c=>c.legacy_id===key&&!c.archived_at)?.id;
  const [receipt]=await insert(owner,"transactions",{household_id:h,category_id:id("groceries"),legacy_id:"ux24-receipt",owner_slot:"B",transaction_date:month+"-01",amount:125,label:"Courses originales",metadata:{type:"expense"}});
- const [rec]=await insert(owner,"recurrences",{household_id:h,category_id:id("sub"),legacy_id:"ux24-recurrence",owner_slot:"A",start_month:month+"-01",start_day:1,amount:12.01,label:"Abonnement test",metadata:{type:"expense"}});
+ const [rec]=await insert(owner,"recurrences",{household_id:h,category_id:id("sub"),legacy_id:"ux24-recurrence",owner_slot:"A",start_month:month+"-01",start_day:1,amount:12.01,label:"Abonnement test",metadata:{type:"expense",seriesId:"ux24-recurrence"}});
  await one.reload();await one.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId);
  const two=await partner.openApp(h);await two.waitForFunction(()=>cloudSyncReady&&!!activeHouseholdId);
  for(const page of [one,two]){await page.setViewportSize({width:1440,height:960});await page.waitForFunction(()=>cloudRealtimeChannel?.state==="joined",null,{timeout:15000});await page.locator('[data-tab="categories"]').click()}
