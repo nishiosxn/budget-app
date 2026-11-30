@@ -1,7 +1,7 @@
 name: UX 1C native assistant (isolated tests only)
 on:
   push:
-    branches: [work/v3.1-native-assistant]
+    branches: [work/v3.1-native-assistant, work/v3.1-ux2-categories]
   workflow_dispatch:
 permissions:
   contents: read
