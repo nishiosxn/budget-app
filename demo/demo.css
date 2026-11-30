@@ -1,3 +1,11 @@
 #sb-demo-banner{position:relative;z-index:1000;background:#5C29D6;color:white;font:500 .8rem/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem .8rem;padding:.65rem 1rem}#sb-demo-banner button{font:inherit;color:white;border:1px solid #ffffff85;background:transparent;border-radius:.4rem;padding:.2rem .55rem;cursor:pointer}#sb-demo-banner button:focus-visible{outline:2px solid white;outline-offset:3px}#sb-demo-banner span{opacity:.9}@media(max-width:600px){#sb-demo-banner span{display:none}}
 
 #settingsBackdrop :is(button:disabled,[aria-disabled="true"]){opacity:.65;cursor:not-allowed}
+
+/* Keep account identity readable at intermediate modal widths. Demo only. */
+@media (min-width:40rem) and (max-width:64rem){
+ #settingsBackdrop .cloud-account-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}
+ #settingsBackdrop .cloud-account-card>div{min-inline-size:0;grid-column:span 1}
+ #settingsBackdrop .cloud-account-card>div strong{overflow-wrap:anywhere;white-space:normal}
+ #settingsBackdrop .cloud-account-card>:is(button,a){grid-column:1/-1;inline-size:100%;white-space:normal}
+}
