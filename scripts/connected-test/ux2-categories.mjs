@@ -40,7 +40,20 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  const shot=async name=>{if(output)await page.screenshot({path:join(output,name+".png"),fullPage:true,animations:"disabled"})};
  const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const bar=row("groceries").locator("[data-progress-track]");
- await bar.hover();await page.locator(".sb-follow-tip.is-visible").waitFor();
+ // Realtime can replace the rendered row immediately after loading the fixture.
+ // Re-acquire the real DOM target and perform a fresh pointer gesture, never call the tooltip directly.
+ await shot("ux22-desktop-before-hover");
+ let shown=false;
+ for(let attempt=0;attempt<3&&!shown;attempt++){
+  await page.mouse.move(0,0);await bar.scrollIntoViewIfNeeded();await settle();
+  await bar.hover();
+  try{await page.locator(".sb-follow-tip.is-visible").waitFor({timeout:2000});shown=true}
+  catch{
+   console.log("UX22_HOVER_DIAGNOSTIC",await bar.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:[r.x,r.y,r.width,r.height],hit:hit?.className,contains:e.contains(hit),enabled:document.documentElement.classList.contains("sb-follow-enabled"),tip:document.querySelector(".sb-follow-tip")?.className}}));
+   await shot("ux22-hover-diagnostic-"+attempt);
+  }
+ }
+ assert.ok(shown,"Real pointer hover must show the category tooltip");
  assert.match(await page.locator(".sb-follow-tip").innerText(),/125,00/);
  await page.mouse.move(0,0);await bar.focus();await page.locator(".sb-follow-tip.is-visible").waitFor();
  await shot("ux2-reference-keyboard-tooltip");await page.keyboard.press("Escape");
