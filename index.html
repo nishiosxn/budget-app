@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
-  <link rel="stylesheet" href="css/category-controls.css" />
+  <link rel="stylesheet" href="css/category-controls.css?v=ux22" />
   <link rel="stylesheet" href="css/budget-theme.css?v=31au" />
   <link rel="stylesheet" href="css/assistant-native.css?v=1c6" />
   <script defer src="js/budget-theme.js?v=31at"></script>
@@ -132,11 +132,9 @@
     </section>
 
     <section id="categories" class="view"><div id="categoryGrid" class="category-layout" data-layout="hybrid">
+    <section id="categoryDistribution" class="card budget-distribution" aria-label="Répartition interactive des budgets prévus"></section>
     <div id="categoryFilterSlot"></div>
-    <div class="category-top">
-     <section id="categoryDistribution" class="card budget-distribution" aria-label="Répartition interactive des budgets prévus"></section>
-     <div id="categoryIncomeSlot"></div>
-    </div>
+    <div class="category-top"><div id="categoryIncomeSlot"></div></div>
     <div id="categoryExpenseSlot"></div>
     <div id="categorySavingSlot"></div>
    </div>
@@ -505,7 +503,7 @@
 <script src="js/storage.js" defer></script>
 <script src="js/appearance.js?v=31as" defer></script>
 <script src="js/calculations.js" defer></script>
-<script src="js/ui.js?v=20261116-v29a" defer></script>
+<script src="js/ui.js?v=ux22" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
 <script src="js/categories.js" defer></script>
 <script src="js/category-controls.js" defer></script>

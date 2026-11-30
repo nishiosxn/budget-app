@@ -1610,3 +1610,58 @@ html.sb-follow-enabled #categories .bd-tooltip{
 .sb-tip-gauge>span{display:block;height:100%;border-radius:inherit;background:var(--accent-ink,var(--accent,#5C29D6))}
 .sb-tip-gauge.is-over>span{background:var(--expense)}
 .sb-follow-tip dl>div{gap:.5rem}
+
+/* UX 2.2 — approved overview: chart above, income/savings left, expenses right.
+ * Existing rows, money controls and pointer interactions intentionally unchanged.
+ */
+#categories .category-layout[data-layout="hybrid"]{
+ --ux2-layout-gap:clamp(.875rem,1.5vw,1.25rem);
+ display:grid;grid-template-columns:minmax(0,1fr);
+ gap:var(--ux2-layout-gap);align-items:start;
+}
+#categories .category-layout[data-layout="hybrid"] > #categoryDistribution{
+ margin:0;min-width:0;height:auto;align-content:start;
+}
+#categories .category-layout[data-layout="hybrid"] > .category-top{
+ display:block;min-width:0;
+}
+#categories .category-layout[data-layout="hybrid"] > .category-top:has(#categoryIncomeSlot:empty){display:none}
+#categories .category-layout[data-layout="hybrid"] .category-top #categoryIncomeSlot>.category-group{height:auto}
+#categories .category-layout[data-layout="hybrid"] .category-group{min-width:0}
+#categories .category-layout[data-layout="hybrid"] .category-group-head{position:relative;min-width:0}
+#categories .category-layout[data-layout="hybrid"] .category-group [hidden]{display:none!important}
+#categories .category-layout[data-layout="hybrid"] .cg-disclosure{
+ display:grid;place-items:center;position:absolute;inset-block-start:0;inset-inline-end:0;
+ inline-size:2.75rem;block-size:2.75rem;padding:0;
+ border:1px solid var(--line);border-radius:.625rem;background:var(--panel-2);
+ color:var(--text);cursor:pointer;
+}
+#categories .cg-disclosure svg{inline-size:1.125rem;block-size:1.125rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+#categories .cg-disclosure[aria-expanded="true"] svg{transform:rotate(180deg)}
+#categories .cg-disclosure:focus-visible{outline:.15rem solid var(--accent-ink,var(--accent,#5C29D6));outline-offset:.15rem}
+#categories .category-layout[data-layout="hybrid"] .category-group:has(.cg-disclosure:not([hidden])) .category-group-head{
+ display:flex;flex-direction:column;align-items:stretch;gap:.625rem;
+}
+#categories .category-layout[data-layout="hybrid"] .category-group:has(.cg-disclosure:not([hidden])) .category-group-head h2{
+ min-block-size:2.75rem;display:flex;align-items:center;padding-inline-end:3.25rem;
+}
+#categories .category-layout[data-layout="hybrid"] .category-group[data-collapsed="true"]{gap:0}
+#categories .category-layout[data-layout="hybrid"] .category-group[data-collapsed="true"] .category-group-head{margin:0}
+#categories .category-layout[data-layout="hybrid"] #categorySavingSlot .saving-card .cat-budget-list{grid-template-columns:minmax(0,1fr)}
+@media(min-width:70.001rem){
+ #categories .category-layout[data-layout="hybrid"][data-filter-type="all"]{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);
+  grid-template-rows:auto min-content 1fr;
+ }
+ #categories .category-layout[data-layout="hybrid"][data-filter-type="all"]>#categoryDistribution{grid-column:1/-1}
+ #categories .category-layout[data-layout="hybrid"][data-filter-type="all"]>.category-top{grid-column:1;grid-row:2}
+ #categories .category-layout[data-layout="hybrid"][data-filter-type="all"]>#categorySavingSlot{grid-column:1;grid-row:3}
+ #categories .category-layout[data-layout="hybrid"][data-filter-type="all"]>#categoryExpenseSlot{grid-column:2;grid-row:2/span 2}
+ #categories .category-layout[data-layout="hybrid"][data-filter-type="all"] #categoryExpenseSlot .category-cards:not(.income-cards){
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+ #categories .category-layout[data-layout="hybrid"] #categoryDistribution .bd-legend{
+  grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--ux2-layout-gap);
+ }
+}
+@media(prefers-reduced-motion:reduce){#categories .cg-disclosure svg{transition:none}}

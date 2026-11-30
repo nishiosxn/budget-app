@@ -34,3 +34,6 @@ Référence : Unslop, Damir Sokolovsky, CC BY 4.0, https://github.com/heydamir/u
 ## Critères de référence
 Exécuter les tests historiques et une recette Chromium de l'application réelle sur une instance locale jetable. Capturer cinq largeurs en clair/sombre et tester survol, clavier, glissement tactile, filtre et absence de mutation financière lors de la consultation. Mesurer les défauts de géométrie existants sans les masquer ; ils feront l'objet des sous-lots suivants.
 Ce commit n'altère aucun fichier applicatif. Il ne valide pas à lui seul les futures maquettes, ni un iPhone physique.
+
+## UX 2.2 — Disposition et repli
+Répartition pleine largeur, colonne revenus/épargne à gauche, dépenses à droite (desktop > 70rem). À 70rem ou moins, groupes en ordre Revenus/Dépenses/Épargne, revenus et épargne repliés initialement, dépenses ouvertes. Préférences en mémoire uniquement, remises à zéro lors d'un changement de foyer ; filtre ouvre le groupe sans modifier la préférence. Le graphique et les slots conservent leurs identifiants. Les commandes groupées sont masquées avec le contenu, sans changer leurs contrats. Pas de modification des calculs ni du pointer. Les cartes, couleurs et cibles existantes sont réservées aux lots 2.3–2.5.

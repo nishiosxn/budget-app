@@ -54,10 +54,47 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  await grid.locator(".category-filter-banner").waitFor({state:"hidden"});
  assert.equal(await grid.locator(".category-group").count(),3);
  console.log("UX2_BASELINE_HOVER_KEYBOARD_FILTER_OK");
+ const chart=page.locator("#categoryDistribution");
+ const toggle=id=>page.locator('[aria-labelledby="'+id+'"] .cg-disclosure');
+ const boxFor=async selector=>{const b=await page.locator(selector).boundingBox();assert.ok(b,selector);return b};
+ const checkDesktop=async()=>{
+  const [chartBox,income,expense,saving]=await Promise.all(["#categoryDistribution","#categoryIncomeSlot","#categoryExpenseSlot","#categorySavingSlot"].map(boxFor));
+  assert.ok(chartBox.y+chartBox.height<=income.y+1&&income.y<=saving.y&&expense.y===income.y);
+  assert.ok(Math.abs(income.x-saving.x)<=1&&expense.x>income.x+income.width&&expense.width>income.width);
+  assert.ok(await toggle("cg-revenues").isHidden());
+ };
+ await checkDesktop();
+ await page.setViewportSize({width:390,height:844});await settle();
+ assert.equal(await toggle("cg-revenues").getAttribute("aria-expanded"),"false");
+ assert.equal(await toggle("cg-expenses").getAttribute("aria-expanded"),"true");
+ assert.equal(await toggle("cg-savings").getAttribute("aria-expanded"),"false");
+ assert.equal(await row("salary").isHidden(),true);
+ assert.equal(await row("saving").isHidden(),true);
+ await toggle("cg-revenues").focus();await page.keyboard.press("Enter");
+ assert.equal(await row("salary").isVisible(),true);
+ await page.evaluate(()=>renderCategories(metrics()));
+ assert.equal(await toggle("cg-revenues").getAttribute("aria-expanded"),"true");
+ await toggle("cg-revenues").click();
+ await toggle("cg-expenses").click();
+ assert.equal(await row("groceries").isHidden(),true);
+ await chart.locator('.bd-segment[data-bd-key]').first().click();
+ await grid.locator(".category-filter-banner").waitFor();
+ assert.equal(await grid.locator(".category-group").first().getAttribute("data-collapsed"),"false");
+ assert.ok(await grid.locator(".cat-budget-tile:visible").count()>0);
+ await grid.locator("[data-clear-category-filter]").click();
+ assert.equal(await toggle("cg-expenses").getAttribute("aria-expanded"),"false");
+ await toggle("cg-expenses").click();
+ await page.setViewportSize({width:1440,height:960});await settle();await checkDesktop();
+ console.log("UX2_DISCLOSURE_FILTER_DESKTOP_OK");
  for(const theme of ["light","dark"])for(const width of [320,390,768,1440,1920]){
   await page.setViewportSize({width,height:width<600?844:960});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
   await page.waitForFunction(t=>document.documentElement.dataset.budgetTheme===t,theme);
   await page.evaluate(()=>window.scrollTo(0,0));await settle();
+  if(width<=1120){
+   await shot("ux22-collapsed-"+width+"-"+theme);
+   for(const id of ["cg-revenues","cg-savings"]){const b=toggle(id);if(await b.getAttribute("aria-expanded")==="false")await b.click()}
+   await page.evaluate(()=>window.scrollTo(0,0));await settle();
+  }else await checkDesktop();
   const data=await page.evaluate(()=>{
    const root=document.documentElement,rect=e=>e.getBoundingClientRect();
    const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==="visible";
@@ -65,17 +102,18 @@ test("UX2 baseline: actual category page, read-only interactions and local house
    const actions=[...document.querySelectorAll("#categories .cat-tile-icon,#categories .cat-bulk")].filter(visible);
    const groups=[...document.querySelectorAll("#categories .category-group")].filter(visible);
    const tokens=getComputedStyle(document.getElementById("categories"));
-   return {viewport:innerWidth,scrollWidth:root.scrollWidth,tileCount:tiles.length,
+   return {viewport:innerWidth,scrollWidth:root.scrollWidth,pageHeight:root.scrollHeight,tileCount:tiles.length,
     minActionHeight:Math.min(...actions.map(e=>rect(e).height)),minActionWidth:Math.min(...actions.map(e=>rect(e).width)),
     outside:tiles.filter(e=>rect(e).right>innerWidth+1||rect(e).left< -1).map(e=>e.dataset.categoryRow),
     groupWidths:groups.map(e=>Math.round(rect(e).width)),
     groupHeights:groups.map(e=>Math.round(rect(e).height)),
     warning:tokens.getPropertyValue("--sb-warning").trim(),danger:tokens.getPropertyValue("--sb-danger").trim()};
   });
-  assert.equal(data.tileCount,9);
+  assert.equal(data.tileCount,9);assert.ok(data.scrollWidth<=width+1&&data.outside.length===0,JSON.stringify(data));
   measurements.push({theme,width,...data});
   console.log("UX2_BASELINE_LAYOUT",JSON.stringify({theme,width,...data}));
-  await shot("ux2-reference-"+width+"-"+theme);
+  await shot("ux22-expanded-"+width+"-"+theme);
+  if(width<=1120)for(const id of ["cg-revenues","cg-savings"])await toggle(id).click();
  }
  await page.setViewportSize({width:390,height:844});await settle();
  const cdp=await page.context().newCDPSession(page);

@@ -173,6 +173,48 @@ function categoryBulkButtons(type,section,label){
   '<button class="cat-bulk cat-bulk-clear" type="button" data-demo-clear-all data-category-type="'+categoryType+'" data-section="'+sectionName+'" aria-label="Tout vider dans '+name+'" title="Remettre tous les réels à zéro, sans effacer les opérations">'+categoryActionIcon("trash")+'<span>Tout vider</span></button>'+
   '</div>';
 }
+// View-only disclosure; state is scoped to the mounted grid, never saved to finances.
+const categoryDisclosureViews=new WeakMap();
+function syncCategoryGroupDisclosure(host,filter){
+ if(!host?.querySelectorAll||typeof window==="undefined"||!window.matchMedia)return;
+ let view=categoryDisclosureViews.get(host);
+ if(!view){
+  const media=window.matchMedia("(max-width: 70rem)");
+  view={media,preferences:new Map(),filter:null,scope:null};
+  categoryDisclosureViews.set(host,view);
+  const apply=()=>{
+   for(const group of host.querySelectorAll(".category-group")){
+    const id=group.getAttribute("aria-labelledby"),panel=group.querySelector(".category-cards"),heading=group.querySelector("h2");
+    if(!id||!panel||!heading)continue;
+    let button=group.querySelector(".cg-disclosure");
+    if(!button){
+     button=document.createElement("button");button.type="button";button.className="cg-disclosure";
+     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+     heading.after(button);panel.id=id+"-panel";
+     button.setAttribute("aria-controls",panel.id);
+     button.addEventListener("click",()=>{
+      if(!view.media.matches||view.filter)return;
+      view.preferences.set(id,button.getAttribute("aria-expanded")!=="true");apply();
+     });
+    }
+    const expanded=!view.media.matches||!!view.filter||(view.preferences.get(id)??id==="cg-expenses");
+    const wasFocused=group.contains(document.activeElement)&&document.activeElement!==button;
+    button.hidden=!view.media.matches||!!view.filter;
+    button.setAttribute("aria-expanded",String(expanded));
+    button.setAttribute("aria-label",(expanded?"Replier ":"Déplier ")+heading.textContent);
+    group.dataset.collapsed=String(!expanded);
+    if(!expanded&&wasFocused&&!button.hidden)button.focus({preventScroll:true});
+    panel.hidden=!expanded;
+    for(const actions of group.querySelectorAll(".category-group-head .cat-tile-bulk"))actions.hidden=!expanded;
+   }
+  };
+  view.apply=apply;
+  media.addEventListener("change",apply);
+ }
+ const scope=typeof activeHouseholdId==="undefined"?null:activeHouseholdId;
+ if(view.scope!==scope){view.preferences.clear();view.scope=scope}
+ view.filter=filter;view.apply();
+}
 function renderCategories(m){
  const filter=globalThis.SmartBudgetCategoryDistribution?.filter()||null;
  const ids=filter?new Set(filter.ids):null;
@@ -237,6 +279,7 @@ function renderCategories(m){
   document.getElementById("categoryExpenseSlot").innerHTML=visibleExpense;
   document.getElementById("categorySavingSlot").innerHTML=visibleSaving;
   gridHost.dataset.filterType=filter?.type||"all";
+  syncCategoryGroupDisclosure(gridHost,filter);
  }else{
   // DOM-light regression harnesses still use the legacy single target.
   gridHost.innerHTML=banner+visibleIncome+visibleExpense+visibleSaving;
