@@ -25,6 +25,7 @@ for(const f of walk(out)){
  if(f.endsWith(".html")){
   const rel=path.relative(path.dirname(f),out).split(path.sep).join("/")||".";
   s=s.replace(/<script\b[^>]*src=["']https?:[^"']+["'][^>]*>\s*<\/script>/gi,"").replace(/<link\b[^>]*href=["']https?:[^"']+["'][^>]*>/gi,"");
+  s=s.replace(/<(button|input)\b[^>]*\bid=["'](?:cloudCreateInviteBtn|cloudSignOutBtn|migrateLocalBtn|importBtn|importFile|onboardingImportBtn|onboardingImportFile)["'][^>]*>/gi,m=>/\bdisabled\b/.test(m)?m:m.replace(/>$/," disabled>"));
   s=s.replace(/<head[^>]*>/i,m=>m+'\n<meta http-equiv="Content-Security-Policy" content="'+policy+'"><script src="'+rel+'/demo/backend.js"></script><link rel="stylesheet" href="'+rel+'/demo/demo.css">');
   s=s.replace(/V3\.1[^<]*?(?=<\/div>)/g,m=>m.includes("synchronisation")?"V3.1 · démonstration fictive":m);
  }
