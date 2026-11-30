@@ -51,10 +51,50 @@ async function confirm(body,expected){
  if(!same(expected))throw Error("Session modifiée.");
  return {ok:r.ok,status:r.status,body:value};
 }
-globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,confirm,fixtureAtomic,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
+// Only receipt IDs, never prompts or amounts, survive reload for the current household.
+const reconcilePrefix=i=>"smart-budget:assistant-reconcile:"+i.userId+":"+i.householdId+":";
+function reconcileIds(i){
+ const prefix=reconcilePrefix(i);
+ return Array.from({length:localStorage.length},(_,n)=>localStorage.key(n)).filter(k=>k?.startsWith(prefix));
+}
+let reconcileJob=null;
+const syncNode=document.getElementById("nativeReconcileStatus");
+function showReconcile(message){syncNode.hidden=!message;syncNode.textContent=message}
+function receiptVerified(receipt,expected){
+ if(!same(expected))throw Error("Session modifiée.");
+ localStorage.setItem(reconcilePrefix(expected)+receipt.requestId,"1");
+}
+function reconcile(expected=identity()){
+ if(!expected||!same(expected))return Promise.resolve("inactive");
+ let keys;try{keys=reconcileIds(expected)}catch{showReconcile("Reçu à vérifier : stockage indisponible.");return Promise.resolve("error")}
+ if(!keys.length)return Promise.resolve("synced");
+ if(reconcileJob?.scope===scope(expected))return reconcileJob.promise;
+ const entry={scope:scope(expected),promise:null};
+ showReconcile("Reçu vérifié · actualisation du budget en attente.");
+ entry.promise=Promise.resolve().then(async()=>{
+  const outcome=typeof cloudReconcileRemote==="function"?await cloudReconcileRemote(true):"error";
+  if(!same(expected))return "inactive";
+  if(outcome==="synced"){
+   for(const key of keys)localStorage.removeItem(key);
+   showReconcile(reconcileIds(expected).length?"Reçu vérifié · actualisation en attente.":"Reçu vérifié · budget actualisé.");
+  }else if(outcome==="conflict")showReconcile("Reçu vérifié · résous le conflit de synchronisation avant l’actualisation.");
+  else if(outcome==="offline")showReconcile("Reçu vérifié · actualisation à la reconnexion.");
+  else showReconcile("Reçu vérifié · actualisation du budget en attente.");
+  return outcome;
+ }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.");return "error"}).finally(()=>{if(reconcileJob===entry)reconcileJob=null});
+ reconcileJob=entry;return entry.promise;
+}
+onChange(()=>{reconcileJob=null;showReconcile("");const active=identity();if(active)void reconcile(active)});
+window.addEventListener("online",()=>void reconcile());
+window.addEventListener("focus",()=>void reconcile());
+window.addEventListener("storage",e=>{const active=identity();if(active&&e.key?.startsWith(reconcilePrefix(active)))void reconcile(active)});
+window.addEventListener("smart-budget:reconcile",e=>{
+ const active=identity();if(active&&e.detail?.scope===JSON.stringify([active.userId,active.householdId])&&e.detail.outcome==="synced"&&!reconcileJob)void reconcile(active);
+});
+globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,confirm,fixtureAtomic,receiptVerified,reconcile,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
 const scripts=["js/assistant-core.js","preview/assistant/live/category-rules.js","js/assistant-voice.js","preview/assistant/live/review-editor.js","preview/assistant/live/interaction.js","assistant/shared-rules.js","preview/assistant/live/confirmation.js","preview/assistant/live/live-ui.js"];
 const loaded=new Set();let pending=null;
-function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c4";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
+function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c5";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
 function prepare(){
  if(pending)return pending;
  const job=(async()=>{try{for(const path of scripts)if(!loaded.has(path))await load(path);
