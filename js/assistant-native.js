@@ -75,14 +75,13 @@ function reconcile(expected=identity(),force=false){
   const outcome=typeof cloudReconcileRemote==="function"?await cloudReconcileRemote(true):"error";
   if(!same(expected))return "inactive";
   if(outcome==="synced"){
-   entry.finished=true;
    for(const key of keys)localStorage.removeItem(key);
-   showReconcile(reconcileIds(expected).length?"Reçu vérifié · actualisation en attente.":"Reçu vérifié · budget actualisé.");
+   showReconcile(reconcileIds(expected).length?"Reçu vérifié · actualisation en attente.":"Reçu vérifié · budget actualisé.");entry.finished=true;
   }else if(outcome==="conflict")showReconcile("Reçu vérifié · résous le conflit de synchronisation avant l’actualisation.");
   else if(outcome==="offline")showReconcile("Reçu vérifié · actualisation à la reconnexion.");
   else showReconcile("Reçu vérifié · actualisation du budget en attente.");
   return outcome;
- }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.");return "error"}).finally(()=>{if(reconcileJob===entry){reconcileJob=null;if(entry.finished&&same(expected)&&(entry.again||reconcileIds(expected).length))queueMicrotask(()=>void reconcile(expected,entry.again))}});
+ }).catch(()=>{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.");return "error"}).finally(()=>{if(reconcileJob===entry){reconcileJob=null;try{if(entry.finished&&same(expected)&&(entry.again||reconcileIds(expected).length))queueMicrotask(()=>void reconcile(expected,entry.again))}catch{if(same(expected))showReconcile("Reçu vérifié · actualisation à vérifier.")}}});
  reconcileJob=entry;return entry.promise;
 }
 onChange(()=>{reconcileJob=null;showReconcile("");const active=identity();if(active)void reconcile(active)});
