@@ -29,7 +29,7 @@ async function read(path,options,expected){
   // Read only within the current household.
  }else throw Error("Transport non autorisé.");
  if(url.origin!==new URL(SUPABASE_PROJECT_URL).origin||!same(active))throw Error("Session modifiée.");
- const r=await fetch(url.href,{method,headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",signal:AbortSignal.timeout(45000)});
+ const r=await fetch(url.href,{method,headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+active.token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000)});
  let value;try{value=await r.json()}catch{value={}}
  if(!same(active))throw Error("Session modifiée.");
  return {ok:r.ok,status:r.status,body:value};
@@ -37,7 +37,7 @@ async function read(path,options,expected){
 globalThis.SmartBudgetNativeSession=Object.freeze({current,same,onChange,read,publicKey:SUPABASE_PUBLISHABLE_KEY,context:()=>({selectedMonth:identity()?.month})});
 const scripts=["js/assistant-core.js","preview/assistant/live/category-rules.js","js/assistant-voice.js","preview/assistant/live/review-editor.js","preview/assistant/live/interaction.js","assistant/shared-rules.js","preview/assistant/live/confirmation.js","preview/assistant/live/live-ui.js"];
 const loaded=new Set();let pending=null;
-function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c2";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
+function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path+"?v=1c3";s.onload=()=>{loaded.add(path);resolve()};s.onerror=()=>{s.remove();reject(Error("Ressource indisponible"))};document.head.append(s)})}
 function prepare(){
  if(pending)return pending;
  const job=(async()=>{try{for(const path of scripts)if(!loaded.has(path))await load(path);
