@@ -130,3 +130,7 @@
 .chart-planned-point.is-inspected,.chart-real-point.is-inspected{stroke:var(--panel);stroke-width:3;r:5}
 :root[data-budget-theme="dark"] .chart-planned-line{stroke:var(--muted)}
 @media(prefers-reduced-motion:reduce){.sb-chart-tip,.sb-chart-guide{transition:none!important}}
+
+/* UX 1C.7 — explicit theme inheritance for WebKit after a theme switch. */
+:root[data-budget-theme="dark"] body,:root[data-budget-theme="light"] body{color:var(--text);background-color:var(--bg)}
+:root[data-budget-theme="dark"] .brand h1,:root[data-budget-theme="light"] .brand h1{color:var(--text)}
