@@ -61,6 +61,7 @@ function selectTrackingMonth(key,months=annualMetrics(trackingYear).months){
  });
  document.querySelectorAll("#trackingMonths [data-tracking-month]").forEach(row=>row.classList.toggle("current-selected",row.dataset.trackingMonth===key));
  renderTrackingCalendar(m);
+ globalThis.SmartBudgetFinancialGoals?.refreshScope();
 }
 function trackingSchedule(m,today){
  // Expand only the existing occurrences returned by the financial model (honors overrides, exclusions and termination).

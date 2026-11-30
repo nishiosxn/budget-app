@@ -256,7 +256,7 @@ importFile.addEventListener("change",async()=>{
 });
 
 document.getElementById("resetBtn").addEventListener("click",async()=>{
- if(!confirm("Réinitialiser toutes les données budgétaires du foyer V2.9 ? Les comptes, les membres du foyer et ton apparence seront conservés."))return;
+ if(!confirm("Réinitialiser toutes les données budgétaires du foyer V2.9 ? Les comptes, les membres du foyer, les objectifs personnalisés et ton apparence seront conservés."))return;
  const button=document.getElementById("resetBtn"),household=normalizeHousehold(state.household),selectedMonth=state.selectedMonth;
  button.disabled=true;
  try{

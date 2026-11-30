@@ -87,6 +87,11 @@ begin
  assert public.edit_financial_goal(h,g,2,'archive')->>'status'='ok';
  assert (select archived_at is not null from public.financial_goals where id=g);
  assert public.edit_financial_goal(h,g,3,'save','Ancien',120000,0,'2027-06-01')->>'status'='conflict';
+ assert public.restore_financial_goals(h,jsonb_build_array(jsonb_build_object('id',g,'name','Archived','target_cents',120000,'saved_cents',0,'due_date','2027-06-01')))->>'skipped'='1';
+ assert (select archived_at is not null from public.financial_goals where id=g);
+ assert public.restore_financial_goals(h,'[{"id":"60000000-0000-4000-8000-000000000002","name":"Restauré","target_cents":15000,"saved_cents":0,"due_date":"2027-03-01"}]')->>'restored'='1';
+ assert public.restore_financial_goals(h,'[{"id":"60000000-0000-4000-8000-000000000002","name":"Ancien","target_cents":15000,"saved_cents":100,"due_date":"2027-03-01"}]')->>'skipped'='1';
+ assert (select saved_cents=0 from public.financial_goals where id='60000000-0000-4000-8000-000000000002');
 end $$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',true);
 \ir v31-movements-db.sql

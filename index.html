@@ -489,6 +489,10 @@
         <input id="importFile" type="file" accept="application/json,.json" hidden>
       </div>
       <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
+      <h4>Objectifs personnalisés</h4>
+      <p class="settings-copy">Les objectifs sont sauvegardés séparément du budget. Leur restauration ajoute uniquement les objectifs manquants de ce foyer, sans remplacer ni désarchiver les autres.</p>
+      <div class="settings-actions"><button type="button" class="btn btn-ghost" id="financialGoalExport">Exporter les objectifs</button><button type="button" class="btn btn-ghost" id="financialGoalImport">Restaurer les objectifs manquants</button><input id="financialGoalImportFile" type="file" accept=".json,application/json" hidden></div>
+      <p id="financialGoalBackupStatus" role="status" aria-live="polite"></p>
       <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
       </section>
       </div>
@@ -572,9 +576,9 @@
 <script src="js/category-pointer.js?v=ux24" defer></script>
 <script src="js/category-distribution.js?v=ux24" defer></script>
 <script src="js/transactions.js?v=ux5" defer></script>
-<script src="js/settings.js?v=ux4" defer></script>
-<script src="js/tracking.js?v=ux7" defer></script>
-<script src="js/financial-goals.js?v=ux7-goals1" defer></script>
+<script src="js/settings.js?v=ux7-goals2" defer></script>
+<script src="js/tracking.js?v=ux7-goals2" defer></script>
+<script src="js/financial-goals.js?v=ux7-goals2" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>

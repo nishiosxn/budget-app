@@ -228,7 +228,9 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
   // Apply the application's own appearance function without persisting user preferences.
   await page.evaluate(({font,customColor})=>applyUserAppearance({font,color:"custom",customColor},{persistLocal:false}),{font,customColor});
   await settle();
-  await opener.scrollIntoViewIfNeeded();
+  // Resolve the current node inside one synchronous DOM task: a Realtime render can replace rows between locator stability frames.
+  await page.waitForFunction(()=>!!document.querySelector('[data-category-row="groceries"] [data-demo-settings="groceries"]'));
+  await page.evaluate(()=>document.querySelector('[data-category-row="groceries"] [data-demo-settings="groceries"]')?.scrollIntoView({block:"center"}));
   await shot(theme+"-"+font+"-categories-"+width);
   await opener.click();
   await dialog.waitFor({state:"visible"});
