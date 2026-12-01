@@ -24,6 +24,27 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  for(const theme of ["light","dark"])for(const [width,height] of [[320,568],[360,800],[375,812],[390,844],[393,852],[414,896],[430,932],[600,960],[768,1024],[820,1180],[1024,768],[1280,720],[1366,768],[1440,900],[1920,1080],[2560,1440],[3440,1440],[639,844],[640,844],[641,844],[900,850],[901,850],[960,850],[959,850],[353,844],[351,844],[844,390]]){
   await page.setViewportSize({width,height});await inner.waitForFunction(width=>window.innerWidth===width,width);await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
   for(const id of ["overview","categories","history","tracking"]){await selectTab(id);if(id==="overview"){
+ const amountFit=await inner.evaluate(({stress})=>{
+  const elements=[...document.querySelectorAll("#overview .balance-card .balance,#overview .balance-person strong,#overview .kpi-value")].filter(e=>e.getClientRects().length);
+  const check=()=>elements.map(e=>{
+   const range=document.createRange();range.selectNodeContents(e);
+   const r=e.getBoundingClientRect(),rects=[...range.getClientRects()].filter(b=>b.width>0);
+   return {id:e.id,fit:rects.every(b=>b.left>=r.left-1&&b.right<=r.right+1)&&e.scrollWidth<=e.clientWidth+1};
+  });
+  fitOverviewAmounts();
+  const actual=check(),saved=elements.map(e=>e.innerHTML);
+  let large=[];
+  if(stress){
+   elements.forEach(e=>{e.textContent="−12\u202f345\u202f678,90 €"});
+   fitOverviewAmounts();large=check();
+   elements.forEach((e,i)=>{e.innerHTML=saved[i]});fitOverviewAmounts();
+  }
+  const main=document.querySelector(".balance-main").getBoundingClientRect(),people=document.querySelector(".balance-people").getBoundingClientRect();
+  const separated=main.right<=people.left+1||main.bottom<=people.top+1;
+  return {actual,large,separated};
+ },{stress:[320,390,430,640,641,768,900,901,1024,1440].includes(width)});
+ assert.ok(amountFit.separated&&amountFit.actual.length>0&&[...amountFit.actual,...amountFit.large].every(r=>r.fit),JSON.stringify({width,theme,amountFit}));
+ if([320,390,430,768,901,1440].includes(width)&&dir)await frame.locator("#overview .hero-grid").screenshot({path:path.join(dir,theme+"-"+width+"-hero-fit.png"),animations:"disabled"});
  const accountLayout=await inner.evaluate(()=>[...document.querySelectorAll(".people .person")].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,scroll:e.scrollWidth,client:e.clientWidth}}));
  assert.ok(accountLayout.every(r=>r.left>=0&&r.right<=width+1&&r.scroll<=r.client+1),"Account card content fits at "+width);
  if(width<=640&&accountLayout.length===2)assert.ok(accountLayout[1].top>=accountLayout[0].bottom,"Accounts stack on narrow mobile");
