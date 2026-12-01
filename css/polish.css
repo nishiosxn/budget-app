@@ -292,7 +292,7 @@ body{font-size:.9375rem;line-height:1.45}
 #categories .bd-changes{border-top:1px solid var(--line);border-radius:0;padding-top:.5rem}
 #history .history-row{grid-template-columns:2.5rem minmax(0,1fr) max-content 5.5rem;grid-template-areas:"icon title amount actions";gap:.5rem}
 #history .history-actions{display:flex;justify-content:flex-end;gap:0;position:static;align-items:center}
-#history .history-actions>button{display:grid;place-items:center;min-height:2.75rem;min-width:2.75rem;width:2.75rem;height:2.75rem;border-radius:.625rem;font-size:1.25rem}
+#history .history-actions>button{display:grid;place-items:center;min-height:var(--polish-touch-target);min-width:var(--polish-touch-target);width:max(var(--polish-touch-target),2.75rem);height:max(var(--polish-touch-target),2.75rem);border-radius:.625rem;font-size:1.25rem}
 #history .history-actions>button:hover{background:var(--panel-2);color:var(--text)}
 #history .history-actions>button svg{width:1rem;height:1rem}
 #tracking .tracking-table-card{--month-columns:minmax(10.5rem,1.65fr) repeat(5,minmax(0,1fr)) minmax(5.5rem,1fr);padding:0 1rem}
@@ -499,7 +499,6 @@ body{font-size:.9375rem;line-height:1.45}
  #history .history-date{font-size:.75rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
  #history .history-amount{font-size:.8125rem;max-width:5.25rem;white-space:normal;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
  #history .history-actions{display:flex;flex-wrap:nowrap;gap:0;justify-self:end;align-items:center}
- #history .history-actions>button{width:2.75rem;height:2.75rem;min-width:2.75rem;min-height:2.75rem}
 }
 @media(max-width:22rem){
  #history{padding-inline:.75rem}
@@ -515,7 +514,7 @@ body{font-size:.9375rem;line-height:1.45}
  #categories #categoryGrid .category-cards:not(.income-cards){gap:max(12px,var(--polish-gap))}
  #history .history-row{grid-template-columns:2.25rem minmax(0,1fr) minmax(3.75rem,max-content) max(88px,5.5rem)}
  #history .history-actions{align-self:center;justify-self:end;margin:0}
- #history .history-actions>button{flex:0 0 max(44px,2.75rem);width:max(44px,2.75rem);height:max(44px,2.75rem);min-width:var(--polish-touch-target);min-height:var(--polish-touch-target);margin:0}
+ #history .history-actions>button{flex:0 0 max(var(--polish-touch-target),2.75rem);margin:0}
  #history .history-amount,#history .history-icon{align-self:center;margin-block:0}
 }
 @media(max-width:22rem){#history .history-row{grid-template-columns:1.75rem minmax(0,1fr) minmax(3.5rem,max-content) max(88px,5.5rem)}}

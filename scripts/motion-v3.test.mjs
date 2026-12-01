@@ -19,11 +19,11 @@ test("la V3 reprend le moteur V2.9 et ajoute le suivi accessible",()=>{
  const html=read("index.html"),tracking=read("js/tracking.js"),subscriptions=read("js/subscriptions-overview.js");
  assert.match(html,/js\/motion\.js/);
  assert.match(html,/history-filters\.js/);
- assert.match(html,/subscriptions-overview\.js/);
+ assert.doesNotMatch(html,/subscriptions-overview\.js/);
  assert.match(tracking,/data-month-index/);
  assert.match(tracking,/SmartBudgetPolish\?\.chartHover\(host,months\)/);
  const polish=read("js/polish.js");
- assert.match(polish,/function chartHover\(host,months\)/);
+ assert.match(polish,/function attachPolishChart\(host,months\)/);
  assert.match(polish,/ArrowLeft/);
  assert.match(polish,/pointermove/);
  assert.match(subscriptions,/sb-subscription-secondary/);
