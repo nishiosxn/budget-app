@@ -120,6 +120,25 @@
    ' aria-label="'+esc(title)+'" aria-pressed="'+String(ui.selected===item.key)+'"'+
    ' style="--bd-segment-color:'+item.color+';--bd-used:'+Math.max(0,Math.min(100,info.planned>0?info.used/info.planned*100:0))+'%;flex-grow:'+item.amount+'"></button>';
  }
+ // Mobile presentation, same data; 0 = 12 o'clock, increasing counter-clockwise.
+ function ringPoint(f){const a=f*2*Math.PI;return [(100-76*Math.sin(a)).toFixed(4),(100-76*Math.cos(a)).toFixed(4)]}
+ function ringArc(start,end){
+  const first=ringPoint(start),last=ringPoint(end),span=end-start;
+  if(span<=0)return "";
+  if(span>=.999999)return "M"+first.join(" ")+" A76 76 0 0 0 "+ringPoint(start+.5).join(" ")+" A76 76 0 0 0 "+last.join(" ");
+  return "M"+first.join(" ")+" A76 76 0 "+(span>.5?1:0)+" 0 "+last.join(" ");
+ }
+ function mobileRing({segments,used,planned,remaining,over=0,saving=false,label=""}){
+  const total=segments.reduce((n,s)=>n+s.value,0);let cursor=0,marks="",seen=new Set();
+  for(const s of segments){if(s.value<=0||total<=0)continue;const start=cursor;cursor=Math.min(1,cursor+s.value/total);const item=s.item,b=item.remaining?null:usageFor(item);
+   const title=item.remaining?item.name+" : "+money(item.amount):item.name+" · "+b.label+" "+money(b.used)+" · prévu "+money(b.planned);
+   marks+='<g class="bd-ring-segment'+(s.remainder?' bd-ring-remainder':'')+(ui.selected===item.key?' is-active':'')+'" data-bd-key="'+esc(item.key)+'" data-ring-start="'+start+'" data-ring-end="'+cursor+'" role="button" tabindex="'+(seen.has(item.key)?-1:0)+'" aria-label="'+esc(title)+'" aria-pressed="'+(ui.selected===item.key)+'"><path d="'+ringArc(start,cursor)+'" stroke="'+(s.remainder?'var(--bd-ring-rail)':item.color)+'" /></g>';seen.add(item.key);
+  }
+  const center=planned>0?percent(used,planned):"—",caption=saving?"Épargné":ui.scope==="income"?"Reçu":"Utilisé";
+  const note=over>0?(ui.scope==="expense"?"Hors budget":"Au-dessus du prévu"):ui.scope==="income"?"À recevoir":"Budget restant";
+  return '<div class="bd-mobile-ring'+(saving?' bd-mobile-ring-saving':'')+'"><div class="bd-ring-face"><svg class="bd-ring-chart" viewBox="0 0 200 200" role="group" aria-label="'+esc((label||caption)+' : '+money(used)+' sur '+money(planned))+'"><circle class="bd-ring-rail" cx="100" cy="100" r="76" />'+marks+'</svg><div class="bd-ring-center" aria-hidden="true"><strong>'+esc(center)+'</strong><span>'+caption+'</span></div></div>'+
+   (saving?'':'<div class="bd-ring-result"><span>'+esc(planned<=0&&used>0?"Sans budget prévu":note)+'</span><strong>'+esc(money(over||remaining))+'</strong></div>')+'</div>';
+ }
  function actualTrack(model){
   const items=[...model.items];
   const known=new Set(items.flatMap(item=>item.ids));
@@ -137,8 +156,9 @@
   const track=total>0?'<div class="bd-track-wrap"><div class="bd-track bd-track-actual" role="group" aria-label="Réel puis reste du budget">'+
    positive.map(({item,used})=>itemMarkup(item,model.total).replace(/flex-grow:[^"]+/, "flex-grow:"+used).replace(/--bd-used:[^;]+/,"--bd-used:100%")).join("")+
    (remaining>0?'<button type="button" class="bd-segment bd-remainder" data-bd-key="'+restItem.key+'" aria-label="'+esc(restItem.name+" : "+money(remaining))+'" style="flex-grow:'+remaining+'"></button>':"")+
-   '</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':'<div class="bd-empty">Aucun montant renseigné.</div>';
-  return {track,net,remaining,over,adjustment:net-gross};
+   '</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':'<div class="bd-empty">Aucun montant renseigné.</div><div class="bd-tooltip" role="tooltip" hidden></div>';
+  const ring=mobileRing({segments:[...positive.map(({item,used})=>({item,value:used})),...(remaining>0?[{item:restItem,value:remaining,remainder:true}]:[])],used:net,planned:model.total,remaining,over});
+  return {track:track+ring,net,remaining,over,adjustment:net-gross};
  }
  function savingsTrack(){
   const categories=visibleSavingCategories();
@@ -158,6 +178,7 @@
    '<div class="bd-saving-money"><strong>'+esc(money(b.used))+'</strong><span> / '+esc(money(b.planned))+'</span></div>'+
    '<div class="bd-track-wrap"><div class="bd-track bd-saving-track" role="group" aria-label="'+esc(item.name)+'">'+
    '<button type="button" class="bd-segment" data-bd-key="'+esc(item.key)+'" aria-label="'+esc(item.name+" · Épargné "+money(b.used)+" sur "+money(b.planned))+'" aria-pressed="'+(ui.selected===item.key)+'" style="--bd-segment-color:'+item.color+';--bd-used:'+ratio+'%;flex-grow:1" '+(!item.ids.length?"disabled":"")+'></button></div></div>'+
+   mobileRing({segments:[{item,value:Math.max(0,b.used)},{item,value:Math.max(0,b.remaining),remainder:true}],used:b.used,planned:b.planned,remaining:Math.max(0,b.remaining),over:Math.max(0,-b.remaining),saving:true,label:item.name})+
    '<span class="bd-saving-foot">'+esc(b.planned<=0?"Aucun objectif prévu":b.remaining<0?money(-b.remaining)+" au-dessus du prévu":money(b.remaining)+" à épargner")+'</span></div>';
   }).join("")+'<div class="bd-tooltip" role="tooltip" hidden></div></div>';
  }
@@ -240,7 +261,7 @@
   if(focus&&host.querySelectorAll){
    const fields=["bdScope","bdLevel","bdKey","bdAction","bdSortTrigger"];
    const key=fields.find(k=>focus[k]!==undefined);
-   if(key){const next=[...host.querySelectorAll("button")].find(b=>b.dataset[key]===focus[key]&&b.className===focusClass)||[...host.querySelectorAll("button")].find(b=>b.dataset[key]===focus[key]);next?.focus({preventScroll:true})}
+   if(key){const controls=[...host.querySelectorAll("button,.bd-ring-segment")].filter(b=>b.getClientRects().length);const next=controls.find(b=>b.dataset[key]===focus[key]&&b.getAttribute("class")===String(focusClass?.baseVal??focusClass))||controls.find(b=>b.dataset[key]===focus[key]);next?.focus({preventScroll:true})}
   }
  }
  function updateGrid(){if(typeof renderCategories==="function"&&typeof metrics==="function")renderCategories(metrics())}
@@ -256,7 +277,7 @@
    node.classList.toggle("is-previewed",node.dataset.bdKey===key);
    node.classList.toggle("is-dimmed",!!key&&node.dataset.bdKey!==key);
   });
-  const tip=host.querySelector(".bd-tooltip"),segMatch=[...host.querySelectorAll(".bd-segment")].find(el=>el.dataset.bdKey===key),track=segMatch?.closest(".bd-track")||host.querySelector(".bd-track");
+  const tip=host.querySelector(".bd-tooltip"),segMatch=[...host.querySelectorAll(".bd-segment,.bd-ring-segment")].find(el=>el.dataset.bdKey===key&&el.getClientRects().length),track=segMatch?.closest(".bd-track,.bd-ring-chart")||host.querySelector(".bd-track");
   if(!tip||!track)return;
   const item=ui.items.find(v=>v.key===key);
   if(!item){tip.hidden=true;return}
@@ -301,7 +322,7 @@
   if(!host||host.dataset.bound==="1")return;
   host.dataset.bound="1";
   host.addEventListener("click",event=>{
-   const b=event.target.closest("button");if(!b||!host.contains(b))return;
+   const b=event.target.closest("button,.bd-ring-segment[data-bd-key]");if(!b||!host.contains(b))return;
    if(b.dataset.bdSortTrigger!==undefined){
     const menu=host.querySelector("[data-bd-sort-menu]");
     if(menu?.hidden)openSort(host);else closeSort(host,true);
@@ -348,6 +369,8 @@
    ui.hovered=null;tooltipFor(null);
   });
   host.addEventListener("keydown",event=>{
+   const ring=event.target.closest?.(".bd-ring-segment[data-bd-key]");
+   if(ring&&["Enter"," "].includes(event.key)){event.preventDefault();chooseBudgetSegment(ring.dataset.bdKey);return}
    const menu=host.querySelector("[data-bd-sort-menu]");
    const inSort=event.target.closest(".bd-sort-picker");
    if(inSort&&event.key==="Escape"&&menu&&!menu.hidden){event.preventDefault();closeSort(host,true);return}
