@@ -1882,3 +1882,28 @@ html.sb-follow-enabled #categories .bd-tooltip{
  #categories #categoryGrid .cat-budget-tile:not(:has(.sb-row-menu[open]))>:is(.cat-progress-row,.cat-details){grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){#categories #categoryGrid :is(.sb-row-menu,.sb-bulk-menu) *{transition:none!important}}
+
+/* Reconciliation polish from the first browser captures: avoid empty grid cells. */
+#categories #categoryGrid[data-layout="hybrid"] #categoryExpenseSlot .category-cards:not(.income-cards){
+ grid-template-columns:minmax(0,1fr);row-gap:.75rem;
+}
+#categories #categoryGrid #categoryExpenseSlot .cat-family-block{
+ padding-block:.5rem;border-block-end:1px solid var(--line);
+}
+#categories #categoryGrid #categoryExpenseSlot .cat-family-block:last-child{border-block-end:0}
+#categories #categoryGrid #categoryExpenseSlot .cat-family-block>.cat-section-head{
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.5rem;
+}
+#categories #categoryGrid #categoryExpenseSlot .cat-family-block>.cat-section-head:has(.sb-bulk-menu[open]){
+ grid-template-columns:minmax(0,1fr);
+}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .sb-row-menu .cat-tile-actions{
+ justify-content:flex-start;gap:.25rem;flex-wrap:wrap;
+}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .sb-row-menu .cat-tile-icon{
+ display:flex;align-items:center;justify-content:center;flex:1 1 5rem;inline-size:auto;block-size:auto;min-block-size:2.75rem;min-inline-size:2.75rem;padding:.375rem;gap:.25rem;
+}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .sb-row-menu .cat-tile-icon svg{flex:none}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .sb-row-menu .cat-tile-icon::after{overflow-wrap:anywhere}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .sb-bulk-menu{min-width:0;max-width:100%;margin:0}
+#categories #categoryGrid :is(#categoryIncomeSlot,#categoryExpenseSlot,#categorySavingSlot) .sb-bulk-menu[open]{min-width:min(100%,12rem)}

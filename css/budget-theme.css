@@ -449,3 +449,9 @@
 #tracking .tracking-calendar-card{padding:.625rem .875rem}
 @media(max-width:40rem){#overview .person-opening{flex:1 1 100%}#overview .watch-status{grid-template-columns:minmax(0,1fr) minmax(0,7.5rem)}#overview .overview-ledger>.overview-indicator{padding:.625rem .75rem}}
 @media(max-width:22rem){#overview .overview-ledger>.overview-indicator+.overview-indicator{border-inline-start:0;border-top:1px solid var(--line)}}
+
+/* Keep reset visible whenever a search/filter is active, even with filters closed. */
+#history .history-toolbar:has(#historyResetFilters:not([hidden])) .sb-history-filters>summary{color:var(--accent-ink)}
+#history #historyResetFilters{min-height:2.75rem;justify-self:start}
+#overview .watch-metric{grid-template-rows:minmax(1.75rem,auto) .25rem}
+#overview .watch-metric .watch-pill{display:grid;place-items:center;min-height:1.75rem}
