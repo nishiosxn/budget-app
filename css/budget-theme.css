@@ -403,3 +403,49 @@
 #financialGoalList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.75rem}
 #financialGoalList .financial-goal-row{border:1px solid var(--line);border-radius:.625rem;padding:.875rem;min-width:0;background:var(--panel)}
 #financialGoalList>.empty{grid-column:1/-1}
+
+/* UI reconciliation: calm surfaces, one primary financial moment. */
+#overview .hero-grid{gap:clamp(.5rem,1vw,.875rem)}
+#overview .hero-grid>.balance-card{min-width:0}
+#overview .balance-summary{font-size:.8125rem;line-height:1.4}
+#overview .overview-ledger{gap:0!important;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden}
+#overview .overview-ledger>.overview-indicator{border:0;border-radius:0;box-shadow:none;background:transparent;padding:.75rem 1rem}
+#overview .overview-ledger>.overview-indicator+.overview-indicator{border-inline-start:1px solid var(--line)}
+#overview .overview-indicator strong{font-size:clamp(1.05rem,.9rem + .55vw,1.5rem);margin-block:.25rem}
+#overview .overview-indicator h2{font-size:.8125rem}
+#overview .overview-indicator p{font-size:.75rem}
+#overview .person-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem}
+#overview .person-identity{display:flex;align-items:center;gap:.5rem;min-width:0}
+#overview .person-identity .avatar{flex:0 0 2.25rem}
+#overview .person-identity .person-name{font-size:.9375rem;color:var(--text);overflow-wrap:anywhere}
+#overview .person-opening{min-height:2.75rem;max-width:100%;text-align:start;font-size:.75rem}
+#overview .watch-status{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9rem);align-items:center;gap:.5rem .75rem;width:100%}
+#overview .watch-copy{min-width:0;overflow-wrap:anywhere}
+#overview .watch-title{font-size:.875rem;line-height:1.3}
+#overview .watch-sub{font-size:.75rem;line-height:1.35}
+#overview .watch-metric{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;align-content:center;gap:.25rem;min-width:0}
+#overview .watch-metric .watch-pill{width:100%;box-sizing:border-box;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:.75rem;padding:.25rem .375rem;border-radius:.375rem}
+#overview .watch-gauge{display:block;width:100%;height:.25rem;border-radius:999px;background:var(--line);overflow:hidden}
+#overview .watch-gauge>i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+#overview .watch-gauge.warn>i{background:var(--warning,var(--accent))}
+#overview .watch-gauge.danger>i{background:var(--expense)}
+#history .history-toolbar{padding:clamp(.75rem,1.2vw,1rem);gap:.5rem}
+#history .sb-history-filters{margin:0;min-width:0}
+#history .sb-history-filters>summary{min-height:2.75rem;display:flex;align-items:center;gap:.5rem;cursor:pointer;list-style:none;color:var(--text);font-size:.875rem;font-weight:600}
+#history .sb-history-filters>summary::after{content:"＋";margin-inline-start:auto;color:var(--muted)}
+#history .sb-history-filters[open]>summary::after{content:"−"}
+#history .sb-history-filters>summary::-webkit-details-marker{display:none}
+#history .sb-history-filters>summary:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+#history .sb-history-filters[open] .history-filter-fields{margin-block:.25rem .5rem}
+#history .history-day-heading{padding:.625rem .25rem .375rem;font-size:.8125rem}
+#history .history-row{padding-block:.375rem}
+#history .history-icon{background:var(--panel-2);color:var(--muted)}
+#history .history-amount{font-variant-numeric:tabular-nums}
+#tracking .tracking-head{margin-block-end:.75rem}
+#tracking .tracking-chart-card{box-shadow:none}
+#tracking .tracking-kpi:not(.tracking-balance){background:var(--panel);box-shadow:none}
+#tracking .tracking-kpi{min-height:5.5rem;padding:.75rem .875rem}
+#tracking .tracking-kpi>strong{font-variant-numeric:tabular-nums}
+#tracking .tracking-calendar-card{padding:.625rem .875rem}
+@media(max-width:40rem){#overview .person-opening{flex:1 1 100%}#overview .watch-status{grid-template-columns:minmax(0,1fr) minmax(0,7.5rem)}#overview .overview-ledger>.overview-indicator{padding:.625rem .75rem}}
+@media(max-width:22rem){#overview .overview-ledger>.overview-indicator+.overview-indicator{border-inline-start:0;border-top:1px solid var(--line)}}

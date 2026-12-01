@@ -192,6 +192,7 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  await two.emulateMedia({colorScheme:"light",reducedMotion:"reduce"});
  await two.locator('[data-tab="overview"]').click();
  await one.locator('[data-tab="categories"]').click();
+ await one.locator('details.sb-bulk-menu:has([data-demo-fill-all][data-section="Obligatoires"])>summary').click();
  await one.locator('[data-demo-fill-all][data-section="Obligatoires"]').click();
  try{await waitText(two,"#expenseTotal",/340,02/)}
  catch(error){
@@ -236,6 +237,7 @@ test("actual Smart Budget pages create, sync, undo and recover across two Chromi
  await historyTitle.click();
  await two.locator("#modalBackdrop").waitFor({state:"visible"});
  await two.locator("#closeModal").click();
+ if(!await two.locator(".sb-history-filters").evaluate(e=>e.open))await two.locator(".sb-history-filters>summary").click();
  await two.locator("#historySortFilter").selectOption("amount-desc");
  assert.equal(await two.locator("#historyList .history-day-heading").count(),0);
  await two.locator("#historySortFilter").selectOption("newest");

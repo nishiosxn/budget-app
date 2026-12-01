@@ -87,7 +87,10 @@ test("native assistant mounts inline, validates read-only drafts and rejects sta
   const startup=performance.now();await page.goto(origin+"/");
   console.log("NATIVE_STARTUP_MS",Math.round(performance.now()-startup));
   await snap("unslop-initial-desktop");
+  assert.equal(await page.locator("#pilotExamples button:visible").count(),0);
+  await page.locator("#pilotExamples>summary").click();
   assert.equal(await page.locator("#pilotExamples button:visible").count(),3);
+  await page.locator("#pilotExamples>summary").click();
   assert.equal(await page.evaluate(()=>typeof SmartBudgetNativeController),"undefined");
   assert.equal(requests.length,0);
   assert.equal(await page.locator("#nativeAssistant #sbAssistantResult").count(),1);
