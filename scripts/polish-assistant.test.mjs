@@ -28,6 +28,31 @@ test("signed, ambiguous or calendar-invalid instructions cannot become a draft",
  }
 });
 
+test("dates after the amount are removed from the label and kept on the operation",()=>{
+ for(const [text,date] of [
+  ["J’ai dépensé 28 € chez Lidl le 12 novembre","2026-11-12"],
+  ["J'ai dépensé 28 € chez Lidl le 12/11/2026.","2026-11-12"],
+  ["J'ai dépensé 28 € chez Lidl il y a 2 jours","2026-11-29"]
+ ]){
+  const op=operation(text);
+  assert.equal(op.date,date);
+  assert.equal(op.label,"Lidl");
+  assert.equal(op.amountCents,2800);
+ }
+ const recurring=operation("Le 12 novembre, j’ai dépensé 28 € chez Lidl chaque mois");
+ assert.equal(recurring.date,"2026-11-12");
+ assert.equal(recurring.frequency,"monthly");
+});
+
+test("competing dates cannot be mistaken for part of a merchant name",()=>{
+ for(const text of [
+  "Hier j’ai dépensé 28 € chez Lidl le 12 novembre",
+  "J'ai dépensé 28 € chez Lidl le 12 novembre ou le 13 novembre",
+  "Le 12 novembre, j'ai dépensé 28 € chez Lidl il y a 2 jours",
+  "J'ai dépensé 28 € chez Lidl le 13/13/2026"
+ ])assert.equal(parse(text).kind,"clarify",text);
+});
+
 test("category creation, budgets, income and supported savings transfer retain their semantics",()=>{
  assert.equal(parse("Crée une catégorie Gundam avec un budget de 90 €").budgetCents,9000);
  assert.equal(operation("Augmente mon budget Courses de 10 €").planMode,"increase");

@@ -10,15 +10,31 @@
    return clarify("Précise s’il s’agit d’un remboursement ou d’un ajustement. Ta demande contient un montant négatif.");
   }
   text=text.replace(/\d{1,3}(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?\b))/giu,amount=>amount.replace(/ /g,""));
-  const prefix=text.match(/^le (\d{1,2}) ([\p{L}]+)(?: (\d{4}))?,?\s+/iu);
+  const explicitDate=/\ble\s+(?:(\d{1,2})\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)(?:\s+(\d{4}))?|(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?)(?![\p{L}\d/])/giu;
+  const relativeDate=/\b(?:avant-hier|hier|aujourd'hui|il y a (\d{1,4}) jours?)\b/giu;
+  const dates=[...text.matchAll(explicitDate)];
+  const relatives=[...text.matchAll(relativeDate)];
+  if(dates.length+relatives.length>1)return clarify("Indique une seule date pour cette opération.");
   let date;
-  if(prefix){
-   const month=months.indexOf(prefix[2].toLowerCase().normalize("NFD").replace(/\p{M}/gu,""))+1;
-   date=(prefix[3]||context.today.slice(0,4))+"-"+String(month).padStart(2,"0")+"-"+prefix[1].padStart(2,"0");
-   text=text.slice(prefix[0].length);
-   if(!month||!core.validDate(date)||date>context.today||/\b(?:hier|aujourd'hui)\b/iu.test(text)){
-    return clarify("Indique une seule date passée ou celle d’aujourd’hui.");
-   }
+  const explicit=dates[0];
+  const relative=relatives[0];
+  if(explicit){
+   const [,day,month,year,numericDay,numericMonth,numericYear]=explicit;
+   const monthNumber=month
+    ?months.indexOf(month.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase())+1
+    :Number(numericMonth);
+   date=(year||numericYear||context.today.slice(0,4))+"-"+String(monthNumber).padStart(2,"0")+"-"+(day||numericDay).padStart(2,"0");
+  }else if(relative?.[1]){
+   const target=new Date(context.today+"T00:00:00Z");
+   target.setUTCDate(target.getUTCDate()-Number(relative[1]));
+   date=target.toISOString().slice(0,10);
+  }
+  if(date){
+   if(!core.validDate(date)||date>context.today)return clarify("Indique une date passée ou celle d'aujourd'hui.");
+   const match=explicit||relative;
+   const before=text.slice(0,match.index).trimEnd().replace(/[,;:]$/u,"");
+   const after=text.slice(match.index+match[0].length).trimStart().replace(/^[,;:]\s*/u,"");
+   text=[before,after].filter(Boolean).join(" ").replace(/\s+([.!?]$)/u,"$1");
   }
   if(/\bvirement\b|\btransf[eé]r/i.test(text)&&!/\b(?:livret|compte [eé]pargne)\b/i.test(text)){
    return clarify("Les transferts entre comptes courants sont indisponibles. Un transfert vers un livret peut être préparé comme épargne.");
@@ -33,7 +49,7 @@
    }]},context);
   }
   const repeat=text.match(/\s+(?:chaque mois|tous les mois|par mois)[.!?]?$/iu);
-  if(!parsed&&repeat&&!date){
+  if(!parsed&&repeat){
    const single=core.quickCommand(text.slice(0,repeat.index),context);
    const op=single?.value?.operations?.[0];
    if(single?.ok&&single.value.operations.length===1&&["expense","income"].includes(op?.kind)){
@@ -50,7 +66,7 @@
   }
   const op={...parsed.value.operations[0]};
   if(date){
-   if(op.kind==="plan"||op.frequency!=="once")return clarify("Précise le mois du budget ou le départ de la récurrence.");
+   if(op.kind==="plan")return clarify("Précise le mois du budget.");
    op.date=date;
   }
   const result=core.validateReview({kind:"draft",operations:[op]},context);
