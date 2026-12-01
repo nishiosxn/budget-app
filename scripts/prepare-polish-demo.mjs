@@ -4,7 +4,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 const dir=path.dirname(fileURLToPath(import.meta.url));
 export function build(output,assetBase="https://nishiosxn.github.io/budget-app/v3.1/polish/app/"){
- if(!/^(https:\/\/nishiosxn\.github\.io\/budget-app\/v3\.1\/polish\/app\/|http:\/\/127\.0\.0\.1:\d+\/demo\/app\/)$/.test(assetBase))throw Error("Invalid asset base");
+ if(!/^(https:\/\/nishiosxn\.github\.io\/budget-app\/v3\.1\/(?:polish|rc2)\/app\/|http:\/\/127\.0\.0\.1:\d+\/demo\/app\/)$/.test(assetBase))throw Error("Invalid asset base");
  const out=path.resolve(output),cwd=fs.realpathSync(process.cwd());if(out===cwd||out.startsWith(cwd+path.sep)||fs.existsSync(out))throw Error("New output directory outside checkout required");
  const sourceSha=execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();const listing=execFileSync("git",["ls-tree","-r","--name-only",sourceSha],{encoding:"utf8"}).trim().split("\n");
  const paths=listing.filter(p=>p==="index.html"||/^(js\/[a-zA-Z0-9_-]+\.js|css\/[a-zA-Z0-9_-]+\.css|icons\/[a-zA-Z0-9_.-]+\.(svg|png|ico|webp))$/.test(p)).filter(p=>p!=="js/pwa.js");
