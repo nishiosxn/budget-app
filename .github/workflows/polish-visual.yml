@@ -13,6 +13,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'work/v3.1-polish'
     name: Visual demo (${{ matrix.browser }})
     runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
     timeout-minutes: 14
     strategy:
       fail-fast: false
@@ -23,12 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install browser
-        run: |
-          npm install --no-save --no-package-lock playwright@1.55.0
-          npx playwright install --with-deps "$BROWSER"
-        env:
-          BROWSER: ${{ matrix.browser }}
+      - name: Install Playwright matching the browser image
+        run: npm install --no-save --no-package-lock playwright@1.55.0
       - name: Exercise the isolated demo
         run: node --test scripts/polish-demo-browser.mjs
         env:
