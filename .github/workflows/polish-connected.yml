@@ -46,6 +46,10 @@ jobs:
           ')
           psql "$db_url" -X -f scripts/polish-connected/schema.sql
           node --test scripts/polish-connected/roundtrip.mjs
+      - name: Restore all fixture tables into a separate database
+        env:
+          SB_POLISH_STACK: ${{ runner.temp }}/polish-stack/status.json
+        run: node scripts/polish-connected/restore.mjs
       - name: Stop disposable Supabase
         if: always()
         shell: bash
