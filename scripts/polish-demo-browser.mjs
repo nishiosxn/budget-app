@@ -43,7 +43,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
    const planned=c?.budget>0,over=planned&&c.actual>c.budget,rest=c?.budget-c?.actual,expectedWidth=planned?Math.min(100,Math.max(0,c.pct)):0;
    const expectedStatus=!planned?"Sans budget":over?"+"+euro(Math.abs(rest))+" · Dépassement":euro(rest)+" restant";
    const correct=!!c&&label.textContent===c.name&&actual.textContent===euro(c.actual)&&meta.firstElementChild.textContent===(planned?"Prévu "+euro(c.budget):"Aucun budget prévu")&&meta.lastElementChild.textContent===expectedStatus&&!!fill&&Math.abs(parseFloat(fill.style.width)-expectedWidth)<.00001&&fill.classList.contains("over")===over;
-   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&mb.bottom<=tb.top+1,fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
+   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&Math.max(lb.bottom,ab.bottom)<=tb.top+1&&tb.bottom<=mb.top+1&&getComputedStyle(r).backgroundColor==='rgba(0, 0, 0, 0)',fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
   });
   return {count:rows.length,expected:expected.length,info};
  });
