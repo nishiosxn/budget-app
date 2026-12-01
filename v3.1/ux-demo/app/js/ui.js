@@ -27,10 +27,10 @@ function renderOverviewIndicators(m){
  const total=document.getElementById("overviewAccountTotal"),note=document.getElementById("overviewAccountNote");
  const solo=householdIsSolo(),known=m.openingBDefined&&(solo||m.openingADefined);
  total.textContent=known?euro(m.accountBalanceB+(solo?0:m.accountBalanceA)):"—";
- note.textContent=known?"Soldes de départ + mouvements du budget, récurrences comprises. Non connecté à la banque.":"Renseigne "+(solo?"le solde de départ":"les soldes de départ")+" ci-dessous.";
+ note.textContent=known?"Inclut les récurrences · non connecté à la banque.":"Renseigne "+(solo?"le solde de départ":"les soldes de départ")+"." ;
 }
 function renderSections(m){const sections=["Obligatoires","Abonnements","Vie courante"];document.getElementById("sectionCards").innerHTML=sections.map(s=>{const cats=visibleExpenseCategories().filter(c=>c.section===s),planned=sum(cats.map(c=>c.budget)),actual=sum(EXPENSE_CATEGORIES.filter(c=>!c.saving&&c.section===s).map(c=>m.expMap[c.id]||0))+sum(Object.values(LEGACY_CATEGORY_DEFS).filter(c=>c.type==="expense"&&c.section===s).map(c=>m.expMap[c.id]||0)),pct=planned?actual/planned*100:(actual?100:0),over=actual>planned;return `<article class="card budget-card"><div class="budget-card-head"><h3>${s}</h3><span class="${over?'row-value exp':'row-sub'}">${Math.round(pct)}%</span></div><div class="nums"><strong>${euro(actual)}</strong> / ${euro(planned)}</div><div class="progress ${over?'over':''}"><span style="width:${Math.min(pct,100)}%"></span></div><div class="budget-foot">${over?`Dépassement de ${euro(actual-planned)}`:`Il reste ${euro(Math.max(planned-actual,0))}`}</div></article>`}).join("")}
-function renderTop(m){const items=visibleExpenseCategories().map(c=>{const actual=m.expMap[c.id]||0,pct=c.budget>0?actual/c.budget*100:(actual>0?999:0);return {...c,actual,pct}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);document.getElementById("topCategories").innerHTML=items.length?items.map(c=>{const over=c.budget>0&&c.actual>c.budget,remaining=c.budget>0?c.budget-c.actual:0,label=over?`Dépassé de ${euro(Math.abs(remaining))}`:c.budget>0?`Il reste ${euro(Math.max(remaining,0))}`:"Aucun budget prévu",pill=over?"danger":c.pct>=90?"warn":"ok";return `<div class="row"><div class="watch-status"><div class="watch-copy"><div class="watch-title">${escapeHtml(c.name)}</div><div class="watch-sub">${euro(c.actual)} / ${euro(c.budget)}</div></div><span class="watch-pill ${pill}">${label}</span></div></div>`}).join(""):`<div class="empty">Tout est dans les budgets ce mois-ci.</div>`}
+function renderTop(m){const items=visibleExpenseCategories().map(c=>{const actual=m.expMap[c.id]||0,pct=c.budget>0?actual/c.budget*100:(actual>0?999:0);return {...c,actual,pct}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);document.getElementById("topCategories").innerHTML=items.length?items.map(c=>{const over=c.budget>0&&c.actual>c.budget,remaining=c.budget>0?c.budget-c.actual:0,label=over?`Dépassé de ${euro(Math.abs(remaining))}`:c.budget>0?`Il reste ${euro(Math.max(remaining,0))}`:"Aucun budget prévu",pill=over?"danger":c.pct>=90?"warn":"ok";return `<div class="row"><div class="watch-status"><div class="watch-copy"><div class="watch-title">${escapeHtml(c.name)}</div><div class="watch-sub">${euro(c.actual)} / ${euro(c.budget)}</div></div><div class="watch-metric"><span class="watch-pill ${pill}">${label}</span>${c.budget>0?`<span class="watch-gauge ${pill}" aria-hidden="true"><i style="width:${Math.max(0,Math.min(c.pct,100))}%"></i></span>`:""}</div></div></div>`}).join(""):`<div class="empty">Tout est dans les budgets ce mois-ci.</div>`}
 function sortedTransactions(m){return [...m.tx].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.id).localeCompare(String(a.id)))}
 function transactionPresentation(t){const c=catById(t.category,t.type),amount=Number(t.amount)||0,saving=t.type==="expense"&&!!c?.saving;let cls,icon,prefix;if(saving){cls="saving";icon="↗";prefix=amount>=0?"+":"−"}else if(t.type==="income"){cls=amount>=0?"inc":"exp";icon=amount>=0?"+":"−";prefix=amount>=0?"+":"−"}else{cls=amount>=0?"exp":"inc";icon=amount>=0?"−":"+";prefix=amount>=0?"−":"+"}return {c,amount,saving,cls,icon,prefix}}
 function transactionTitle(t){const c=catById(t.category,t.type),label=String(t.label||"").trim();return label||c?.name||"Catégorie"}
@@ -141,6 +141,10 @@ function categoryRow(c,actual,type,m){
  const isSaving=type==="expense"&&!!c.saving;
  const current=Number(actual)||0,planned=Number(c.budget)||0,canFill=planned>.005;
  const details=categoryDetailsMarkup(c,type,m),open=!!details.open;
+ const progress=categoryProgressMarkup(c,current,type);
+ const alert=type==="expense"&&!isSaving&&current>.005&&(planned<=.005||current/planned>=.75);
+ const showProgress=alert||(isSaving&&planned>.005);
+ const menuKey=escapeHtml(type+":"+c.id);
  const stateClass=planned>.005&&Math.abs(current-planned)<.005?"is-matched":Math.abs(current)<.005?"is-empty":"is-different";
  const nameMarkup=details.count
   ?'<button class="cat-tile-name cat-name-toggle" type="button" data-category-details-toggle="'+escapeHtml(c.id)+'" data-category-type="'+type+'" aria-expanded="'+(open?"true":"false")+'" aria-label="'+(open?"Masquer":"Afficher")+' les '+details.count+' opérations de '+escapeHtml(c.name)+'"><span class="cat-name">'+escapeHtml(c.name)+'</span><svg class="cat-detail-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></button>'
@@ -149,14 +153,14 @@ function categoryRow(c,actual,type,m){
  const fillAction=canFill?'<button class="cat-tile-icon cat-tile-fill" type="button" data-demo-fill-category="'+id+'" data-category-type="'+kind+'" aria-label="Aligner le réel de '+category+' sur '+euro(planned)+'" title="Aligner le réel sur le prévu (confirmation si déjà renseigné)" '+(stateClass==="is-matched"?'disabled':'')+'>'+categoryActionIcon("check")+'</button>':"";
  return '<article class="cat-item cat-budget-tile '+stateClass+' '+(open?"details-open":"")+'" data-category-row="'+id+'">'+
   '<div class="cat-tile-head"><div class="cat-tile-identity">'+nameMarkup+'<span class="cat-tile-owner">'+escapeHtml(ownerLabel(c.owner))+'</span></div>'+
-   '<div class="cat-tile-actions">'+fillAction+
+   '<details class="sb-row-menu" data-sb-menu="'+menuKey+'"><summary aria-label="Actions et budget de '+category+'" title="Actions et budget"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></summary><div class="sb-row-menu-panel"><div class="cat-tile-actions">'+fillAction+
     '<button class="cat-tile-icon cat-tile-settings" type="button" data-demo-settings="'+id+'" data-category-type="'+kind+'" aria-label="Paramètres de '+category+'" title="Paramètres">'+categoryActionIcon("gear")+'</button>'+
-    '<button class="cat-tile-icon cat-tile-delete" type="button" data-delete-category="'+id+'" data-category-type="'+kind+'" aria-label="Supprimer '+category+'" title="Supprimer">'+categoryActionIcon("trash")+'</button></div></div>'+
+    '<button class="cat-tile-icon cat-tile-delete" type="button" data-delete-category="'+id+'" data-category-type="'+kind+'" aria-label="Supprimer '+category+'" title="Supprimer">'+categoryActionIcon("trash")+'</button></div>'+(!showProgress?progress:'')+'</div></details></div>'+
   '<div class="cat-tile-finances"><div class="cat-tile-money"><span class="cat-tile-kicker">Réel</span>'+
     '<button class="cat-tile-money-button" type="button" data-edit-actual="'+id+'" data-category-type="'+kind+'" aria-label="Modifier le réel de '+category+'">'+euro(current)+'</button></div>'+
    '<div class="cat-tile-money"><span class="cat-tile-kicker">Prévu</span>'+
     '<button class="cat-tile-money-button cat-tile-planned" type="button" data-edit-planned="'+id+'" data-category-type="'+kind+'" aria-label="Modifier le prévu de '+category+'">'+euro(planned)+'</button></div></div>'+
-   categoryProgressMarkup(c,current,type)+details.html+'</article>';
+   (showProgress?progress:'')+details.html+'</article>';
 }
 function archivedCategoryRow(c,actual,type){return `<div class="cat-item archived"><div class="cat-line"><div class="cat-name">${escapeHtml(c.name)} <span class="archive-badge">Archivée</span></div><div class="cat-amount">${euro(actual)}</div></div><div class="cat-meta"><span>Mouvements conservés pour expliquer le total</span><span>${ownerLabel(transactionOwner({category:c.id,type,date:`${monthKey(state.selectedMonth)}-01`}))}</span></div></div>`}
 // Normalize legacy and custom groups to the same set used by the chart.
@@ -180,13 +184,14 @@ function restorableBlock(cats,type){
 }
 function categoryBulkButtons(type,section,label){
  const categoryType=escapeHtml(type),sectionName=escapeHtml(section||""),name=escapeHtml(label);
- return '<div class="cat-section-actions cat-tile-bulk">'+
+ return '<details class="cat-section-actions cat-tile-bulk sb-bulk-menu" data-sb-menu="bulk:'+categoryType+':'+sectionName+'"><summary aria-label="Actions groupées pour '+name+'" title="Actions groupées">Actions <span aria-hidden="true">⋯</span></summary><div class="sb-bulk-actions">'+
   '<button class="cat-bulk fill" type="button" data-demo-fill-all data-category-type="'+categoryType+'" data-section="'+sectionName+'" aria-label="Compléter les réels vides de '+name+' sans modifier les montants existants" title="Compléter uniquement les réels à zéro">'+categoryActionIcon("check")+'<span>Remplir les vides</span></button>'+
   '<button class="cat-bulk cat-bulk-clear" type="button" data-demo-clear-all data-category-type="'+categoryType+'" data-section="'+sectionName+'" aria-label="Tout vider dans '+name+'" title="Remettre tous les réels à zéro, sans effacer les opérations">'+categoryActionIcon("trash")+'<span>Tout vider</span></button>'+
-  '</div>';
+  '</div></details>';
 }
 // View-only disclosure; state is scoped to the mounted grid, never saved to finances.
 const categoryDisclosureViews=new WeakMap();
+const categoryMenuViews=new WeakMap();
 function syncCategoryGroupDisclosure(host,filter){
  if(!host?.querySelectorAll||typeof window==="undefined"||!window.matchMedia)return;
  let view=categoryDisclosureViews.get(host);
@@ -280,6 +285,10 @@ function renderCategories(m){
   '<div class="cg-head-end">'+sectionFigures(savingActual,savingPlanned)+(showExtras&&savingCats.length?categoryBulkButtons("expense","__savings__","Épargne"):"")+'</div></div>'+
   '<div class="category-cards income-cards">'+savingCard+'</div></section>';
  const gridHost=document.getElementById("categoryGrid");
+ const menuScope=JSON.stringify([typeof activeHouseholdId==="undefined"?null:activeHouseholdId,state.selectedMonth,filter?.type||null,filter?.ids||null]);
+ const priorMenuScope=categoryMenuViews.get(gridHost);
+ const openMenus=new Set(priorMenuScope===menuScope&&gridHost?.querySelectorAll?[...gridHost.querySelectorAll("details[data-sb-menu][open]")].map(node=>node.dataset.sbMenu):[]);
+ categoryMenuViews.set(gridHost,menuScope);
  const focused=typeof document.activeElement?.closest==="function"&&document.activeElement.closest("#categoryGrid [data-demo-settings]")?document.activeElement:null;
  const focusKey=focused?.dataset?.demoSettings,focusType=focused?.dataset?.categoryType;
  const visibleIncome=(!filter||filter.type==="income")?incomeGroup:"";
@@ -298,11 +307,12 @@ function renderCategories(m){
   // DOM-light regression harnesses still use the legacy single target.
   gridHost.innerHTML=banner+visibleIncome+visibleExpense+visibleSaving;
  }
+ if(gridHost?.querySelectorAll)for(const menu of gridHost.querySelectorAll("details[data-sb-menu]"))if(openMenus.has(menu.dataset.sbMenu))menu.open=true;
  // Realtime can rebuild the category rows immediately after a modal closes.
  // Preserve focus on the same logical control; never steal focus from an open dialog.
  if(focusKey&&!focused.isConnected&&!gridHost.closest?.("[inert]")&&typeof gridHost.querySelectorAll==="function"){
   const replacement=[...gridHost.querySelectorAll("[data-demo-settings]")].find(node=>node.dataset.demoSettings===focusKey&&node.dataset.categoryType===focusType);
-  if(replacement&&replacement.getClientRects().length)replacement.focus({preventScroll:true});
+  if(replacement){const menu=replacement.closest("details.sb-row-menu");if(menu)menu.open=true;if(replacement.getClientRects().length)replacement.focus({preventScroll:true});}
  }
 }
 
