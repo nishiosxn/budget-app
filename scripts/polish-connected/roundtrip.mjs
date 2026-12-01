@@ -76,7 +76,7 @@ test("disposable Supabase: Auth, invitation, household isolation and snapshot re
   method:"PATCH",body:{amount:1}
  }),"outsider update with RLS"),[]);
 
- const sql=statement=>execFileSync("psql",[stack.DB_URL,"-X","-v","ON_ERROR_STOP=1","-Atc",statement],
+ const sql=statement=>execFileSync("psql",[stack.DB_URL,"-X","-q","-v","ON_ERROR_STOP=1","-Atc",statement],
   {encoding:"utf8"}).trim();
  const snapshot=sql("select smart_budget_backups.capture_snapshot('manual')");
  assert.match(snapshot,/^[0-9]+$/);
@@ -85,9 +85,36 @@ test("disposable Supabase: Auth, invitation, household isolation and snapshot re
  assert.deepEqual(backup,{tables:8,added:1,changed:0,missing:0});
  const [savedRows,savedCents]=sql("select row_count||':'||(select sum((item->>'amount')::numeric*100)::integer from jsonb_array_elements(rows) item) from smart_budget_backups.snapshot_tables where source_table='transactions' and snapshot_id="+snapshot).split(":");
  assert.deepEqual([savedRows,savedCents],["2","4706"]);
+
+ const restored=JSON.parse(sql(`
+  begin;
+  create temporary table recovered_transactions (like public.transactions including indexes);
+  insert into recovered_transactions
+   select item.* from smart_budget_backups.snapshot_tables snapshot_table
+   cross join lateral jsonb_populate_recordset(null::public.transactions,snapshot_table.rows) item
+   where snapshot_id=${snapshot} and source_table='transactions';
+  insert into recovered_transactions select * from public.transactions
+   where household_id='${first}'::uuid and legacy_id='later'
+   on conflict (id) do nothing;
+  select json_build_object('count',count(*),'ids',count(distinct id),'cents',sum((amount*100)::integer))
+   from recovered_transactions;
+  rollback;
+ `));
+ assert.deepEqual(restored,{count:3,ids:3,cents:5509});
+
  const otherDevice=await owner.login();
  await verified(owner.call("/auth/v1/logout?scope=local",{method:"POST"}),"logout");
  assert.equal((await verified(otherDevice.call("/auth/v1/user"),"independent Auth session")).id,owner.id);
  const rows=await verified(table(otherDevice,"transactions",filter(first)),"second session re-read");
  assert.deepEqual(rows.map(row=>Number(row.amount)).sort((a,b)=>a-b),[8.03,28.01]);
+ const row=rows.find(item=>item.legacy_id==="reference");
+ assert.ok(row.id&&row.updated_at);
+ const staleRevision="?id=eq."+row.id+"&updated_at=eq."+encodeURIComponent(row.updated_at);
+ const update=(session,amount)=>verified(table(session,"transactions",staleRevision,{
+  method:"PATCH",body:{amount}
+ }),"write with optimistic revision");
+ const updates=await Promise.all([update(otherDevice,28.02),update(partner,28.03)]);
+ assert.deepEqual(updates.map(items=>items.length).sort(),[0,1]);
+ const [latest]=await verified(table(partner,"transactions","?id=eq."+row.id),"read winning revision");
+ assert.equal(latest.amount,updates.flat()[0].amount);
 });
