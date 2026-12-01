@@ -319,13 +319,11 @@ body{font-size:.9375rem;line-height:1.45}
 #overview #topCategories .polish-alert-row{display:grid;gap:.375rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
 #overview #topCategories .polish-alert-row:first-child{padding-top:0}
 #overview #topCategories .polish-alert-row:last-child{padding-bottom:0;border-bottom:0}
-#overview .polish-alert-title{display:grid;grid-template-columns:.375rem minmax(0,1fr) max-content;gap:.5rem;align-items:center}
+#overview .polish-alert-title{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:.5rem;align-items:center}
 #overview .polish-alert-title strong{font-size:.9375rem;font-weight:500;overflow-wrap:anywhere}
-#overview .polish-alert-actual{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-#overview .polish-alert-dot{width:.375rem;height:.375rem;border-radius:50%;background:var(--accent)}
-#overview .polish-alert-dot.warn,#overview .polish-alert-dot.unbudgeted{background:#D97706}
-#overview .polish-alert-dot.over{background:var(--expense)}
-#overview .polish-alert-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;color:var(--muted);font-size:.8125rem;line-height:1.35}
+#overview .polish-alert-actual{font-size:.9375rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+#overview .polish-alert-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:baseline;gap:.5rem;color:var(--muted);font-size:.8125rem;line-height:1.35}
+#overview .polish-alert-meta>span{min-width:0;overflow-wrap:anywhere}
 #overview .polish-alert-status{text-align:right;font-variant-numeric:tabular-nums}
 #overview .polish-alert-status.over{color:#B42318}
 :root[data-budget-theme=dark] #overview .polish-alert-status.over{color:#FF9B91}
@@ -462,10 +460,12 @@ body{font-size:.9375rem;line-height:1.45}
 #overview #topCategories .polish-alert-row{gap:.5rem;padding:.75rem 0}
 #overview #topCategories .polish-alert-row:first-child{padding-top:0}
 #overview #topCategories .polish-alert-row:last-child{padding-bottom:0}
-#overview #topCategories .polish-progress-track{height:.4375rem;border-radius:999px;background:var(--panel-2)}
+#overview #topCategories .polish-progress-track{height:.375rem;border-radius:999px;background:var(--line)}
+#overview #topCategories .polish-progress-track i:not(.over){background:var(--accent-chart,var(--accent))}
 #overview #topCategories .polish-progress-track i{border-radius:999px}
 #overview .polish-alert-title strong,#overview #recentTransactions .row-title{font-size:.9375rem;font-weight:600;line-height:1.35}
-#overview .polish-alert-actual,#overview #recentTransactions .row-value{font-size:1rem;font-weight:600;letter-spacing:0}
+#overview #recentTransactions .row-value{font-size:1rem;font-weight:600;letter-spacing:0}
+#overview .polish-alert-actual{font-size:.9375rem;font-weight:600;letter-spacing:0}
 #overview .polish-alert-meta,#overview #recentTransactions .row-sub{font-size:.8125rem;line-height:1.4}
 @media(max-width:40rem){#overview .person-top{align-items:center}#overview .person-opening{order:initial}#categories #categoryDistribution .bd-saving-grid{gap:.5rem}#categories #categoryDistribution .bd-saving-person{padding:.75rem}#categories #categoryDistribution :is(.bd-toolbar,.bd-level) button{padding:.5rem .25rem;font-size:.8125rem}}
 @media(max-width:22rem){#categories #categoryDistribution .bd-saving-grid{grid-template-columns:minmax(0,1fr)}}
