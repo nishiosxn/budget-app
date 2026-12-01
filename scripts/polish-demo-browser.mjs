@@ -27,6 +27,13 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  const accountLayout=await inner.evaluate(()=>[...document.querySelectorAll(".people .person")].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,scroll:e.scrollWidth,client:e.clientWidth}}));
  assert.ok(accountLayout.every(r=>r.left>=0&&r.right<=width+1&&r.scroll<=r.client+1),"Account card content fits at "+width);
  if(width<=640&&accountLayout.length===2)assert.ok(accountLayout[1].top>=accountLayout[0].bottom,"Accounts stack on narrow mobile");
+ const headers=await inner.evaluate(()=>[...document.querySelectorAll("#overview .person-top")].filter(e=>e.getClientRects().length).map(e=>{
+  const label=e.querySelector(".person-balance-label").getBoundingClientRect(),person=e.querySelector(".polish-person").getBoundingClientRect(),name=e.querySelector(".person-name").getBoundingClientRect(),avatar=e.querySelector(".avatar").getBoundingClientRect(),header=e.getBoundingClientRect();
+  const cy=r=>r.top+r.height/2;
+  return {aligned:Math.abs(cy(label)-cy(person))<1&&Math.abs(cy(name)-cy(avatar))<1,ordered:label.right<=person.left+.5&&person.right<=header.right+.5,compact:header.height<=Math.max(label.height,person.height)+1,height:header.height};
+ }));
+ assert.ok(headers.length>0&&headers.every(h=>h.aligned&&h.ordered&&h.compact),JSON.stringify({width,theme,headers}));
+ if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#overview .people").screenshot({path:path.join(dir,theme+"-"+width+"-account-headers.png"),animations:"disabled"});
  if(width<=900){
   const nav=await inner.evaluate(()=>{const active=document.querySelector(".mobile-nav-item.is-active"),icon=active.querySelector(".mobile-nav-icon");return {color:getComputedStyle(icon).color,background:getComputedStyle(icon).backgroundColor}});
   assert.equal(nav.color,"rgb(255, 255, 255)");
