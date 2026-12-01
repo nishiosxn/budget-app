@@ -349,3 +349,68 @@ body{font-size:.9375rem;line-height:1.45}
 }
 @media(max-width:40rem){#history .history-row{grid-template-columns:2.5rem minmax(0,1fr) max-content;grid-template-areas:"icon title amount" "icon actions actions";gap:.125rem .5rem}#history .history-actions{justify-self:end}#history .history-actions>button{width:2.75rem;height:2.75rem}#overview .two-col.section .list-card{padding:1rem}}
 @media(max-width:22rem){#history .history-row{grid-template-columns:2rem minmax(0,1fr) max-content;gap:.125rem .375rem}#categories .bd-legend-name{font-size:.8125rem}#categories .bd-legend-amount{font-size:.8125rem}#categories .bd-legend-percent{font-size:.75rem}}
+
+/* Unslop by Damir Sokolovsky (CC BY 4.0) — Polish 03, targeted finish.
+   Keep the approved layout, interaction and financial meanings unchanged. */
+:root{--sb-finish-ease:cubic-bezier(.22,1,.36,1);--sb-finish-time:160ms}
+:root[data-budget-theme=light]{--income:#16703c;--expense:#b42318}
+:root[data-budget-theme=dark]{--income:#65d89c;--expense:#ff9b91}
+#overview .balance-card{background:var(--accent-surface,var(--accent));box-shadow:none}
+#overview .balance-card::after{display:none}
+#overview .balance-card .eyebrow{font-weight:500;line-height:1.4}
+#overview .balance-card .balance{font-weight:600;letter-spacing:-.02em;line-height:1.1}
+#overview .balance-person{padding:.75rem;border-radius:.625rem;box-shadow:none;background:rgba(0,0,0,.15);border-color:rgba(255,255,255,.16)}
+#overview .balance-person-name{font-weight:500;line-height:1.35}
+#overview .balance-person strong{font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+#overview .balance-person small{font-weight:400;line-height:1.35;color:rgba(255,255,255,.88)}
+#overview .kpi-value,#overview .person-rest,#tracking .tracking-kpi>strong,#tracking .tracking-person strong{font-weight:600;letter-spacing:0;line-height:1.2;font-variant-numeric:tabular-nums}
+#overview .kpi-label,#overview .savings-sub strong,#overview .person-name{font-weight:500;letter-spacing:0}
+#overview .budget-card .nums strong{font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+#overview .budget-card h3{font-weight:600}
+#overview .kpi-sub,#overview .budget-foot,#overview .person-caption{font-size:.8125rem;font-weight:400;line-height:1.4}
+#tracking .tracking-kpi:is(.income,.expense,.saving){background:var(--panel);box-shadow:none}
+#tracking .tracking-kpi.tracking-balance{background:var(--accent-surface,var(--accent));box-shadow:none}
+#tracking .tracking-kpi.tracking-balance>span,#tracking .tracking-kpi.tracking-balance>small{color:rgba(255,255,255,.9)}
+#tracking .tracking-kpi>span,#tracking .tracking-person .person-name{font-weight:500;letter-spacing:0}
+#tracking .chart-axis-label,#tracking .chart-month-label{font-weight:400;letter-spacing:0}
+.brand h1{font-weight:600;letter-spacing:0}
+.tabs{background:var(--panel-2);border:1px solid var(--line);border-radius:.75rem;box-shadow:none;padding:.25rem;gap:.25rem}
+.tabs .tab{font-weight:500;letter-spacing:0;border-radius:.5rem;box-shadow:none}
+.tabs .tab.active{font-weight:600}
+#quickThemeBtn svg,#settingsBtn svg,.polish-assistant-mark svg,#overview .polish-assistant form button svg,#history .history-actions svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#quickThemeBtn{display:grid;place-items:center}
+.polish-assistant-mark{background:var(--panel-2);border:1px solid var(--line);color:var(--accent-ink,var(--accent));border-radius:.5rem}
+:root[data-budget-theme=dark] .polish-assistant-mark{color:var(--text)}
+#categories .bd-toolbar button,#categories .bd-level button{font-weight:500}
+#categories .bd-total strong{font-weight:600;letter-spacing:0}
+#categories .bd-total span,#categories .bd-changes-trigger small,#categories .bd-allocation span{font-size:.8125rem;font-weight:400;line-height:1.4}
+#categories .bd-legend-row{padding-inline:.25rem;gap:.5rem}
+#categories .bd-legend-row .bd-color{width:.5rem;height:.5rem;border-radius:.125rem}
+#categories .bd-zero-filter{background:transparent;box-shadow:none;border:0;text-align:left;padding:.25rem 0}
+#categories .bd-legend-row.is-active{border-radius:0}
+#categories .bd-track .bd-segment{animation:none}
+#history .history-icon{box-shadow:none}
+#history .history-date,#history .history-title,#history .history-amount{letter-spacing:0}
+#history .history-actions>button{color:var(--muted)}
+#history .history-actions>button.history-delete:hover{color:var(--expense)}
+#overview #recentTransactions .row-value.exp{color:var(--text)}
+#overview .polish-alert-meta{gap:.5rem;font-size:.8125rem}
+#settingsBackdrop .polish-setting-panel h3{font-weight:600}
+#settingsBackdrop .polish-settings-nav button[aria-current=page]{box-shadow:none}
+#settingsBackdrop .polish-setting-panel :is(label,.settings-copy,.appearance-picker-copy){letter-spacing:0}
+#overview .polish-assistant form input#polishAssistantInput{font-size:1rem}
+:is(.tabs .tab,.settings-trigger,.month-arrow,.history-edit,.history-delete,.cat-section-menu-trigger,.category-menu-trigger,.polish-settings-nav button,.bd-toolbar button,.bd-level button){transition:background-color var(--sb-finish-time) var(--sb-finish-ease),color var(--sb-finish-time) var(--sb-finish-ease),border-color var(--sb-finish-time) var(--sb-finish-ease)}
+:is(.tabs .tab,.settings-trigger,.month-arrow,.history-edit,.history-delete,.cat-section-menu-trigger,.category-menu-trigger,.polish-settings-nav button,.bd-toolbar button,.bd-level button):focus-visible{outline:2px solid var(--accent-ink,var(--accent));outline-offset:2px}
+:root[data-budget-theme=dark] :is(button,input,select,summary,[tabindex]):focus-visible{outline-color:#c4b5fd}
+@media(max-width:40rem){
+ #overview .balance-card .balance{font-size:clamp(2rem,10vw,2.625rem)}
+ #overview .balance-person-name{font-size:.75rem}
+ #overview .balance-person small{font-size:.6875rem}
+ #overview .kpi-sub{font-size:.75rem}
+ #categories .bd-legend-row{gap:.25rem}
+ #categories .bd-toolbar button,#categories .bd-level button{font-size:.8125rem}
+ #history .history-date{font-size:.8125rem}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.tabs .tab,.settings-trigger,.month-arrow,.history-edit,.history-delete,.cat-section-menu-trigger,.category-menu-trigger,.polish-settings-nav button,.bd-toolbar button,.bd-level button){transition:none!important}
+}

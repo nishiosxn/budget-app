@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/motion.css?v=20261117-v30c" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
 <link rel="stylesheet" href="css/category-distribution.css?v=polish3" />
-<link rel="stylesheet" href="css/polish.css?v=6" />
+<link rel="stylesheet" href="css/polish.css?v=7" />
 </head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
@@ -33,7 +33,7 @@
         <button id="cloudForceSyncBtn" class="cloud-force-sync" type="button" aria-label="Forcer l’envoi de cette session" title="Forcer l’envoi de toutes les données de cette session" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>
         </button>
-        <button id="quickThemeBtn" class="settings-trigger" type="button" aria-label="Changer le thème" title="Changer le thème">☾</button><button id="settingsBtn" class="settings-trigger" type="button" aria-label="Paramètres et données" title="Paramètres et données"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.36a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.64 8.94a1.7 1.7 0 0 0-.34-1.88L4.24 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.06 4.64a1.7 1.7 0 0 0 1.88-.34L17 4.24 19.83 7l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
+        <button id="quickThemeBtn" class="settings-trigger" type="button" aria-label="Changer le thème" title="Changer le thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg></button><button id="settingsBtn" class="settings-trigger" type="button" aria-label="Paramètres et données" title="Paramètres et données"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.36a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.64 8.94a1.7 1.7 0 0 0-.34-1.88L4.24 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.06 4.64a1.7 1.7 0 0 0 1.88-.34L17 4.24 19.83 7l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
       </div>
     </header>
 
@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <section id="overview" class="view active"><section class="polish-assistant" aria-label="Smart Assistant"><form id="polishAssistantForm"><span class="polish-assistant-mark" aria-hidden="true">✦</span><label class="polish-sr" for="polishAssistantInput">Smart Assistant</label><input id="polishAssistantInput" placeholder="Smart Assistant — Que souhaites-tu faire ?" autocomplete="off" maxlength="1600"><button id="polishMic" type="button" aria-label="Dicter" title="Dicter"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button><button type="submit" class="polish-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><div id="polishAssistantResult" aria-live="polite" hidden></div></section>
+    <section id="overview" class="view active"><section class="polish-assistant" aria-label="Smart Assistant"><form id="polishAssistantForm"><span class="polish-assistant-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="m9 11 2.5 2.5 4-4"/></svg></span><label class="polish-sr" for="polishAssistantInput">Smart Assistant</label><input id="polishAssistantInput" placeholder="Smart Assistant — Que souhaites-tu faire ?" autocomplete="off" maxlength="1600"><button id="polishMic" type="button" aria-label="Dicter" title="Dicter"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button><button type="submit" class="polish-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><div id="polishAssistantResult" aria-live="polite" hidden></div></section>
       <div class="hero-grid">
         <article class="card balance-card">
           <div class="balance-main">
@@ -422,7 +422,7 @@
 <script src="js/pwa.js" defer></script>
 <script src="js/category-distribution.js" defer></script>
 <script src="js/category-pointer.js" defer></script>
-<script src="js/polish.js?v=4" defer></script>
+<script src="js/polish.js?v=7" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>
 </body>
