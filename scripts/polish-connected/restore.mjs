@@ -11,7 +11,7 @@ const database="polish_rc2_restore";
 run(["pg_dump","-U","postgres","-d","postgres","--format=custom","--file=/tmp/polish-restore.dump"]);
 run(["createdb","-U","postgres","--template=template0",database]);
 try{
- run(["pg_restore","-U","postgres","--dbname="+database,"--no-owner","--exit-on-error","/tmp/polish-restore.dump"]);
+ run(["pg_restore","-U","supabase_admin","--dbname="+database,"--no-owner","--exit-on-error","/tmp/polish-restore.dump"]);
  const tables=["households","household_members","household_invites","categories","budgets","transactions","recurrences","account_opening_balances"];
  const query=t=>"select json_build_object('count',count(*),'hash',md5(coalesce(string_agg(to_jsonb(t)::text,'' order by to_jsonb(t)::text),''))) from public."+t+" t";
  for(const table of tables){
