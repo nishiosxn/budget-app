@@ -87,3 +87,25 @@ Publication encore déconseillée. Le calcul des restes et les reproductions loc
 
 Relecture du barème initial sur 100 dans le périmètre observé. La logique financière passe de 65 à 82 et la fiabilité de 55 à 72 avec le registre en centimes et les tests indépendants. Les graphiques passent de 70 à 84 et le responsive des cinq vues de 75 à 86 avec la matrice multi-navigateurs. La couverture des tests passe de 55 à 78. Les notes de préparation à la production et de PWA restent bornées par la recette de retour arrière, le schéma réel et l'appareil physique.
 
+
+
+## RC2 publique — qualification en cours
+
+La [Release Candidate RC2](https://nishiosxn.github.io/budget-app/v3.1/rc2/) est publiée dans un chemin indépendant. L'accueil et les Catégories ont été vérifiés dans le navigateur public. Les commandes locales et formulaires modifient un état fictif temporaire. Authentification et synchronisation sont simulées, la dictée est désactivée. Le réseau applicatif est bloqué par CSP et l'origine opaque empêche l'accès au stockage parent. Aucun manifest ni service worker de démonstration n'est enregistré.
+
+La recette de restauration exporte les schémas applicatifs public, auth, private et smart_budget_backups puis les restaure dans une base jetable distincte. Elle compare chaque ligne des huit tables par compte et empreinte. Les résultats se lisent dans le workflow Supabase du dernier commit. Cet exercice ne qualifie pas encore une instance indépendante ni la coexistence des clients réels sur le schéma stable exact.
+
+### Essais physiques à effectuer
+
+- Sur iPhone, vérifier Safari en portrait/paysage, le zoom à 200 %, les champs et le clavier, les graphiques tactiles et les menus.
+- Sur PC, vérifier les cinq pages en clair/sombre et la navigation au clavier.
+- La démonstration ne propose pas l'installation PWA ni la dictée. Ces essais exigent une préversion connectée isolée avec manifest et microphone autorisé.
+
+### Portes encore ouvertes
+
+- Copie fidèle de toutes les permissions par colonne, RPC et contraintes du schéma stable.
+- Coexistence effective V3.0.2 / V3.1, cycle de promotion et retour arrière avec écritures postérieures.
+- Idempotence distante des confirmations Assistant après coupure réseau.
+- Installation PWA, reprise et dictée sur environnement connecté isolé.
+
+La publication en production demeure déconseillée. Le lien de démonstration permet dès maintenant les essais visuels et les modifications temporaires fictives.

@@ -152,3 +152,25 @@ La branche historique `v2.5.1` sert de source à ce lot de migration. Après int
 ## Prochaine action
 
 Faire passer les tests de la PR des sauvegardes, vérifier les avis de sécurité, et laisser la tâche Cron effectuer son premier lancement automatique. Réévaluer ensuite les exports chiffrés hors projet avant d'ajouter une restauration utilisateur.
+
+
+## RC2 publique — qualification en cours
+
+La [Release Candidate RC2](https://nishiosxn.github.io/budget-app/v3.1/rc2/) est publiée dans un chemin indépendant. L'accueil et les Catégories ont été vérifiés dans le navigateur public. Les commandes locales et formulaires modifient un état fictif temporaire. Authentification et synchronisation sont simulées, la dictée est désactivée. Le réseau applicatif est bloqué par CSP et l'origine opaque empêche l'accès au stockage parent. Aucun manifest ni service worker de démonstration n'est enregistré.
+
+La recette de restauration exporte les schémas applicatifs public, auth, private et smart_budget_backups puis les restaure dans une base jetable distincte. Elle compare chaque ligne des huit tables par compte et empreinte. Les résultats se lisent dans le workflow Supabase du dernier commit. Cet exercice ne qualifie pas encore une instance indépendante ni la coexistence des clients réels sur le schéma stable exact.
+
+### Essais physiques à effectuer
+
+- Sur iPhone, vérifier Safari en portrait/paysage, le zoom à 200 %, les champs et le clavier, les graphiques tactiles et les menus.
+- Sur PC, vérifier les cinq pages en clair/sombre et la navigation au clavier.
+- La démonstration ne propose pas l'installation PWA ni la dictée. Ces essais exigent une préversion connectée isolée avec manifest et microphone autorisé.
+
+### Portes encore ouvertes
+
+- Copie fidèle de toutes les permissions par colonne, RPC et contraintes du schéma stable.
+- Coexistence effective V3.0.2 / V3.1, cycle de promotion et retour arrière avec écritures postérieures.
+- Idempotence distante des confirmations Assistant après coupure réseau.
+- Installation PWA, reprise et dictée sur environnement connecté isolé.
+
+La publication en production demeure déconseillée. Le lien de démonstration permet dès maintenant les essais visuels et les modifications temporaires fictives.
