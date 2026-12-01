@@ -27,7 +27,9 @@ jobs:
       - name: Install Playwright matching the browser image
         run: npm install --no-save --no-package-lock playwright@1.55.0
       - name: Exercise the isolated demo
-        run: node --test scripts/polish-demo-browser.mjs
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --test scripts/polish-demo-browser.mjs
         env:
           BROWSER: ${{ matrix.browser }}
           VISUAL_OUT: ${{ runner.temp }}/polish-visual
