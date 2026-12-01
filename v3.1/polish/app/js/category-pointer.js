@@ -139,7 +139,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   const targetElement=event.target;
   if(!targetElement?.closest)return null;
   const direct=targetElement.closest("[data-progress-track],.bd-segment[data-bd-key]");
-  if(direct&&grid.contains(direct))return direct;
+  if(direct&&(grid.contains(direct)||chart.contains(direct)))return direct;
   const track=targetElement.closest(".bd-track");
   if(track&&chart.contains(track))return nearestSegment(track,event.clientX);
   return null;

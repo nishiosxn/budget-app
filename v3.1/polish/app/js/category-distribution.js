@@ -109,23 +109,43 @@
  }
  function filter(){
   const selected=selection();
-  return selected?{type:ui.scope,ids:[...selected.ids],label:selected.name}:null;
+  return selected&&!selected.remaining?{type:ui.scope,ids:[...selected.ids],label:selected.name}:null;
  }
  function itemMarkup(item,total){
   const info=usageFor(item);
   const remainingText=info.planned<=.005?"Sans budget":money(Math.abs(info.remaining));
-  const title=item.name+" · "+info.label+" : "+money(info.used)+" · Budget prévu : "+money(info.planned)+" · "+info.remainingLabel+" : "+remainingText+" · "+percent(item.amount,total)+" du total";
+  const title=item.name+" · "+info.label+" : "+money(info.used)+" · Budget prévu : "+money(info.planned)+" · "+info.remainingLabel+" : "+remainingText+" · "+percent(item.amount,total)+" du prévu";
   const selected=ui.selected===item.key?" is-active":"";
   return '<button type="button" class="bd-segment'+selected+'" data-bd-key="'+esc(item.key)+'"'+
    ' aria-label="'+esc(title)+'" aria-pressed="'+String(ui.selected===item.key)+'"'+
    ' style="--bd-segment-color:'+item.color+';--bd-used:'+Math.max(0,Math.min(100,info.planned>0?info.used/info.planned*100:0))+'%;flex-grow:'+item.amount+'"></button>';
+ }
+ function actualTrack(model){
+  const items=[...model.items];
+  const known=new Set(items.flatMap(item=>item.ids));
+  // Family segments can already contain zero-budget categories: never count them twice.
+  const zeros=(model.unbudgeted?.ids||[]).filter(id=>!known.has(id));
+  if(zeros.length){const item={...model.unbudgeted,key:"actual-zero:"+ui.scope,ids:zeros};items.push(item);ui.items.push(item);zeros.forEach(id=>known.add(id))}
+  const map=ui.scope==="income"?ui.usage?.incMap:ui.usage?.expMap;
+  const extra=Object.keys(map||{}).filter(id=>!known.has(id)&&Number(map[id])!==0&&(ui.scope==="income"||!catById(id,"expense")?.saving));
+  if(extra.length){const item={key:"historical:"+ui.scope,name:"Autres opérations",amount:0,ids:extra,color:"#89929E",type:ui.scope};items.push(item);ui.items.push(item)}
+  const positive=items.map(item=>({item,used:usageFor(item).used})).filter(x=>x.used>0);
+  const net=items.reduce((n,item)=>n+usageFor(item).used,0),gross=positive.reduce((n,x)=>n+x.used,0),remaining=Math.max(0,model.total-net),over=Math.max(0,net-model.total);
+  const total=gross+remaining;
+  const restItem={key:"remaining:"+ui.scope,name:ui.scope==="income"?"À recevoir":"Budget restant",amount:remaining,ids:[],type:ui.scope,color:"transparent",remaining:true};
+  if(remaining>0)ui.items.push(restItem);
+  const track=total>0?'<div class="bd-track-wrap"><div class="bd-track bd-track-actual" role="group" aria-label="Réel puis reste du budget">'+
+   positive.map(({item,used})=>itemMarkup(item,model.total).replace(/flex-grow:[^"]+/, "flex-grow:"+used).replace(/--bd-used:[^;]+/,"--bd-used:100%")).join("")+
+   (remaining>0?'<button type="button" class="bd-segment bd-remainder" data-bd-key="'+restItem.key+'" aria-label="'+esc(restItem.name+" : "+money(remaining))+'" style="flex-grow:'+remaining+'"></button>':"")+
+   '</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':'<div class="bd-empty">Aucun montant renseigné.</div>';
+  return {track,net,remaining,over,adjustment:net-gross};
  }
  function legendMarkup(item,total){
   const selected=ui.selected===item.key?" is-active":"";
   return '<button type="button" class="bd-legend-row'+selected+'" data-bd-key="'+esc(item.key)+'"'+
    ' aria-label="Afficher '+esc(item.name)+' dans les catégories" aria-pressed="'+String(ui.selected===item.key)+'">'+
    '<span class="bd-color" style="background:'+item.color+'"></span><span class="bd-legend-name">'+esc(item.name)+'</span>'+
-   '<strong class="bd-legend-amount">'+esc(money(item.amount))+'</strong><span class="bd-legend-percent">'+esc(percent(item.amount,total))+'</span>'+
+   '<strong class="bd-legend-amount">'+esc(money(ui.scope==="saving"?item.amount:usageFor(item).used))+'</strong><span class="bd-legend-percent">'+esc(ui.scope==="saving"?percent(item.amount,total):item.amount>0?percent(usageFor(item).used,item.amount):"—")+'</span>'+
    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>';
  }
  function summaryMarkup(item,model){
@@ -161,8 +181,10 @@
   if(ui.household!==household){ui.selected=null;ui.hovered=null;ui.showChanges=false;ui.household=household}
   ui.items=model.unbudgeted?[...model.items,model.unbudgeted]:model.items;ui.month=month;
   ui.usage=typeof metrics==="function"?metrics():null;
+  const income=ui.scope==="income",saving=ui.scope==="saving",a=model.allocation;
+  const actual=saving?null:actualTrack(model);
   if(ui.selected&&!selection())ui.selected=null;
-  const income=ui.scope==="income",saving=ui.scope==="saving",active=selection(),a=model.allocation;
+  const active=selection();
   const focus=host.contains?.(document.activeElement)?document.activeElement?.dataset:null;
   const focusClass=document.activeElement?.className;
   host.innerHTML='<div class="bd-heading"><h2>Répartition des budgets</h2></div>'+
@@ -174,8 +196,8 @@
    '<button type="button" data-bd-scope="expense" aria-pressed="'+(!income&&!saving)+'" class="'+(!income&&!saving?"is-active":"")+'">Dépenses</button>'+
    '<button type="button" data-bd-scope="income" aria-pressed="'+income+'" class="'+(income?"is-active":"")+'">Revenus</button>'+
    '<button type="button" data-bd-scope="saving" aria-pressed="'+saving+'" class="'+(saving?"is-active":"")+'">Épargne</button></div>'+
-   '<div class="bd-total"><div><strong>'+esc(money(model.total))+'</strong><span>Budget prévu · '+(income?"Revenus":saving?"Épargne":"Dépenses")+'</span></div></div>'+
-   (model.total>0?'<div class="bd-track-wrap"><div class="bd-track" role="group" aria-label="Répartition interactive des budgets">'+
+   (actual?'<div class="bd-total bd-real-total"><div><strong>'+esc(money(actual.net))+'</strong><span>Réel · prévu '+esc(money(model.total))+'</span></div><div class="bd-total-rest"><strong>'+esc(money(actual.over||actual.remaining))+'</strong><span>'+(actual.over?(income?"Au-dessus du prévu":"Hors budget"):income?"À recevoir":"Restant")+'</span></div></div>':'<div class="bd-total"><div><strong>'+esc(money(model.total))+'</strong><span>Budget prévu · Épargne</span></div></div>')+
+   (actual?actual.track+(actual.adjustment<0?'<p class="bd-adjustment">Ajustements négatifs : '+esc(money(actual.adjustment))+' · les segments représentent les montants positifs, le reste tient compte du net.</p>':""):model.total>0?'<div class="bd-track-wrap"><div class="bd-track" role="group" aria-label="Répartition interactive des budgets">'+
     model.items.map(item=>itemMarkup(item,model.total)).join("")+'</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':
     '<div class="bd-empty"><strong>Aucun budget prévu.</strong>'+
     '<button type="button" class="bd-action" data-bd-action="view">Voir les catégories</button></div>')+
@@ -190,7 +212,7 @@
    '<button type="button" role="option" data-bd-sort-option="amount" aria-selected="'+(ui.sort==="amount")+'">Par montant</button>'+
    '<button type="button" role="option" data-bd-sort-option="order" aria-selected="'+(ui.sort==="order")+'">Ordre des catégories</button>'+
    '</div></div></div></div>'+
-   (model.total>0?'<div class="bd-legend" aria-label="Détail des budgets">'+model.items.map(item=>legendMarkup(item,model.total)).join("")+'</div>':"")+
+   (ui.items.some(item=>!item.remaining)?'<div class="bd-legend" aria-label="Détail des budgets">'+ui.items.filter(item=>!item.remaining&&item!==model.unbudgeted).map(item=>legendMarkup(item,model.total)).join("")+'</div>':"")+
    (model.unbudgeted?'<button type="button" class="bd-zero-filter" data-bd-key="'+esc(model.unbudgeted.key)+'" aria-pressed="'+String(ui.selected===model.unbudgeted.key)+'">Sans budget prévu · '+model.unbudgeted.ids.length+'</button>':"")+
    summaryMarkup(active,model)+changesMarkup(model,month);
   if(focus&&host.querySelectorAll){
@@ -201,7 +223,7 @@
  }
  function updateGrid(){if(typeof renderCategories==="function"&&typeof metrics==="function")renderCategories(metrics())}
  function chooseBudgetSegment(key){
-  if(!ui.items.some(item=>item.key===key))return;
+  if(!ui.items.some(item=>item.key===key&&!item.remaining))return;
   ui.selected=ui.selected===key?null:key;ui.hovered=null;renderBudgetCard();updateGrid();
  }
  function tooltipFor(key){
@@ -216,7 +238,8 @@
   if(!tip||!track)return;
   const item=ui.items.find(v=>v.key===key);
   if(!item){tip.hidden=true;return}
-  const total=ui.items.reduce((n,v)=>n+v.amount,0);
+  if(item.remaining){tip.innerHTML="<strong>"+esc(item.name)+"</strong><dl><div class=\"sb-tip-main\"><dt>Restant</dt><dd>"+esc(money(item.amount))+"</dd></div></dl>";tip.hidden=false;return}
+  const total=ui.items.filter(v=>!v.remaining).reduce((n,v)=>n+v.amount,0);
   const b=usageFor(item),ratio=b.planned>0?Math.max(0,Math.min(100,b.used/b.planned*100)):0;
   tip.innerHTML='<strong>'+esc(item.name)+'</strong><dl><div class="sb-tip-main"><dt>'+b.label+'</dt><dd>'+esc(money(b.used))+'</dd></div></dl>'+
    (b.planned>0?'<div class="sb-tip-gauge'+(ui.scope==="expense"&&b.remaining<0?' is-over':'')+'" aria-hidden="true"><span style="width:'+ratio+'%"></span></div>':'')+
