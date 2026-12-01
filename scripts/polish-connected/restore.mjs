@@ -6,7 +6,7 @@ assert.equal(stack.API_URL,"http://127.0.0.1:54321");
 const names=execFileSync("docker",["ps","--format","{{.Names}}"],{encoding:"utf8"}).trim().split("\n");
 const container=names.find(name=>name.startsWith("supabase_db_"));
 assert.ok(container,"Expected a disposable Supabase database");
-const run=args=>execFileSync("docker",["exec",container,...args],{encoding:"utf8"});
+const run=args=>execFileSync("docker",["exec","-e","PGPASSWORD="+new URL(stack.DB_URL).password,container,...args],{encoding:"utf8"});
 const database="polish_rc2_restore";
 run(["pg_dump","-U","postgres","-d","postgres","--format=custom","--file=/tmp/polish-restore.dump"]);
 run(["createdb","-U","postgres","--template=template0",database]);
