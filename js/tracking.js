@@ -30,14 +30,14 @@ function renderTrackingChart(months){
  const actualMonths=months.filter(hasActualActivity),values=[...months.map(m=>m.plannedBalance),...actualMonths.map(m=>m.balance)],max=Math.max(1,...values.map(v=>Math.abs(Number(v)||0)));
  const W=900,H=270,pad={l:54,r:18,t:18,b:42},innerW=W-pad.l-pad.r,innerH=H-pad.t-pad.b,zeroY=pad.t+innerH/2,scale=(innerH/2-12)/max;
  const x=i=>pad.l+(innerW*(i/(months.length-1||1))),y=v=>zeroY-(Number(v)||0)*scale;
- const planned=months.map((m,i)=>`${x(i)},${y(m.plannedBalance)}`).join(" ");
- const realPoints=months.map((m,i)=>hasActualActivity(m)?{m,i}:null).filter(Boolean),real=realPoints.map(({m,i})=>`${x(i)},${y(m.balance)}`).join(" ");
+ const planned=window.SmartBudgetPolish?.curve(months.map((m,i)=>[x(i),y(m.plannedBalance)]))||"";
+ const realPoints=months.map((m,i)=>hasActualActivity(m)?{m,i}:null).filter(Boolean),real=window.SmartBudgetPolish?.curve(months.map((m,i)=>hasActualActivity(m)?[x(i),y(m.balance)]:null))||"";
  const grid=[-1,-.5,0,.5,1].map(f=>{const yy=zeroY-f*(innerH/2-12),val=f*max;return `<line class="${f===0?"chart-zero-line":"chart-grid-line"}" x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}"/><text class="chart-axis-label" x="${pad.l-8}" y="${yy+3}" text-anchor="end">${Math.round(val)} €</text>`}).join("");
  const labels=months.map((m,i)=>`<text class="chart-month-label" x="${x(i)}" y="${H-12}" text-anchor="middle">${monthShort(m.label)}</text>`).join("");
  const realPts=realPoints.map(({m,i})=>`<circle class="chart-real-point" data-month-index="${i}" cx="${x(i)}" cy="${y(m.balance)}" r="4"><title>${m.label} · Réel ${euro(m.balance)}</title></circle>`).join("");
  const plannedPts=months.map((m,i)=>`<circle class="chart-planned-point" data-month-index="${i}" cx="${x(i)}" cy="${y(m.plannedBalance)}" r="3"><title>${m.label} · Prévu ${euro(m.plannedBalance)}</title></circle>`).join("");
- host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du reste mensuel réel et prévu"><g>${grid}</g><polyline class="chart-planned-line" points="${planned}"/>${realPoints.length>1?`<polyline class="chart-real-line" points="${real}"/>`:""}${plannedPts}${realPts}${labels}</svg>`;
- window.SmartBudgetMotion?.chartHover(host,months);
+ host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du reste mensuel réel et prévu"><g>${grid}</g><path class="chart-planned-line" d="${planned}" fill="none"/>${realPoints.length>1?`<path class="chart-real-line" d="${real}" fill="none"/>`:""}${plannedPts}${realPts}${labels}</svg>`;
+ window.SmartBudgetPolish?.chartHover(host,months);
 }
 function renderTracking(){
  const yearEl=document.getElementById("trackingYear");if(!yearEl)return;
