@@ -93,7 +93,7 @@ body{font-size:.9375rem;line-height:1.45}
 .polish-chart-tip strong{color:var(--text)}
 .polish-chart-guide{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4}
 .polish-chart-selected{stroke:var(--panel);stroke-width:3}
-#tracking .chart-real-line{stroke:var(--accent);stroke-width:3}
+#tracking .chart-real-line{stroke:var(--accent-chart);stroke-width:3}
 #tracking .chart-planned-line{stroke:var(--muted);stroke-width:2;stroke-dasharray:5 5}
 #tracking .tracking-table-head,#tracking .tracking-month-row{grid-template-columns:minmax(7rem,1.4fr) repeat(6,minmax(0,1fr));gap:.75rem}
 #tracking .tracking-table-head>span:not(:first-child),#tracking .tracking-month-row .money{text-align:right}
@@ -132,7 +132,6 @@ body{font-size:.9375rem;line-height:1.45}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* Narrow-screen allocation controls and original production category cards. */
-#categories{--accent:var(--theme-color,#5C29D6)}
 #categories .category-group{background:transparent;border:0;box-shadow:none;padding:0;gap:.75rem}
 #categories .category-group+.category-group{margin-top:0}
 #categories .category-layout{gap:1.5rem}
@@ -153,8 +152,8 @@ body{font-size:.9375rem;line-height:1.45}
 @media(max-width:40rem){#categories .bd-heading{flex-wrap:wrap}#categories .bd-heading-copy{min-width:0}#categories .bd-legend-row{grid-template-columns:.5rem minmax(0,1fr) max-content 2.5rem;gap:.25rem}#categories .bd-legend-row svg{display:none}#categories .bd-total strong{font-size:clamp(1.25rem,6vw,1.875rem)}#categories .bd-toolbar button{font-size:.75rem}#categories .cat-section-actions{width:100%;justify-content:space-between}}
 
 /* Final visual pass, after inspecting actual desktop/mobile captures. */
-:root{--accent-ink:var(--accent);--bd-accent:var(--accent)}
-:root[data-budget-theme=dark]{--accent-ink:color-mix(in srgb,var(--theme-color,var(--accent)) 35%,#fff);--polish-saving-ink:#8bd5bc}
+:root{--accent-ink:var(--accent);--accent-chart:var(--accent)}
+:root[data-budget-theme=dark]{--accent-ink:color-mix(in srgb,var(--theme-color,var(--accent)) 35%,#fff);--accent-chart:var(--accent-on-dark-chart,var(--accent-ink));--polish-saving-ink:#8bd5bc}
 :root[data-budget-theme=dark] .mobile-nav-item.is-active{color:var(--accent-ink)}
 :root[data-budget-theme=dark] .row-value.saving{color:var(--polish-saving-ink)}
 #overview.view.active{display:block}
@@ -417,7 +416,7 @@ body{font-size:.9375rem;line-height:1.45}
 
 /* Polish 04 — budget-card design is the shared reference, not a new identity. */
 #categories #categoryDistribution{
- --bd-accent:var(--accent);--bd-series-1:var(--accent);
+ --bd-accent:var(--accent-chart);--bd-series-1:var(--accent-chart);
  --bd-series-2:color-mix(in srgb,var(--accent) 72%,#a7a5ae);
  --bd-series-3:color-mix(in srgb,var(--accent) 43%,#8d8a95);
  --bd-series-4:#777580;--bd-series-5:#9b98a5;
@@ -425,7 +424,7 @@ body{font-size:.9375rem;line-height:1.45}
  --bd-series-7:color-mix(in srgb,var(--accent) 30%,#5b5964);
  padding:1rem;gap:.75rem;box-shadow:none;
 }
-:root[data-budget-theme=dark] #categories #categoryDistribution{--bd-series-2:color-mix(in srgb,var(--accent) 62%,#d7c8f7);--bd-series-3:#9791ac;--bd-series-4:#777580}
+:root[data-budget-theme=dark] #categories #categoryDistribution{--bd-series-2:color-mix(in srgb,var(--accent-chart) 62%,#d7c8f7);--bd-series-3:#9791ac;--bd-series-4:#777580}
 #categories #categoryDistribution .bd-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:28rem;gap:.25rem;padding:.25rem;border-radius:.625rem}
 #categories #categoryDistribution .bd-level{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;padding:.25rem;border-radius:.625rem}
 #categories #categoryDistribution :is(.bd-toolbar,.bd-level) button{min-height:2.75rem;padding:.5rem .75rem;min-width:0;font-size:.875rem;box-shadow:none}

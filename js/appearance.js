@@ -30,17 +30,23 @@ function appearanceLuminance(hex){
  const linear=value=>{const c=value/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};
  return .2126*linear(r)+.7152*linear(g)+.0722*linear(b);
 }
-function accessibleAccent(base){
- const lightBackground=appearanceLuminance("#F0F1EE");
- const passes=color=>(lightBackground+.05)/(appearanceLuminance(color)+.05)>=4.5;
+function adjustAccent(base,target,passes){
  if(passes(base))return base;
  let low=0,high=1;
  for(let i=0;i<12;i++){
   const middle=(low+high)/2;
-  if(passes(mixAppearanceHex(base,"#000000",middle)))high=middle;
+  if(passes(mixAppearanceHex(base,target,middle)))high=middle;
   else low=middle;
  }
- return mixAppearanceHex(base,"#000000",high);
+ return mixAppearanceHex(base,target,high);
+}
+function accessibleAccent(base){
+ const lightBackground=appearanceLuminance("#F0F1EE");
+ return adjustAccent(base,"#000000",color=>(lightBackground+.05)/(appearanceLuminance(color)+.05)>=4.5);
+}
+function darkChartAccent(base){
+ const track=appearanceLuminance("#414141");
+ return adjustAccent(base,"#FFFFFF",color=>(appearanceLuminance(color)+.05)/(track+.05)>=3);
 }
 function normalizeUserAppearance(value){
  const color=value?.color==="custom"?"custom":APPEARANCE_COLORS[value?.color]?value.color:APPEARANCE_DEFAULT.color;
@@ -114,6 +120,7 @@ function applyUserAppearance(value,{persistLocal=false,userId=appearanceUserId()
  activeUserAppearance=appearance;
  root.style.setProperty("--theme-color",palette.base);
  root.style.setProperty("--accent",palette.accent);
+ root.style.setProperty("--accent-on-dark-chart",darkChartAccent(palette.base));
  root.style.setProperty("--accent-surface",palette.surface);
  root.style.setProperty("--accent-deep",palette.deep);
  root.style.setProperty("--accent-soft",palette.soft);

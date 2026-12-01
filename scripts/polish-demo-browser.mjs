@@ -47,5 +47,31 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  await frame.locator("#prevYear").click();
  await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.equal(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),"none");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);
+ const contrast=colors=>{
+  const luma=color=>color.match(/[\d.]+/g).slice(0,3).map(Number)
+   .map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+   .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const [low,high]=colors.map(luma).sort((a,b)=>a-b);
+  return (high+.05)/(low+.05);
+ };
+ for(const [theme,customColor] of [["dark","#000000"],["light","#FFFFFF"]]){
+  await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
+  await inner.waitForFunction(theme=>document.documentElement.dataset.budgetTheme===theme,theme);
+  await inner.evaluate(customColor=>applyUserAppearance({color:"custom",font:"current",customColor}),customColor);
+  await selectTab("tracking");
+  const chartRatio=contrast(await inner.evaluate(()=>{
+   const stroke=document.querySelector(".chart-real-line");
+   const surface=stroke.closest(".card")||document.querySelector("#trackingChart");
+   return [getComputedStyle(stroke).stroke,getComputedStyle(surface).backgroundColor];
+  }));
+  assert.ok(chartRatio>=3,theme+" tracking contrast: "+chartRatio);
+  await selectTab("categories");
+  const seriesRatio=contrast(await inner.evaluate(()=>{
+   const stroke=document.querySelector(".bd-track-actual .bd-segment:not(.bd-remainder)");
+   const track=stroke.closest(".bd-track-actual");
+   return [getComputedStyle(stroke,"::before").backgroundColor,getComputedStyle(track).backgroundColor];
+  }));
+  assert.ok(seriesRatio>=3,theme+" category contrast: "+seriesRatio);
+ }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await page.goto(origin+"/");assert.equal(await page.evaluate(()=>localStorage.getItem("polish-sentinel")),"PARENT");
 });
