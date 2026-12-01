@@ -118,7 +118,7 @@
   const selected=ui.selected===item.key?" is-active":"";
   return '<button type="button" class="bd-segment'+selected+'" data-bd-key="'+esc(item.key)+'"'+
    ' aria-label="'+esc(title)+'" aria-pressed="'+String(ui.selected===item.key)+'"'+
-   ' style="--bd-segment-color:'+item.color+';flex-grow:'+item.amount+'"></button>';
+   ' style="--bd-segment-color:'+item.color+';--bd-used:'+Math.max(0,Math.min(100,info.planned>0?info.used/info.planned*100:0))+'%;flex-grow:'+item.amount+'"></button>';
  }
  function legendMarkup(item,total){
   const selected=ui.selected===item.key?" is-active":"";

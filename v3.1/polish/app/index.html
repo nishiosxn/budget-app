@@ -21,8 +21,8 @@
   <link rel="stylesheet" href="css/subscriptions-overview.css?v=20261116-v29b" />
   <link rel="stylesheet" href="css/motion.css?v=20261117-v30c" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
-<link rel="stylesheet" href="css/category-distribution.css?v=polish1" />
-<link rel="stylesheet" href="css/polish.css?v=3" />
+<link rel="stylesheet" href="css/category-distribution.css?v=polish2" />
+<link rel="stylesheet" href="css/polish.css?v=4" />
 <link rel="stylesheet" href="demo.css"></head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
@@ -112,7 +112,7 @@
       </div>
     </section>
 
-    <section id="categories" class="view"><section id="categoryDistribution" class="card budget-distribution" aria-label="Répartition des budgets"></section><div id="polishCategoryFilter"></div><div class="category-layout" id="categoryGrid"></div><details class="card polish-due"><summary>Échéances du mois</summary><section class="subscriptions-panel" id="subscriptionsOverview" aria-label="Abonnements et récurrences du mois"></section></details></section>
+    <section id="categories" class="view"><section id="categoryDistribution" class="card budget-distribution" aria-label="Répartition des budgets"></section><div id="polishCategoryFilter"></div><div class="category-layout" id="categoryGrid"></div></section>
     <section id="history" class="view">
       <div class="card history-toolbar" role="search" aria-label="Recherche et filtres d'historique">
         <div class="history-toolbar-title">
@@ -184,7 +184,7 @@
         <div id="trackingMonths" class="tracking-months"></div>
       </article>
     </section>
-<section id="settingsBackdrop" class="view polish-settings" aria-labelledby="settingsTitle"><div class="polish-settings-head"><button id="closeSettings" class="btn btn-ghost" type="button">← Retour</button><h2 id="settingsTitle">Paramètres</h2><span>V3.1 · Maquette</span></div><div class="polish-settings-grid"><nav aria-label="Rubriques des paramètres" class="card polish-settings-nav"><button type="button" data-polish-settings="account" aria-current="page">Compte et accès<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="household" aria-current="false">Foyer<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="appearance" aria-current="false">Apparence<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="assistant" aria-current="false">Smart Assistant<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="backup" aria-current="false">Sauvegarde des données<span aria-hidden="true">›</span></button></nav><div class="polish-settings-content"><section class="card polish-setting-panel" data-polish-panel="account"><h3>Compte et accès</h3>
+<section id="settingsBackdrop" class="view polish-settings" aria-labelledby="settingsTitle"><div class="polish-settings-head"><button id="closeSettings" type="button" hidden aria-hidden="true" tabindex="-1">Fermer</button><h2 id="settingsTitle">Paramètres</h2><span>V3.1 · Maquette</span></div><div class="polish-settings-grid"><nav aria-label="Rubriques des paramètres" class="card polish-settings-nav"><button type="button" data-polish-settings="account" aria-current="page">Compte et accès<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="household" aria-current="false">Foyer<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="appearance" aria-current="false">Apparence<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="assistant" aria-current="false">Smart Assistant<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="backup" aria-current="false">Sauvegarde des données<span aria-hidden="true">›</span></button></nav><div class="polish-settings-content"><section class="card polish-setting-panel" data-polish-panel="account"><h3>Compte et accès</h3>
       <div class="cloud-account-card">
         <div><span>FOYER PARTAGÉ</span><strong id="cloudActiveHousehold">Aucun foyer</strong></div>
         <div><span>ACCÈS</span><strong id="cloudAccountEmail">Non connecté</strong></div>
@@ -424,7 +424,8 @@
 <script src="js/setup-builder.js?v=20261006-v27c" defer></script>
 
 <script src="js/category-distribution.js" defer></script>
-<script src="js/polish.js" defer></script>
+<script src="js/category-pointer.js" defer></script>
+<script src="js/polish.js?v=4" defer></script>
 <script src="demo-bootstrap.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>
