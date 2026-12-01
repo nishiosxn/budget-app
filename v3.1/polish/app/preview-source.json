@@ -1,0 +1,7 @@
+{
+  "sourceSha": "1342eac462a7b40a47618c3cf46f5f484b12fdd1",
+  "production": false,
+  "storage": "memory-only",
+  "network": "blocked",
+  "kind": "sandboxed-fictitious-polish-demo"
+}
