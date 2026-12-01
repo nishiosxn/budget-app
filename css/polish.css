@@ -153,6 +153,9 @@ body{font-size:.9375rem;line-height:1.45}
 
 /* Final visual pass, after inspecting actual desktop/mobile captures. */
 :root{--accent-ink:var(--accent);--bd-accent:var(--accent)}
+:root[data-budget-theme=dark]{--accent-ink:color-mix(in srgb,var(--theme-color,var(--accent)) 35%,#fff);--polish-saving-ink:#8bd5bc}
+:root[data-budget-theme=dark] .mobile-nav-item.is-active{color:var(--accent-ink)}
+:root[data-budget-theme=dark] .row-value.saving{color:var(--polish-saving-ink)}
 #overview.view.active{display:block}
 #overview>.hero-grid,#overview>.two-col.section,#overview>.people,#overview>.section-head,#overview>.budget-sections{order:initial}
 #overview>.two-col.section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -22,7 +22,7 @@ const iconFiles=["icon.svg","favicon.ico","icon-192.png","icon-512.png","apple-t
 const missingIcons=iconFiles.filter(file=>!exists(path.join("icons",file)));
 if(missingIcons.length)fail("Icônes Smart Budget manquantes: "+missingIcons.join(", "));
 else{
-  const svg=read("icons/icon.svg");
+  const svg=read("icons/icon.svg").replace(/\s+/g," ");
   if(!svg.includes("#5C29D6")||!svg.includes("#F4F5F1")||!svg.includes("M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z")||/<text\b|>B</i.test(svg))fail("Logo SVG validé absent ou ancien B conservé");
   const pngSizes={"icon-192.png":192,"icon-512.png":512,"apple-touch-icon.png":180};
   for(const [file,size] of Object.entries(pngSizes)){
