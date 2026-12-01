@@ -414,3 +414,59 @@ body{font-size:.9375rem;line-height:1.45}
 @media(prefers-reduced-motion:reduce){
  :is(.tabs .tab,.settings-trigger,.month-arrow,.history-edit,.history-delete,.cat-section-menu-trigger,.category-menu-trigger,.polish-settings-nav button,.bd-toolbar button,.bd-level button){transition:none!important}
 }
+
+/* Polish 04 — budget-card design is the shared reference, not a new identity. */
+#categories #categoryDistribution{
+ --bd-accent:var(--accent);--bd-series-1:var(--accent);
+ --bd-series-2:color-mix(in srgb,var(--accent) 72%,#a7a5ae);
+ --bd-series-3:color-mix(in srgb,var(--accent) 43%,#8d8a95);
+ --bd-series-4:#777580;--bd-series-5:#9b98a5;
+ --bd-series-6:color-mix(in srgb,var(--accent) 60%,#d1ced8);
+ --bd-series-7:color-mix(in srgb,var(--accent) 30%,#5b5964);
+ padding:1rem;gap:.75rem;box-shadow:none;
+}
+:root[data-budget-theme=dark] #categories #categoryDistribution{--bd-series-2:color-mix(in srgb,var(--accent) 62%,#d7c8f7);--bd-series-3:#9791ac;--bd-series-4:#777580}
+#categories #categoryDistribution .bd-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:28rem;gap:.25rem;padding:.25rem;border-radius:.625rem}
+#categories #categoryDistribution .bd-level{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;padding:.25rem;border-radius:.625rem}
+#categories #categoryDistribution :is(.bd-toolbar,.bd-level) button{min-height:2.75rem;padding:.5rem .75rem;min-width:0;font-size:.875rem;box-shadow:none}
+#categories #categoryDistribution :is(.bd-toolbar,.bd-level) button.is-active{background:var(--panel);color:var(--text);outline:1px solid var(--line);font-weight:600}
+#categories #categoryDistribution .bd-scope-detail{font-size:.875rem;color:var(--muted);font-weight:500;min-height:2.75rem;display:flex;align-items:center}
+#categories #categoryDistribution .bd-sort-trigger{min-height:2.75rem;background:var(--panel);border:1px solid var(--line);border-radius:.625rem;font-weight:500}
+#categories #categoryDistribution .bd-total strong{font-size:clamp(1.375rem,1.2rem + .55vw,1.55rem);font-weight:600}
+#categories #categoryDistribution .bd-track.bd-track-actual{height:1.25rem;border-radius:.3125rem}
+#categories #categoryDistribution .bd-track-actual .bd-segment:not(.bd-remainder):not(:first-child)::after{content:"";position:absolute;inset:0 auto 0 0;width:1px;background:var(--panel);opacity:.45;pointer-events:none}
+#categories #categoryDistribution .bd-saving-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#categories #categoryDistribution .bd-saving-grid[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+#categories #categoryDistribution .bd-saving-person{min-width:0;display:grid;gap:.5rem;padding:1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--panel)}
+#categories #categoryDistribution .bd-saving-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0;font-size:.9375rem}
+#categories #categoryDistribution .bd-saving-heading strong{font-weight:600;overflow-wrap:anywhere;min-width:0}
+#categories #categoryDistribution .bd-saving-heading span{font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#categories #categoryDistribution .bd-saving-money{font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#categories #categoryDistribution .bd-saving-money strong{font-size:clamp(1.125rem,1.1rem + .35vw,1.5rem);color:var(--text);font-weight:600}
+#categories #categoryDistribution .bd-saving-track{height:.4375rem;gap:0;border-radius:999px}
+#categories #categoryDistribution .bd-saving-track .bd-segment{min-height:0;border-radius:999px}
+#categories #categoryDistribution .bd-saving-track .bd-segment::before{border-radius:999px}
+#categories #categoryDistribution .bd-saving-person .bd-track-wrap{padding:.75rem 0}
+#categories #categoryDistribution .bd-saving-foot{font-size:.8125rem;color:var(--muted);line-height:1.4}
+#overview :is(.budget-card,.person,.two-col.section .list-card){border-radius:1rem;border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);padding:var(--polish-padding)}
+#overview .person{display:grid;align-content:start;gap:.5rem;min-width:0}
+#overview .person-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+#overview .person-balance-label{font-size:.8125rem;font-weight:500;line-height:1.4;color:var(--muted);margin:0}
+#overview .polish-person{gap:.5rem}
+#overview .polish-person .person-name{font-size:.9375rem;font-weight:600;color:var(--text)}
+#overview .polish-person .avatar{width:2rem;height:2rem;flex-basis:2rem;border-radius:.625rem;background:var(--panel-2);color:var(--text);font-weight:500}
+#overview .person-rest{font-size:clamp(1.35rem,1.2rem + .55vw,1.55rem);font-weight:600;margin:.25rem 0 0;letter-spacing:0;font-variant-numeric:tabular-nums}
+#overview .person-opening{display:flex;align-items:center;justify-content:space-between;gap:.375rem;width:100%;min-height:2.75rem;margin:0;padding:.5rem .625rem;background:var(--panel-2);border:1px solid var(--line);border-radius:.625rem;color:var(--muted);font-size:.8125rem;font-weight:400;text-align:start}
+#overview .person-opening strong{color:var(--text);margin-inline-start:auto;font-weight:600;font-variant-numeric:tabular-nums}
+#overview .person-opening svg{width:1rem;height:1rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#overview .person-caption{font-size:.8125rem;line-height:1.4;margin:0;color:var(--muted);font-weight:400}
+#overview #topCategories .polish-alert-row{gap:.5rem;padding:.75rem 0}
+#overview #topCategories .polish-alert-row:first-child{padding-top:0}
+#overview #topCategories .polish-alert-row:last-child{padding-bottom:0}
+#overview #topCategories .polish-progress-track{height:.4375rem;border-radius:999px;background:var(--panel-2)}
+#overview #topCategories .polish-progress-track i{border-radius:999px}
+#overview .polish-alert-title strong,#overview #recentTransactions .row-title{font-size:.9375rem;font-weight:600;line-height:1.35}
+#overview .polish-alert-actual,#overview #recentTransactions .row-value{font-size:1rem;font-weight:600;letter-spacing:0}
+#overview .polish-alert-meta,#overview #recentTransactions .row-sub{font-size:.8125rem;line-height:1.4}
+@media(max-width:40rem){#overview .person-top{align-items:center}#overview .person-opening{order:initial}#categories #categoryDistribution .bd-saving-grid{gap:.5rem}#categories #categoryDistribution .bd-saving-person{padding:.75rem}#categories #categoryDistribution :is(.bd-toolbar,.bd-level) button{padding:.5rem .25rem;font-size:.8125rem}}
+@media(max-width:22rem){#categories #categoryDistribution .bd-saving-grid{grid-template-columns:minmax(0,1fr)}}

@@ -5,9 +5,9 @@
  "use strict";
  const ui={scope:"expense",level:"family",sort:"amount",selected:null,hovered:null,showChanges:false,items:[],month:"",household:null,usage:null};
  const sectionOrder=["Obligatoires","Abonnements","Vie courante","Autres"];
- const familyColors={"Obligatoires":"#7665D9","Abonnements":"#4E9DB1","Vie courante":"#BA8669","Autres":"#8893A0"};
- const incomeColors=["#7665D9","#4E9DB1","#BA8669","#A48DD8","#689B80","#C38C9B","#87929F"];
- const categoryColors=["#7665D9","#9C8BE2","#4E9DB1","#74B6C5","#BA8669","#D2A785","#8F9AA5"];
+ const familyColors={"Obligatoires":"var(--bd-series-1)","Abonnements":"var(--bd-series-2)","Vie courante":"var(--bd-series-3)","Autres":"var(--bd-series-4)"};
+ const incomeColors=Array.from({length:7},(_,i)=>"var(--bd-series-"+(i+1)+")");
+ const categoryColors=incomeColors;
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const cents=value=>{const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.round(n*100)):0};
  const money=value=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(value/100);
@@ -42,7 +42,7 @@
   const visible=items.slice(0,6),rest=items.slice(6);
   const sum=rest.reduce((n,c)=>n+c.amount,0);
   return [...visible,{key:"other:"+type,name:"Autres catégories",amount:sum,ids:rest.flatMap(c=>c.ids),
-   color:"#89929E",order:999,type}];
+   color:"var(--bd-series-4)",order:999,type}];
  }
  function changesFor(current,previous){
   if(!previous)return [];
@@ -70,7 +70,7 @@
   const allocation={income:sum(income),expense:sum(expense),saving:sum(saving)};
   allocation.remaining=allocation.income-allocation.expense-allocation.saving;
   const zeros=base.filter(c=>c.amount===0);
-  const unbudgeted=zeros.length?{key:"zero:"+scope,name:"Sans budget prévu",amount:0,ids:zeros.map(c=>c.id),color:"#89929E",type:scope}:null;
+  const unbudgeted=zeros.length?{key:"zero:"+scope,name:"Sans budget prévu",amount:0,ids:zeros.map(c=>c.id),color:"var(--bd-series-4)",type:scope}:null;
   return {items,total,allocation,unbudgeted,count:base.filter(c=>c.amount>0).length,changes,previousTotal,
    delta:previousTotal===null?null:total-previousTotal,scope,level,sort};
  }
@@ -128,7 +128,7 @@
   if(zeros.length){const item={...model.unbudgeted,key:"actual-zero:"+ui.scope,ids:zeros};items.push(item);ui.items.push(item);zeros.forEach(id=>known.add(id))}
   const map=ui.scope==="income"?ui.usage?.incMap:ui.usage?.expMap;
   const extra=Object.keys(map||{}).filter(id=>!known.has(id)&&Number(map[id])!==0&&(ui.scope==="income"||!catById(id,"expense")?.saving));
-  if(extra.length){const item={key:"historical:"+ui.scope,name:"Autres opérations",amount:0,ids:extra,color:"#89929E",type:ui.scope};items.push(item);ui.items.push(item)}
+  if(extra.length){const item={key:"historical:"+ui.scope,name:"Autres opérations",amount:0,ids:extra,color:"var(--bd-series-4)",type:ui.scope};items.push(item);ui.items.push(item)}
   const positive=items.map(item=>({item,used:usageFor(item).used})).filter(x=>x.used>0);
   const net=items.reduce((n,item)=>n+usageFor(item).used,0),gross=positive.reduce((n,x)=>n+x.used,0),remaining=Math.max(0,model.total-net),over=Math.max(0,net-model.total);
   const total=gross+remaining;
@@ -139,6 +139,27 @@
    (remaining>0?'<button type="button" class="bd-segment bd-remainder" data-bd-key="'+restItem.key+'" aria-label="'+esc(restItem.name+" : "+money(remaining))+'" style="flex-grow:'+remaining+'"></button>':"")+
    '</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':'<div class="bd-empty">Aucun montant renseigné.</div>';
   return {track,net,remaining,over,adjustment:net-gross};
+ }
+ function savingsTrack(){
+  const categories=visibleSavingCategories();
+  const people=householdIsSolo()?["B"]:["B","A"];
+  const usedIds=new Set();
+  const groups=people.map((person,index)=>{
+   const rows=categories.filter(c=>c.id===(person==="B"?"saving-b":"saving-a")||(!["saving-b","saving-a"].includes(c.id)&&c.owner===person));
+   rows.forEach(c=>usedIds.add(c.id));
+   return {key:"saving-person:"+person,name:ownerLabel(person),ids:rows.map(c=>c.id),amount:rows.reduce((n,c)=>n+cents(c.budget),0),color:"var(--bd-series-1)",type:"saving",order:index};
+  });
+  const shared=categories.filter(c=>!usedIds.has(c.id));
+  if(shared.length)groups.push({key:"saving-shared",name:"Épargne commune",ids:shared.map(c=>c.id),amount:shared.reduce((n,c)=>n+cents(c.budget),0),color:"var(--bd-series-2)",type:"saving"});
+  ui.items=groups;
+  return '<div class="bd-saving-grid" data-count="'+groups.length+'">'+groups.map(item=>{
+   const b=usageFor(item),ratio=b.planned>0?Math.max(0,Math.min(100,b.used/b.planned*100)):0;
+   return '<div class="bd-saving-person"><div class="bd-saving-heading"><strong>'+esc(item.name)+'</strong><span>'+esc(b.planned>0?percent(b.used,b.planned):"—")+'</span></div>'+
+   '<div class="bd-saving-money"><strong>'+esc(money(b.used))+'</strong><span> / '+esc(money(b.planned))+'</span></div>'+
+   '<div class="bd-track-wrap"><div class="bd-track bd-saving-track" role="group" aria-label="'+esc(item.name)+'">'+
+   '<button type="button" class="bd-segment" data-bd-key="'+esc(item.key)+'" aria-label="'+esc(item.name+" · Épargné "+money(b.used)+" sur "+money(b.planned))+'" aria-pressed="'+(ui.selected===item.key)+'" style="--bd-segment-color:'+item.color+';--bd-used:'+ratio+'%;flex-grow:1" '+(!item.ids.length?"disabled":"")+'></button></div></div>'+
+   '<span class="bd-saving-foot">'+esc(b.planned<=0?"Aucun objectif prévu":b.remaining<0?money(-b.remaining)+" au-dessus du prévu":money(b.remaining)+" à épargner")+'</span></div>';
+  }).join("")+'<div class="bd-tooltip" role="tooltip" hidden></div></div>';
  }
  function legendMarkup(item,total){
   const selected=ui.selected===item.key?" is-active":"";
@@ -183,6 +204,7 @@
   ui.usage=typeof metrics==="function"?metrics():null;
   const income=ui.scope==="income",saving=ui.scope==="saving",a=model.allocation;
   const actual=saving?null:actualTrack(model);
+  const savings=saving?savingsTrack():null;
   if(ui.selected&&!selection())ui.selected=null;
   const active=selection();
   const focus=host.contains?.(document.activeElement)?document.activeElement?.dataset:null;
@@ -197,14 +219,14 @@
    '<button type="button" data-bd-scope="income" aria-pressed="'+income+'" class="'+(income?"is-active":"")+'">Revenus</button>'+
    '<button type="button" data-bd-scope="saving" aria-pressed="'+saving+'" class="'+(saving?"is-active":"")+'">Épargne</button></div>'+
    (actual?'<div class="bd-total bd-real-total"><div><strong>'+esc(money(actual.net))+'</strong><span>Réel · prévu '+esc(money(model.total))+'</span></div><div class="bd-total-rest"><strong>'+esc(money(actual.over||actual.remaining))+'</strong><span>'+(actual.over?(income?"Au-dessus du prévu":"Hors budget"):income?"À recevoir":"Restant")+'</span></div></div>':'<div class="bd-total"><div><strong>'+esc(money(model.total))+'</strong><span>Budget prévu · Épargne</span></div></div>')+
-   (actual?actual.track+(actual.adjustment<0?'<p class="bd-adjustment">Ajustements négatifs : '+esc(money(actual.adjustment))+' · les segments représentent les montants positifs, le reste tient compte du net.</p>':""):model.total>0?'<div class="bd-track-wrap"><div class="bd-track" role="group" aria-label="Répartition interactive des budgets">'+
+   (saving?savings:actual?actual.track+(actual.adjustment<0?'<p class="bd-adjustment">Ajustements négatifs : '+esc(money(actual.adjustment))+' · les segments représentent les montants positifs, le reste tient compte du net.</p>':""):model.total>0?'<div class="bd-track-wrap"><div class="bd-track" role="group" aria-label="Répartition interactive des budgets">'+
     model.items.map(item=>itemMarkup(item,model.total)).join("")+'</div><div class="bd-tooltip" role="tooltip" hidden></div></div>':
     '<div class="bd-empty"><strong>Aucun budget prévu.</strong>'+
     '<button type="button" class="bd-action" data-bd-action="view">Voir les catégories</button></div>')+
    '<div class="bd-subtoolbar">'+
    (!income&&!saving?'<div class="bd-level" role="group" aria-label="Niveau de détail">'+
    '<button type="button" data-bd-level="family" aria-pressed="'+(ui.level==="family")+'" class="'+(ui.level==="family"?"is-active":"")+'">Par famille</button>'+
-   '<button type="button" data-bd-level="category" aria-pressed="'+(ui.level==="category")+'" class="'+(ui.level==="category"?"is-active":"")+'">Par catégorie</button></div>':'<div class="bd-level bd-level-placeholder" aria-hidden="true"><span>Par famille</span><span>Par catégorie</span></div>')+
+   '<button type="button" data-bd-level="category" aria-pressed="'+(ui.level==="category")+'" class="'+(ui.level==="category"?"is-active":"")+'">Par catégorie</button></div>':income?'<span class="bd-scope-detail">Par catégorie</span>':'<span class="bd-scope-detail">Par personne</span>')+
    '<div class="bd-sort"><span>Trier</span><div class="bd-sort-picker">'+
    '<button type="button" class="bd-sort-trigger" data-bd-sort-trigger aria-haspopup="listbox" aria-expanded="false">'+
    '<span>'+(ui.sort==="amount"?"Par montant":"Ordre des catégories")+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'+
@@ -212,8 +234,8 @@
    '<button type="button" role="option" data-bd-sort-option="amount" aria-selected="'+(ui.sort==="amount")+'">Par montant</button>'+
    '<button type="button" role="option" data-bd-sort-option="order" aria-selected="'+(ui.sort==="order")+'">Ordre des catégories</button>'+
    '</div></div></div></div>'+
-   (ui.items.some(item=>!item.remaining)?'<div class="bd-legend" aria-label="Détail des budgets">'+ui.items.filter(item=>!item.remaining&&item!==model.unbudgeted).map(item=>legendMarkup(item,model.total)).join("")+'</div>':"")+
-   (model.unbudgeted?'<button type="button" class="bd-zero-filter" data-bd-key="'+esc(model.unbudgeted.key)+'" aria-pressed="'+String(ui.selected===model.unbudgeted.key)+'">Sans budget prévu · '+model.unbudgeted.ids.length+'</button>':"")+
+   (!saving&&ui.items.some(item=>!item.remaining)?'<div class="bd-legend" aria-label="Détail des budgets">'+ui.items.filter(item=>!item.remaining&&item!==model.unbudgeted).map(item=>legendMarkup(item,model.total)).join("")+'</div>':"")+
+   (!saving&&model.unbudgeted?'<button type="button" class="bd-zero-filter" data-bd-key="'+esc(model.unbudgeted.key)+'" aria-pressed="'+String(ui.selected===model.unbudgeted.key)+'">Sans budget prévu · '+model.unbudgeted.ids.length+'</button>':"")+
    summaryMarkup(active,model)+changesMarkup(model,month);
   if(focus&&host.querySelectorAll){
    const fields=["bdScope","bdLevel","bdKey","bdAction","bdSortTrigger"];
@@ -223,7 +245,7 @@
  }
  function updateGrid(){if(typeof renderCategories==="function"&&typeof metrics==="function")renderCategories(metrics())}
  function chooseBudgetSegment(key){
-  if(!ui.items.some(item=>item.key===key&&!item.remaining))return;
+  if(!ui.items.some(item=>item.key===key&&!item.remaining&&item.ids.length))return;
   ui.selected=ui.selected===key?null:key;ui.hovered=null;renderBudgetCard();updateGrid();
  }
  function tooltipFor(key){
@@ -234,7 +256,7 @@
    node.classList.toggle("is-previewed",node.dataset.bdKey===key);
    node.classList.toggle("is-dimmed",!!key&&node.dataset.bdKey!==key);
   });
-  const tip=host.querySelector(".bd-tooltip"),track=host.querySelector(".bd-track");
+  const tip=host.querySelector(".bd-tooltip"),segMatch=[...host.querySelectorAll(".bd-segment")].find(el=>el.dataset.bdKey===key),track=segMatch?.closest(".bd-track")||host.querySelector(".bd-track");
   if(!tip||!track)return;
   const item=ui.items.find(v=>v.key===key);
   if(!item){tip.hidden=true;return}

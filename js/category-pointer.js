@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   // Scrub neighbouring distribution segments horizontally, but keep following
   // the finger freely in both axes once it leaves the chart's proximity.
   if(pressed.element.matches(".bd-segment[data-bd-key]")){
-   const track=chart.querySelector(".bd-track");
+   const track=pressed.element.closest(".bd-track")||chart.querySelector(".bd-track");
    const rect=track?.getBoundingClientRect?.();
    if(rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&
       event.clientY>=rect.top-36&&event.clientY<=rect.bottom+36){
