@@ -12,8 +12,8 @@ function hasActualActivity(m){return monthStatus(m)!=="future"&&m.tx.length>0}
 function annualMetrics(year){
  const months=labelsForYear(year).map(label=>metricsForMonth(label));
  const active=months.filter(hasActualActivity);
- const actualTotal=prop=>sum(active.map(m=>Number(m[prop])||0));
- const plannedTotal=prop=>sum(months.map(m=>Number(m[prop])||0));
+ const actualTotal=prop=>sumMoney(active.map(m=>m[prop]));
+ const plannedTotal=prop=>sumMoney(months.map(m=>m[prop]));
  return {
   year,months,active,
   income:actualTotal("income"),expense:actualTotal("expense"),saving:actualTotal("saving"),balance:actualTotal("balance"),
@@ -59,11 +59,11 @@ function renderTracking(){
  let actualCumulative=0,forecastCumulative=0;
  document.getElementById("trackingMonths").innerHTML=a.months.map((m,i)=>{
    const status=monthStatus(m),future=status==="future",hasActual=hasActualActivity(m);
-   if(hasActual)actualCumulative+=m.balance;
-   forecastCumulative+=future?m.plannedBalance:(hasActual?m.balance:0);
+   if(hasActual)actualCumulative+=moneyToCents(m.balance);
+   forecastCumulative+=moneyToCents(future?m.plannedBalance:(hasActual?m.balance:0));
    const prevActual=[...a.months.slice(0,i)].reverse().find(hasActualActivity);
    const delta=hasActual&&prevActual?m.balance-prevActual.balance:null,trend=delta==null?"neutral":trendClass(delta,true);
-   const shownIncome=future?m.plannedIncome:m.income,shownExpense=future?m.plannedExpense:m.expense,shownSaving=future?m.plannedSaving:m.saving,shownBalance=future?m.plannedBalance:m.balance,shownCumulative=future?forecastCumulative:actualCumulative;
+   const shownIncome=future?m.plannedIncome:m.income,shownExpense=future?m.plannedExpense:m.expense,shownSaving=future?m.plannedSaving:m.saving,shownBalance=future?m.plannedBalance:m.balance,shownCumulative=(future?forecastCumulative:actualCumulative)/100;
    const badge=future?'<span class="month-status future">À venir · prévu</span>':status==="current"?'<span class="month-status current">En cours</span>':hasActual?'<span class="month-status done">Réalisé</span>':'<span class="month-status empty">Non renseigné</span>';
    const missing=!hasActual&&!future,displayMoney=v=>missing?"—":euro(v);
    const trendText=future?"Prévision":delta==null?"—":Math.abs(delta)<.005?"0 €":formatSignedEuro(delta);
