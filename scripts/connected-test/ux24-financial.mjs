@@ -36,6 +36,7 @@ test("UX2.4 actual UI: fill, cancel, clear, undo, recurring and household isolat
  const flush=()=>one.evaluate(()=>cloudFlushPendingSync({wait:true}));
  const shot=async name=>{const out=process.env.SB_VISUAL_OUTPUT;if(out){await mkdir(out,{recursive:true});await one.screenshot({path:join(out,name+".png"),fullPage:true,animations:"disabled"})}};
  const fill=one.locator('[data-demo-fill-all][data-section="Vie courante"]');
+ await one.locator('details.sb-bulk-menu:has([data-demo-fill-all][data-section="Vie courante"])>summary').click();
  await fill.click();await flush();
  await current(one,"home",80);await current(two,"home",80);
  await current(two,"groceries",125);
@@ -45,6 +46,7 @@ test("UX2.4 actual UI: fill, cancel, clear, undo, recurring and household isolat
  await current(two,"home",0);await current(two,"groceries",125);
  assert.deepEqual((await active()).map(t=>t.id),[receipt.id]);
  const clear=one.locator('[data-demo-clear-all][data-section="Abonnements"]');
+ await one.locator('details.sb-bulk-menu:has([data-demo-clear-all][data-section="Abonnements"])>summary').click();
  await clear.click();
  assert.match(await clear.innerText(),/Confirmer/);await shot("ux24-clear-armed");
  assert.equal((await active()).length,1);

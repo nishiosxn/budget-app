@@ -43,12 +43,14 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  const shot=async name=>{if(output)await page.screenshot({path:join(output,name+".png"),fullPage:true,animations:"disabled"})};
  const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const bar=row("groceries").locator("[data-progress-track]");
+ const openBudget=async()=>{if(!await bar.isVisible()){const menu=row("groceries").locator(".sb-row-menu");if(!await menu.evaluate(e=>e.open))await menu.locator("summary").click()}};
+ assert.equal(await row("salary").locator("[data-progress-track]").isVisible(),false,"Ordinary income has no persistent gauge");
  // Realtime can replace the rendered row immediately after loading the fixture.
  // Re-acquire the real DOM target and perform a fresh pointer gesture, never call the tooltip directly.
  await shot("ux22-desktop-before-hover");
  let shown=false;
  for(let attempt=0;attempt<3&&!shown;attempt++){
-  await page.mouse.move(0,0);await bar.scrollIntoViewIfNeeded();await settle();
+  await openBudget();await page.mouse.move(0,0);await bar.scrollIntoViewIfNeeded();await settle();
   await bar.hover();
   try{await page.locator(".sb-follow-tip.is-visible").waitFor({timeout:2000});shown=true}
   catch{
@@ -163,7 +165,7 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  if(browserName==="chromium"){
  const cdp=await page.context().newCDPSession(page);
  await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:true});
- await bar.scrollIntoViewIfNeeded();
+ await openBudget();await bar.scrollIntoViewIfNeeded();
  const box=await bar.boundingBox();assert.ok(box);
  const point={x:box.x+box.width/2,y:box.y+box.height/2};
  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
@@ -186,7 +188,7 @@ test("UX2 baseline: actual category page, read-only interactions and local house
  await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:false});await cdp.detach();
  }else{
   // WebKit does not expose Chromium CDP touch injection. Check real mouse and keyboard at mobile width.
-  await bar.scrollIntoViewIfNeeded();await page.mouse.move(0,0);await bar.hover();
+  await openBudget();await bar.scrollIntoViewIfNeeded();await page.mouse.move(0,0);await bar.hover();
   await page.locator(".sb-follow-tip.is-visible").waitFor();
   assert.match(await page.locator(".sb-follow-tip").innerText(),/125,00/);
   await shot("ux23-webkit-mobile-hover");await page.keyboard.press("Escape");
@@ -210,6 +212,7 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
  await page.locator('[data-tab="categories"]').click();
  const grid=page.locator("#categoryGrid"),row=grid.locator('[data-category-row="groceries"]');
  const opener=row.locator('[data-demo-settings="groceries"]');
+ const openActions=async()=>{const menu=row.locator(".sb-row-menu");if(!await menu.evaluate(e=>e.open))await menu.locator("summary").click()};
  const dialog=page.locator("#categorySettingsBackdrop");
  const output=process.env.SB_VISUAL_OUTPUT,measurements=[];
  if(output)await mkdir(output,{recursive:true});
@@ -232,7 +235,7 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
   await page.waitForFunction(()=>!!document.querySelector('[data-category-row="groceries"] [data-demo-settings="groceries"]'));
   await page.evaluate(()=>document.querySelector('[data-category-row="groceries"] [data-demo-settings="groceries"]')?.scrollIntoView({block:"center"}));
   await shot(theme+"-"+font+"-categories-"+width);
-  await opener.click();
+  await openActions();await opener.click();
   await dialog.waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector("#categorySettingsBackdrop [role=dialog]").contains(document.activeElement));
   await page.locator("#categorySettingsName").focus();
@@ -287,7 +290,7 @@ test("UX2.5: five fonts, custom accents, real category dialogs and reduced motio
  }
  await page.evaluate(value=>applyUserAppearance(value,{persistLocal:false}),original);
  await page.setViewportSize({width:390,height:844});await settle();
- await row.locator('[data-delete-category="groceries"]').click();
+ await openActions();await row.locator('[data-delete-category="groceries"]').click();
  const deletion=page.locator("#categoryDeleteBackdrop");
  await deletion.waitFor({state:"visible"});
  await shot("delete-confirmation");

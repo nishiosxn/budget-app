@@ -1,7 +1,7 @@
 name: UX 2.4 allocation and financial regression recipe (isolated)
 on:
   push:
-    branches: [work/v3.1-ux2-categories, work/v3.1-ux3-ux8]
+    branches: [work/v3.1-ux2-categories, work/v3.1-ux3-ux8, work/v3.1-ui-reconciliation]
 permissions:
   contents: read
 jobs:

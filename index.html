@@ -20,9 +20,9 @@
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
   <link rel="stylesheet" href="css/assistant.css?v=31d" />
   <link rel="stylesheet" href="css/category-distribution.css?v=31ug" />
-  <link rel="stylesheet" href="css/category-controls.css?v=ux24" />
-  <link rel="stylesheet" href="css/budget-theme.css?v=ux8-full2" />
-  <link rel="stylesheet" href="css/assistant-native.css?v=ux3-order2" />
+  <link rel="stylesheet" href="css/category-controls.css?v=ux-reconciliation2" />
+  <link rel="stylesheet" href="css/budget-theme.css?v=ux-reconciliation2" />
+  <link rel="stylesheet" href="css/assistant-native.css?v=ux-reconciliation1" />
   <script defer src="js/budget-theme.js?v=31at"></script>
 </head>
 <body>
@@ -71,7 +71,7 @@
 
 
 <form id="sbAssistantForm"><label class="sb-sr-only" for="sbAssistantInput">Ta demande</label><div class="sb-assistant-composer"><span class="sb-assistant-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z"/></svg></span><textarea id="sbAssistantInput" rows="1" maxlength="1600" placeholder="Smart Assistant…"></textarea><div class="sb-assistant-actions"><span class="sb-voice-clock" hidden aria-hidden="true">00:00</span><button id="mic" type="button" class="sb-assistant-secondary sb-assistant-iconbtn" aria-label="Dicter" title="Dicter"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3"/></svg></button><button id="send" type="submit" class="sb-assistant-send sb-assistant-iconbtn" aria-label="Envoyer" title="Envoyer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></div></form>
-<details id="pilotExamples" class="pilot-examples" open><summary>Exemples de demandes</summary><div class="sb-assistant-suggestions" aria-label="Suggestions"><button type="button" data-assistant-suggestion="J’ai dépensé 20 €"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 10h18"/></svg><span>J’ai dépensé 20 €</span></button><button type="button" data-assistant-suggestion="J’ai fait un virement"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg><span>J’ai fait un virement</span></button><button type="button" data-assistant-suggestion="Ajoute 10 € au budget"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h16v14H3zM3 6V4h14v2M15 12h6v5h-6z"/></svg><span>Ajoute 10 € au budget</span></button></div></details>
+<details id="pilotExamples" class="pilot-examples"><summary>Exemples de demandes</summary><div class="sb-assistant-suggestions" aria-label="Suggestions"><button type="button" data-assistant-suggestion="J’ai dépensé 20 €"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 10h18"/></svg><span>J’ai dépensé 20 €</span></button><button type="button" data-assistant-suggestion="J’ai fait un virement"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg><span>J’ai fait un virement</span></button><button type="button" data-assistant-suggestion="Ajoute 10 € au budget"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h16v14H3zM3 6V4h14v2M15 12h6v5h-6z"/></svg><span>Ajoute 10 € au budget</span></button></div></details>
 <div id="nativeConversationContext" class="native-conversation-context" aria-label="Contexte de la demande" hidden></div>
 <section id="pilotSubmitted" class="pilot-submitted" hidden aria-label="Demande envoyée"><span>Ta demande</span><p id="pilotSubmittedText"></p></section>
 <div id="sbAssistantStatus" role="status" aria-live="polite"></div>
@@ -126,11 +126,11 @@
       <div class="section-head"><h2>Comptes individuels</h2><span>Soldes de départ et mouvements du mois</span></div>
       <div class="people">
         <article class="card person">
-          <div class="person-top"><div><div class="person-name" data-person-label="B">Personne 1</div><button class="person-opening" type="button" data-edit-opening-balance="B">Solde initial <strong id="openingBValue">—</strong></button></div><div class="avatar" data-person-avatar="B">1</div></div>
+          <div class="person-top"><div class="person-identity"><div class="avatar" data-person-avatar="B">1</div><div class="person-name" data-person-label="B">Personne 1</div></div><button class="person-opening" type="button" data-edit-opening-balance="B">Solde initial <strong id="openingBValue">—</strong></button></div>
           <div class="person-rest" id="accountBalanceB">—</div><div class="person-balance-label">Solde du compte</div><div class="person-caption" id="personBDetail">Renseigne le solde initial pour calculer ce montant.</div>
         </article>
         <article class="card person" data-household-person="A">
-          <div class="person-top"><div><div class="person-name" data-person-label="A">Personne 2</div><button class="person-opening" type="button" data-edit-opening-balance="A">Solde initial <strong id="openingAValue">—</strong></button></div><div class="avatar" data-person-avatar="A">2</div></div>
+          <div class="person-top"><div class="person-identity"><div class="avatar" data-person-avatar="A">2</div><div class="person-name" data-person-label="A">Personne 2</div></div><button class="person-opening" type="button" data-edit-opening-balance="A">Solde initial <strong id="openingAValue">—</strong></button></div>
           <div class="person-rest" id="accountBalanceA">—</div><div class="person-balance-label">Solde du compte</div><div class="person-caption" id="personADetail">Renseigne le solde initial pour calculer ce montant.</div>
         </article>
       </div>
@@ -162,7 +162,7 @@
           <span>Rechercher</span>
           <input id="historySearch" type="search" placeholder="Libellé, catégorie, bénéficiaire…" autocomplete="off" />
         </label>
-        <div class="history-filter-fields">
+        <details class="sb-history-filters"><summary>Filtres et tri</summary><div class="history-filter-fields">
           <label class="history-filter-field" for="historyTypeFilter">
             <span>Type</span>
             <select id="historyTypeFilter"><option value="all">Tous</option><option value="expense">Dépenses</option><option value="income">Revenus</option><option value="saving">Épargne</option></select>
@@ -180,7 +180,7 @@
             <select id="historySortFilter"><option value="newest">Récent d’abord</option><option value="oldest">Ancien d’abord</option><option value="amount-desc">Montant ↓</option><option value="amount-asc">Montant ↑</option></select>
           </label>
         </div>
-        <button id="historyResetFilters" type="button" class="history-reset-filters" hidden>Effacer les filtres</button>
+        </details><button id="historyResetFilters" type="button" class="history-reset-filters" hidden>Effacer les filtres</button>
       </div>
       <article class="card history-card" id="historyList"></article>
     </section>
@@ -188,9 +188,7 @@
     <section id="tracking" class="view">
       <div class="tracking-head">
         <div>
-          <div class="eyebrow">Bilan dans le temps</div>
           <h2>Suivi annuel</h2>
-          <p>Compare les mois, le prévu et le réel sans quitter la vue d’ensemble du foyer.</p>
         </div>
         <div class="year-nav" aria-label="Navigation entre les années">
           <button id="prevYear" class="month-arrow" type="button" aria-label="Année précédente" title="Année précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -223,15 +221,15 @@
         <summary>Calendrier et objectifs <span>Échéances et épargne prévues</span></summary>
         <div class="tracking-calendar-content">
           <h3 id="trackingCalendarMonth"></h3>
-          <p>Les échéances proviennent des récurrences existantes. Le calendrier ne crée aucune opération et ne confirme pas les mouvements bancaires.</p>
+          <p>Échéances prévisionnelles issues des récurrences, sans écriture bancaire.</p>
           <div class="tracking-calendar-totals" id="trackingCalendarTotals"></div>
           <div id="trackingCalendarDays" class="tracking-calendar-days"></div>
           <h3>Objectifs mensuels d’épargne</h3>
-          <p>Les objectifs correspondent aux enveloppes d’épargne déjà définies dans Catégories. Ils ne constituent pas une nouvelle écriture.</p>
+          <p>À partir des enveloppes définies dans Catégories, sans nouvelle opération.</p>
           <div id="trackingSavingGoals"></div>
           <section id="financialGoals" aria-labelledby="financialGoalsTitle">
             <h3 id="financialGoalsTitle">Objectifs personnalisés</h3>
-            <p>Les montants mis de côté sont déclaratifs. Ils n’ajoutent aucun revenu, dépense ou transfert au budget.</p>
+            <p>Montants déclaratifs, sans écriture dans le budget.</p>
             <p id="financialGoalStatus" role="status" aria-live="polite">Connecte-toi pour consulter les objectifs du foyer.</p>
             <div class="financial-goal-actions"><button type="button" class="btn btn-ghost" id="financialGoalAdd" disabled>Nouvel objectif</button><button type="button" class="btn btn-ghost" id="financialGoalRefresh">Actualiser</button></div>
             <form id="financialGoalForm" hidden>

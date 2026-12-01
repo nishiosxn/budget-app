@@ -228,3 +228,12 @@ html #settingsBackdrop .cloud-account-card>div strong{overflow:visible;text-over
 /* UX 1C.7 — do not rely on stale inherited text colors in WebKit. */
 :root[data-budget-theme="dark"] #nativeAssistant,:root[data-budget-theme="light"] #nativeAssistant{color:var(--sa-ink)}
 #nativeAssistant :is(#pilotSubmittedText,.pilot-op-info>strong,.pilot-category-heading){color:var(--sa-ink)}
+
+/* Compact by default; the examples remain available via disclosure. */
+#nativeAssistant #pilotExamples{margin:0;padding:0}
+#nativeAssistant #pilotExamples>summary{display:flex;align-items:center;gap:.375rem;min-height:2.75rem;cursor:pointer;list-style:none;color:var(--muted);font-size:.8125rem}
+#nativeAssistant #pilotExamples>summary::-webkit-details-marker{display:none}
+#nativeAssistant #pilotExamples>summary::after{content:"＋"}
+#nativeAssistant #pilotExamples[open]>summary::after{content:"−"}
+#nativeAssistant #pilotExamples:not([open]) .sb-assistant-suggestions{display:none}
+#nativeAssistant #pilotExamples>summary:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}

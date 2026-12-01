@@ -1,7 +1,7 @@
 name: UX 1C native assistant (isolated tests only)
 on:
   push:
-    branches: [work/v3.1-native-assistant, work/v3.1-ux2-categories, work/v3.1-ux3-ux8]
+    branches: [work/v3.1-native-assistant, work/v3.1-ux2-categories, work/v3.1-ux3-ux8, work/v3.1-ui-reconciliation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,13 +42,13 @@ jobs:
       - name: Native fixture tests (no production access)
         run: SB_NATIVE_BROWSER=${{ matrix.browser }} NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/native-assistant-smoke.mjs
       - name: Verify the isolated public UX demonstration
-        if: github.ref_name == 'work/v3.1-ux3-ux8'
+        if: (github.ref_name == 'work/v3.1-ux3-ux8' || github.ref_name == 'work/v3.1-ui-reconciliation')
         run: SB_NATIVE_BROWSER=${{ matrix.browser }} NATIVE_VISUAL="$RUNNER_TEMP/native-visual" node --test scripts/ux-demo-browser.mjs
       - name: Prepare the demonstration artifact (no publication)
-        if: github.ref_name == 'work/v3.1-ux3-ux8' && matrix.browser == 'chromium'
+        if: (github.ref_name == 'work/v3.1-ux3-ux8' || github.ref_name == 'work/v3.1-ui-reconciliation') && matrix.browser == 'chromium'
         run: node scripts/prepare-ux-demo.mjs "$RUNNER_TEMP/smart-budget-ux-demo"
       - name: Preserve isolated demonstration
-        if: github.ref_name == 'work/v3.1-ux3-ux8' && matrix.browser == 'chromium'
+        if: (github.ref_name == 'work/v3.1-ux3-ux8' || github.ref_name == 'work/v3.1-ui-reconciliation') && matrix.browser == 'chromium'
         uses: actions/upload-artifact@v4
         with:
           name: smart-budget-ux-demo
