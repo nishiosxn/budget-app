@@ -7,7 +7,7 @@ Le code de stabilisation repose sur `60a519b6064b5a590d97a50f5956ec0df8820844`. 
 | F01 | Répartition entière et inversable pour les remboursements. A et B sont les identifiants de slot persistants. Le moteur historique répartissait les mouvements communs à parts égales. Les attributions individuelles et les opérations historiques gardent leurs valeurs. |
 | A01 | Le parseur local traite la date explicite avant le montant, respecte les centimes et demande une précision pour un montant négatif. |
 | A02 | Dépenses, revenus, épargne vers livret, budgets et catégories passent par les formulaires d’enregistrement de cette version. Dictée via API du navigateur avec accord avant activation, exclue de la démo. Les transferts arbitraires entre comptes, opérations groupées et fournisseur IA sont hors du périmètre relié. |
-| T01 | Contrat du Survol Suivi actualisé et renforcé par des tests de pointeur, toucher et clavier. CI à contrôler sur la tête courante. |
+| T01 | Contrat du Survol Suivi actualisé et renforcé par des tests de pointeur, toucher et clavier. Voir les résultats CI ci-dessous. |
 | T02 | Le rendu Catégories appelle explicitement le filtre après les cartes et conserve le contrôle existant du graphique. |
 | D01 | Les règles contradictoires spécifiques à la navigation dans les Paramètres ont été retirées. |
 | V01 | Le libellé de version de l’application alimente la connexion, l’onboarding et le titre des Paramètres. |
@@ -27,7 +27,7 @@ Les cinq fichiers d’icône reprennent les blobs du candidat officiel `311f4ba8
 
 ## Portes de publication
 
-- [ ] App integrity et workflow visuel au vert sur la révision retenue.
+- [ ] Confirmer App integrity et la matrice Chromium/WebKit après le correctif de débordement à 901 px.
 - [ ] Recette WCAG ciblée avec axe, parcours clavier, zoom, WebKit et iPhone. Vérifier les couleurs personnalisées et les états des contrôles essentiels.
 - [ ] Lighthouse avant/après, stress réseau, historique de plusieurs milliers de lignes et comportements PWA. La démo isolée ne charge pas de worker.
 - [ ] Sur Supabase jetable autorisé, tester deux foyers fictifs, invités, conflits, anciens clients et permissions, rechargement et coupure réseau. Vérifier les six déclencheurs historiques par rapport à la cible.
@@ -38,3 +38,34 @@ Les cinq fichiers d’icône reprennent les blobs du candidat officiel `311f4ba8
 ## Références de retour arrière
 
 `backup/v3.0.2-production-2026-12-01` doit pointer sur `e2072063b30712ffcd1a27dc1f6adffce0d27965`. `backup/v3.0.2-pages-2026-12-01` doit pointer sur `13ff65f0f3f9b9d341c30a7e3c6bf540f9bce5a4`. Revenir au code par commit normal limité aux fichiers de production et conserver les démos. Restaurer les données dans une instance isolée et rapprocher les mouvements plus récents avant toute correction ciblée. [Procédure](../V3_0_2_ROLLBACK.md)
+
+## Résultats de stabilisation
+
+Tests sur le code `58a7658` et les seules données fictives de la démo. Le run [App integrity](https://github.com/nishiosxn/budget-app/actions/runs/46671258601) a réussi ses 39 tests et le validateur statique. Le [workflow visuel](https://github.com/nishiosxn/budget-app/actions/runs/46671247800) conserve les captures et résultats Chromium/WebKit. Le parcours local de l’Assistant a ouvert une dépense à 42,75 € datée du 5 novembre 2026, attendu la validation du formulaire et produit une seule écriture fictive après deux tentatives. Une dépense négative a demandé une précision.
+
+Le solde de référence de 1 638,95 € se décompose exactement en 916,83 € et 722,12 €. Le centime indivisible d’une dépense commune est attribué au premier slot stable. Le remboursement correspondant inverse exactement la répartition. Le cas vide fonctionne en solo et en duo. Sur 5 000 opérations fictives, le solde de −5 894 000 centimes, la somme des parts et la valeur attendue concordent. Le calcul seul a pris environ 3,8 ms dans ce passage Chromium.
+
+Axe-core n’a signalé aucune violation WCAG automatisée sur 20 rendus stabilisés à 390 et 1440 px, clair et sombre système, pour Vue d’ensemble, Catégories, Historique, Suivi et Paramètres. Des vérifications manuelles demeurent sur les attributs ARIA à examiner et les contrastes non conclus par l’outil. Les actions Historique mesurent au moins 44 × 44 pixels CSS aux sept largeurs contrôlées de 320 à 1440 px. L’ouverture des Paramètres place le focus sur le titre. L’encre du montant d’épargne et de la navigation active a été corrigée en sombre. La mesure automatique reste limitée aux pages et états accessibles dans la démo, sans validation WCAG complète.
+
+Cinq chargements à froid alternés par version sur Chromium local à 390 px donnent les médianes suivantes. Le délai DOM passe de 133,4 à 134,2 ms et le chargement complet de 178,7 à 157,9 ms. Ces mesures sur serveur local et bundle de recette sont indicatives. Lighthouse, les métriques terrain, la résistance du rendu sur un gros historique et l’installation/mise à jour PWA restent ouverts. La démo opaque exclut le service worker et l’Assistant vocal.
+
+Le run WebKit étendu a détecté un débordement de 17 px à 901 px après le seuil de navigation desktop. La barre d’actions peut maintenant revenir à la ligne en conservant la largeur intrinsèque des contrôles. À 901 px dans Chromium, la largeur utile et la largeur du contenu de navigation coïncident à 853 px après correction. Le résultat WebKit sur ce correctif est à consulter sur la PR #58.
+
+## Design system Polish
+
+La carte Budget par groupe fixe les surfaces de l’interface financière. Les composants partagent les tokens d’encre, de surface, de bordure, d’accent et de mouvement déjà présents. Le violet #5C29D6 reste la référence de marque. L’encre sémantique de revenu, dépense et épargne suit le thème indépendamment de l’accent sélectionné. Les tableaux et cartes gardent des chiffres tabulaires. L’Historique garde un minimum de 44 pixels CSS pour chaque action malgré la police racine fluide. Les indicateurs de focus restent distincts et les transitions ciblées respectent la préférence de mouvement réduit.
+
+## Recette isolée à reprendre
+
+Le connecteur ne présentait qu’un projet Budget hébergé. L’environnement local ne disposait pas de la pile Supabase. Aucune écriture cloud, migration, consultation de données personnelles ou restauration n’a été effectuée pendant cette passe.
+
+1. Préparer une instance Supabase jetable autorisée et obtenir un export de schéma seul du stable. Confirmer l’URL de test et l’absence de clés de service dans le frontend. Comparer les tables, les grants, les RPC, les RLS et les six déclencheurs historiques avant d’insérer la moindre fixture.
+2. Préparer deux foyers fictifs, deux membres du premier et un membre du second. Ouvrir trois contextes navigateur vierges, dont un avec l’ancien client stable, exclusivement contre l’instance jetable. Vérifier invitations et droits avec chacun des profils.
+3. Depuis les deux membres du premier foyer, ajouter et modifier les mêmes types de données. Vérifier les centimes, le nombre de lignes, la visibilité entre appareils et le traitement des conflits. Tester une coupure pendant l’écriture, la reprise après rechargement et le rejeu de la même confirmation. Avec le troisième compte, contrôler le refus de lecture et d’écriture sur les données du premier.
+4. Exporter le foyer fictif, ajouter des opérations après l’export puis restaurer vers une instance jetable distincte. Comparer les clés, comptes de lignes, centimes et conflits avant de rapprocher les opérations récentes. Documenter le test de coexistence avec V3.0.2.
+5. Mesurer Lighthouse sur les deux révisions avec le même profil, terminer les vérifications manuelles WCAG et ouvrir Safari sur iPhone pour tester clavier, zoom manuel, dictée et installation PWA. La publication isolée est conditionnée aux preuves restantes.
+
+## Verdict
+
+Publication encore déconseillée. Le calcul des restes et les reproductions locales prioritaires ont progressé, et le logo original est restauré. L’audit initial reste la référence pour les périmètres non retestés. Les preuves obtenues ne permettent pas de recalculer une note globale comparable pour la sécurité connectée, la performance en ligne, la PWA ou la compatibilité Safari sur iPhone. Aucune URL de release candidate n’a été publiée.
+

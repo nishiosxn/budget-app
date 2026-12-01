@@ -6,3 +6,8 @@
 - Promotion : validation utilisateur et recettes complètes, puis commit de livraison isolé, contrôle GitHub Pages et PWA. Conserver les références de la version stable et de la version candidate.
 - Retour arrière : sur une branche de restauration, reconstruire uniquement les fichiers de production depuis les arbres de sauvegarde, en préservant les démos et l'historique ; commit normal sur la branche de publication, sans force-push. Vérifier la compatibilité des données et des caches/service worker. Ne jamais restaurer une ancienne sauvegarde de données par-dessus des transactions récentes sans décision explicite et rapprochement. Ne pas supprimer de données ni rétrograder le schéma automatiquement. Vérifier authentification, foyers, synchronisation et soldes après rollback.
 - Aucune restauration exécutée, aucune production modifiée.
+
+## Exercice sur environnement jetable
+
+Avant une promotion V3.1 Polish, exécuter la restauration vers une instance jetable distincte. Préparer deux foyers fictifs et une session avec le client V3.0.2. Vérifier la copie des identifiants, les lignes par table, les soldes en centimes et le cloisonnement. Ajouter des mouvements fictifs après l’instantané, puis vérifier leur rapprochement dans une restauration séparée sans doublons. Contrôler aussi les pages servies et l’activation du cache stable après retour arrière. Consigner les résultats et le temps de reprise avant de qualifier la procédure. Les références Git ont été vérifiées, l’exercice de restauration de données reste à réaliser. [Recette RC1](audit/V3_1_POLISH_RC1.md)
+

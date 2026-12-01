@@ -41,6 +41,7 @@ body{font-size:.9375rem;line-height:1.45}
 #polishAssistantResult{padding:1rem;margin-top:.5rem;border-radius:1rem;background:var(--panel);border:1px solid var(--line)}
 #polishAssistantResult button{margin-right:.5rem}
 .polish-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:56.26rem){.nav-row,.nav-primary-actions{flex-wrap:wrap}.nav-primary-actions{max-width:100%}}
 .month-nav{gap:.5rem}.month-wrap{min-width:12.5rem}.month-wrap .custom-select-value{white-space:nowrap;overflow:visible;text-overflow:clip}
 .polish-month-calendar{position:absolute;z-index:270;top:calc(100% + .5rem);right:0;width:min(22rem,calc(100vw - 2rem));padding:.75rem}
 .polish-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}

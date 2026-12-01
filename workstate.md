@@ -4,7 +4,11 @@
 
 - Base auditée `60a519b`, branche `work/v3.1-polish`, PR #58. Références de sauvegarde et procédure décrites dans le dossier RC1.
 - Centimes, contrat Assistant local et finitions ciblées intégrés. Les tests Node et navigateur ajoutés couvrent les reproductions principales.
-- État des critères et reprise dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md). La publication de la préversion dépend de la validation des critères du candidat.
+- Tests sur `58a7658` : App integrity 39/39, finance et Assistant fictif vérifiés dans Chromium, axe-core sur 20 rendus sans violation automatique. Voir le dossier RC1 pour les réserves et les liens CI.
+- WebKit a détecté un débordement à 901 px. Le retour à la ligne de la barre d’actions corrige le cas en Chromium. Voir la CI de la PR #58 pour le contrôle WebKit.
+- Reste à faire : recette Supabase isolée à deux foyers, restauration, ancien client, Lighthouse, contrôle WCAG manuel et iPhone physique.
+- Prochaine action : provisionner une instance de test autorisée à partir d’un export du schéma stable sans données, puis comparer grants, RLS, RPC et six déclencheurs historiques avant la recette.
+- [Critères de publication, preuves et procédure de reprise](docs/audit/V3_1_POLISH_RC1.md).
 
 ## Correctif V3.0.2 — formulaires tactiles
 

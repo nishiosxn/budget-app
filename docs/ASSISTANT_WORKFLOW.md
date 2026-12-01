@@ -56,3 +56,10 @@ Le workflow `.github/workflows/validate.yml` contrôle les PR ; il ne déploie p
 Les champs « Version du code » sont alignés avec les marqueurs de l'interface et une entrée de changelog. Le validateur contrôle aussi l'existence des documents et leurs liens Markdown locaux. Il n'exige pas le nom de branche courant : un checkout détaché et le commit de merge CI doivent fonctionner.
 
 La validation automatique ne remplace pas une validation utilisateur ni les contrôles de sécurité hébergés. Une reprise de V2.5/V2.5.1 devra intégrer ces règles et mettre à jour les champs de version avant sa PR d'intégration.
+
+## Assistant dans V3.1 Polish RC1
+
+Le moteur local interprète les montants décimaux français, traite les dates et demande une précision si un montant ou une action est ambigu. Les suggestions prises en charge au moyen des formulaires existants sont les dépenses, les revenus, les récurrences prises en charge par ces formulaires, l’épargne vers un livret, les budgets et la création de catégories. L’utilisateur relit et valide le formulaire d’enregistrement. La catégorie reste à choisir lorsque le moteur ne l’identifie pas. Le moteur compare le foyer courant avant d’ouvrir un formulaire et vérifie les doublons connus dans l’état en mémoire.
+
+La dictée dépend du moteur de reconnaissance du navigateur et d’un accord explicite. La démo opaque la désactive. Les transferts arbitraires entre comptes, les lots, la garantie d’idempotence après coupure distante et le fournisseur IA restent à qualifier. [Recette RC1](audit/V3_1_POLISH_RC1.md)
+
