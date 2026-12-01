@@ -536,3 +536,24 @@ body{font-size:.9375rem;line-height:1.45}
  .mobile-nav-item.is-active .mobile-nav-label{font-weight:700}
 }
 @media(prefers-reduced-motion:reduce){.mobile-nav-icon{transition:none}}
+
+/* RC2: fit financial values to their actual card width, not the viewport. */
+#overview .balance-card{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--polish-gap);overflow:visible}
+#overview .balance-main,#overview .balance-people,#overview .balance-person,#overview .kpi-stack,#overview .kpi{min-width:0}
+#overview .balance-people{grid-template-columns:minmax(0,1fr)}
+#overview .balance-card .balance{font-size:clamp(2rem,3.3vw,3.25rem);max-width:100%;min-width:0}
+#overview .balance-card .balance small{font-size:.46em;margin-left:.08em}
+#overview :is(.balance-card .balance,.balance-person strong,.kpi-value){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#overview :is(.balance-card .balance,.balance-person strong,.kpi-value).sb-amount-nowrap{white-space:nowrap;overflow-wrap:normal}
+#overview .balance-person-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0}
+#overview :is(.balance-summary,.kpi-label,.savings-sub strong){min-width:0;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:40rem){
+ #overview .balance-card{grid-template-columns:minmax(0,1fr)}
+ #overview .balance-card .balance{font-size:clamp(2rem,10vw,2.625rem)}
+ #overview .balance-people{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:23.75rem){
+ #overview .balance-people{grid-template-columns:minmax(0,1fr)}
+ #overview .balance-person{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+ #overview .balance-person strong{text-align:right}
+}

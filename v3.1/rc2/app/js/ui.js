@@ -15,8 +15,51 @@ function render(){
  document.getElementById("personADetail").textContent=`Départ ${euro(m.openingA)} · +${euro(m.incomeA)} · −${euro(m.expenseA+m.savingAShare)}`;
  const entries=historyEntries(m);
  renderSections(m);renderTop(m);renderRecent(entries);globalThis.SmartBudgetCategoryDistribution?.render();renderCategories(m);if(typeof renderSubscriptionsOverview==="function")renderSubscriptionsOverview(m);renderHistory(m,entries);renderTracking();
+ fitOverviewAmounts();
  window.SmartBudgetMotion?.afterRender();
  document.getElementById("transactionCount").textContent=`${m.tx.length} opération${m.tx.length>1?"s":""}`;
+}
+// Fit the hero monetary values to their own available inline width. Never
+// change the amount, and allow wrapping rather than clipping extreme values.
+let overviewAmountFitObserver,overviewAmountFitFrame=0;
+function fitOverviewAmounts(){
+ const elements=[...document.querySelectorAll("#overview .balance-card .balance,#overview .balance-person strong,#overview .kpi-value")];
+ if(!elements.length||!document.createRange)return;
+ const root=document.documentElement;
+ const minFont=parseFloat(getComputedStyle(root).fontSize)||16;
+ for(const el of elements){
+  if(!el.getClientRects().length||el.clientWidth<=0)continue;
+  el.style.removeProperty("font-size");
+  el.classList.add("sb-amount-nowrap");
+  const size=parseFloat(getComputedStyle(el).fontSize);
+  const range=document.createRange();range.selectNodeContents(el);
+  const width=range.getBoundingClientRect().width,available=el.clientWidth-1;
+  if(width>available&&size>0){
+   const fitted=Math.min(size,size*available/width);
+   if(fitted>=Math.min(size,minFont)){
+    el.style.fontSize=Math.floor(fitted*100)/100+"px";
+   }else{
+    el.style.fontSize=Math.min(size,minFont)+"px";
+    el.classList.remove("sb-amount-nowrap");
+   }
+  }
+  if(el.classList.contains("sb-amount-nowrap")&&range.getBoundingClientRect().width>el.clientWidth+.1){
+   el.classList.remove("sb-amount-nowrap");
+  }
+ }
+ if(!overviewAmountFitObserver&&typeof ResizeObserver==="function"){
+  const schedule=()=>{if(!overviewAmountFitFrame)overviewAmountFitFrame=requestAnimationFrame(()=>{overviewAmountFitFrame=0;fitOverviewAmounts()})};
+  const widths=new WeakMap();
+  overviewAmountFitObserver=new ResizeObserver(entries=>{
+   let changed=false;
+   for(const entry of entries){const width=entry.contentRect.width;if(widths.get(entry.target)!==width){widths.set(entry.target,width);changed=true}}
+   if(changed)schedule();
+  });
+  document.querySelectorAll("#overview .balance-main,#overview .balance-person,#overview .kpi").forEach(el=>overviewAmountFitObserver.observe(el));
+  window.addEventListener("resize",schedule,{passive:true});
+  if(typeof MutationObserver==="function")new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:["data-appearance-font"]});
+  document.fonts?.ready?.then(schedule);
+ }
 }
 function renderSections(m){const sections=["Obligatoires","Abonnements","Vie courante"];document.getElementById("sectionCards").innerHTML=sections.map(s=>{const cats=visibleExpenseCategories().filter(c=>c.section===s),planned=sum(cats.map(c=>c.budget)),actual=sum(EXPENSE_CATEGORIES.filter(c=>!c.saving&&c.section===s).map(c=>m.expMap[c.id]||0))+sum(Object.values(LEGACY_CATEGORY_DEFS).filter(c=>c.type==="expense"&&c.section===s).map(c=>m.expMap[c.id]||0)),pct=planned?actual/planned*100:(actual?100:0),over=actual>planned;return `<article class="card budget-card"><div class="budget-card-head"><h3>${s}</h3><span class="${over?'row-value exp':'row-sub'}">${Math.round(pct)}%</span></div><div class="nums"><strong>${euro(actual)}</strong> / ${euro(planned)}</div><div class="progress ${over?'over':''}"><span style="width:${Math.min(pct,100)}%"></span></div><div class="budget-foot">${over?`Dépassement de ${euro(actual-planned)}`:`Il reste ${euro(Math.max(planned-actual,0))}`}</div></article>`}).join("")}
 function renderTop(m){const items=visibleExpenseCategories().map(c=>{const actual=m.expMap[c.id]||0,pct=c.budget>0?actual/c.budget*100:(actual>0?999:0);return {...c,actual,pct}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);document.getElementById("topCategories").innerHTML=items.length?items.map(c=>{const planned=c.budget>0,over=planned&&c.actual>c.budget,remaining=c.budget-c.actual,status=!planned?"Sans budget":over?"Dépassement":"restant",tone=over?"over":"";return `<div class="polish-alert-row"><div class="polish-alert-title"><strong>${escapeHtml(c.name)}</strong><span class="polish-alert-actual">${euro(c.actual)}</span></div><div class="polish-progress-track" aria-hidden="true"><i class="${over?"over":""}" style="width:${planned?Math.min(100,Math.max(0,c.pct)):0}%"></i></div><div class="polish-alert-meta"><span>${planned?"Prévu "+euro(c.budget):"Aucun budget prévu"}</span><span class="polish-alert-status ${tone}">${planned?(over?"+":"")+euro(Math.abs(remaining))+(over?" · ":" "):""}${status}</span></div></div>`}).join(""):`<div class="empty">Tout est dans les budgets ce mois-ci.</div>`}
