@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/polish-rc2-preview.yml'
       - 'scripts/prepare-polish-demo.mjs'
+      - 'css/polish.css'
+      - 'index.html'
   workflow_dispatch:
 permissions:
   contents: write
