@@ -4,10 +4,10 @@
 
 - Base auditée `60a519b`, branche `work/v3.1-polish`, PR #58. Références de sauvegarde et procédure décrites dans le dossier RC1.
 - Centimes, contrat Assistant local et finitions ciblées intégrés. Les tests Node et navigateur ajoutés couvrent les reproductions principales.
-- Tests sur `58a7658` : App integrity 39/39, finance et Assistant fictif vérifiés dans Chromium, axe-core sur 20 rendus sans violation automatique. Voir le dossier RC1 pour les réserves et les liens CI.
-- WebKit a détecté un débordement à 901 px. Le retour à la ligne de la barre d’actions corrige le cas en Chromium. Voir la CI de la PR #58 pour le contrôle WebKit.
-- Reste à faire : recette Supabase isolée à deux foyers, restauration, ancien client, Lighthouse, contrôle WCAG manuel et iPhone physique.
-- Prochaine action : provisionner une instance de test autorisée à partir d’un export du schéma stable sans données, puis comparer grants, RLS, RPC et six déclencheurs historiques avant la recette.
+- La matrice sur `acbe64d` passe dans Chromium, WebKit et Firefox, y compris à 901 px. Les accents noir et blanc sont couverts par des assertions de contraste sur le Suivi et les Catégories depuis `c3db2ad`.
+- L'Assistant reconnaît les dates avant et après le montant, ainsi que les dates relatives simples. Les instructions contenant des dates concurrentes demandent une précision.
+- Supabase jetable sur GitHub Actions. Le contrat synthétique valide Auth, invitation, isolation de deux foyers et rapprochement d'un instantané privé. Le scénario étend aussi la recette au rejeu concurrent et à la reconstruction de transactions dans une table temporaire.
+- Prochaine action : comparer un export de schéma seul du stable aux tables, grants, RPC, RLS et six déclencheurs historiques. Rejouer les parcours connectés et le retour arrière avec un vrai client V3.0.2, puis finir la qualification de la PWA et de Safari sur iPhone.
 - [Critères de publication, preuves et procédure de reprise](docs/audit/V3_1_POLISH_RC1.md).
 
 ## Correctif V3.0.2 — formulaires tactiles

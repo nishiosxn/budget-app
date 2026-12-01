@@ -5,14 +5,14 @@ Le code de stabilisation repose sur `60a519b6064b5a590d97a50f5956ec0df8820844`. 
 | Constat | Correctif ou distinction |
 | --- | --- |
 | F01 | Répartition entière et inversable pour les remboursements. A et B sont les identifiants de slot persistants. Le moteur historique répartissait les mouvements communs à parts égales. Les attributions individuelles et les opérations historiques gardent leurs valeurs. |
-| A01 | Le parseur local traite la date explicite avant le montant, respecte les centimes et demande une précision pour un montant négatif. |
+| A01 | Le parseur local traite une date explicite en début ou fin de commande, respecte les centimes et demande une précision pour un montant négatif ou deux dates concurrentes. |
 | A02 | Dépenses, revenus, épargne vers livret, budgets et catégories passent par les formulaires d’enregistrement de cette version. Dictée via API du navigateur avec accord avant activation, exclue de la démo. Les transferts arbitraires entre comptes, opérations groupées et fournisseur IA sont hors du périmètre relié. |
 | T01 | Contrat du Survol Suivi actualisé et renforcé par des tests de pointeur, toucher et clavier. Voir les résultats CI ci-dessous. |
 | T02 | Le rendu Catégories appelle explicitement le filtre après les cartes et conserve le contrôle existant du graphique. |
 | D01 | Les règles contradictoires spécifiques à la navigation dans les Paramètres ont été retirées. |
 | V01 | Le libellé de version de l’application alimente la connexion, l’onboarding et le titre des Paramètres. |
-| P01 | Le cœur et le parseur Assistant sont chargés à la première demande. La consommation réelle reste à profiler. |
-| X01 | Les bordures de carte sont décoratives. Les contrôles essentiels, thèmes et choix d’accent restent à vérifier avec axe et un examen de chaque état. |
+| P01 | Le cœur et le parseur Assistant sont chargés à la première demande. Lighthouse confirme un chargement comparable sur les deux démos. Les métriques terrain restent ouvertes. |
+| X01 | Les bordures de carte sont décoratives. Le Suivi et les Catégories garantissent un contraste graphique de 3:1 dans les cas de régression noir et blanc vérifiés. Les autres contrôles et états restent à qualifier manuellement. |
 | X02 | L’ouverture des Paramètres place le focus sur le titre sans défilement programmé. |
 | X03 | Le plancher de 44 pixels CSS s’applique désormais aux actions Historique hors du seul seuil téléphone. |
 | X04 | Le surtitre Suivi utilise l’encre secondaire du thème. |
@@ -27,9 +27,10 @@ Les cinq fichiers d’icône reprennent les blobs du candidat officiel `311f4ba8
 
 ## Portes de publication
 
-- [ ] Confirmer App integrity et la matrice Chromium/WebKit après le correctif de débordement à 901 px.
+- [x] Confirmer App integrity et la matrice Chromium/WebKit après le correctif de débordement à 901 px. Firefox est également passé sur `acbe64d`.
 - [ ] Recette WCAG ciblée avec axe, parcours clavier, zoom, WebKit et iPhone. Vérifier les couleurs personnalisées et les états des contrôles essentiels.
-- [ ] Lighthouse avant/après, stress réseau, historique de plusieurs milliers de lignes et comportements PWA. La démo isolée ne charge pas de worker.
+- [x] Comparer les indicateurs Lighthouse avant/après sur des données fictives.
+- [ ] Terminer stress réseau, rendu sur plusieurs milliers d'opérations et comportements PWA. La démo isolée ne charge pas de worker.
 - [ ] Sur Supabase jetable autorisé, tester deux foyers fictifs, invités, conflits, anciens clients et permissions, rechargement et coupure réseau. Vérifier les six déclencheurs historiques par rapport à la cible.
 - [ ] Exercices sauvegarde, restauration et reprise sur un instantané fictif avec des opérations postérieures à la promotion.
 - [ ] Valider le périmètre Assistant et l’exécution serveur si des lots, transferts arbitraires ou fournisseur externe sont requis pour la livraison.
@@ -49,7 +50,11 @@ Axe-core n’a signalé aucune violation WCAG automatisée sur 20 rendus stabili
 
 Cinq chargements à froid alternés par version sur Chromium local à 390 px donnent les médianes suivantes. Le délai DOM passe de 133,4 à 134,2 ms et le chargement complet de 178,7 à 157,9 ms. Ces mesures sur serveur local et bundle de recette sont indicatives. Lighthouse, les métriques terrain, la résistance du rendu sur un gros historique et l’installation/mise à jour PWA restent ouverts. La démo opaque exclut le service worker et l’Assistant vocal.
 
-Le run WebKit étendu a détecté un débordement de 17 px à 901 px après le seuil de navigation desktop. La barre d’actions peut maintenant revenir à la ligne en conservant la largeur intrinsèque des contrôles. À 901 px dans Chromium, la largeur utile et la largeur du contenu de navigation coïncident à 853 px après correction. Le résultat WebKit sur ce correctif est à consulter sur la PR #58.
+Le run WebKit étendu avait détecté un débordement de 17 px à 901 px après le seuil de navigation desktop. Le retour à la ligne de la barre d'actions a passé la matrice Chromium, WebKit et Firefox sur [le run 46699824605](https://github.com/nishiosxn/budget-app/actions/runs/46699824605), avec 27 dimensions et 2 thèmes. La recette couvre également les gestes du Suivi, l'isolation du stockage et le formulaire Assistant. Les captures sont jointes au workflow.
+
+La révision suivante corrige deux couleurs personnalisées qui rendaient les données graphiques peu lisibles. En sombre, l'accent noir se confondait avec le graphe du Suivi. En clair, l'accent blanc remplaçait la couleur ajustée dans les Catégories. Le Suivi et la série principale des Catégories utilisent maintenant l'accent adapté au contraste des surfaces. Les tests navigateur vérifient le seuil de 3:1 sur la courbe réelle et la première série du graphique de répartition.
+
+Lighthouse 12.8.2, trois mesures mobiles alternées par version dans Chromium, sur les mêmes données fictives et une page de mesure confinée à localhost. Le score médian est de 99/100 pour les deux versions, le LCP de 2 105 à 2 104 ms, le CLS de 0 à 0 et le TBT de 0 à 0 ms. La variation du LCP est négligeable. Cette mesure de chargement ne couvre ni l'INP terrain, ni les appels réseau du client connecté. [Rapports Lighthouse](https://github.com/nishiosxn/budget-app/actions/runs/46701181136).
 
 ## Design system Polish
 
@@ -57,15 +62,19 @@ La carte Budget par groupe fixe les surfaces de l’interface financière. Les c
 
 ## Recette isolée à reprendre
 
-Le connecteur ne présentait qu’un projet Budget hébergé. L’environnement local ne disposait pas de la pile Supabase. Aucune écriture cloud, migration, consultation de données personnelles ou restauration n’a été effectuée pendant cette passe.
+La recette sur Supabase CLI jetable a validé trois comptes Auth, deux foyers fictifs, l'invitation, la relecture depuis une seconde session, le refus interfoyers en lecture et en écriture et la comparaison d'un instantané de huit tables après une nouvelle transaction. Elle utilise un schéma reconstruit avec les migrations versionnées et n'emploie aucune donnée de production. [Run Supabase](https://github.com/nishiosxn/budget-app/actions/runs/46700419925).
+
+Les scripts de synchronisation, de stockage, le manifest et le service worker ont des blobs Git identiques à V3.0.2. Les cinq fichiers officiels d'icône ont des blobs identiques à la référence `311f4ba`. Ces contrôles d'identité complètent la recette et les captures, tandis que les écritures successives entre les versions réelles du client et le cycle d'installation restent à jouer.
 
 1. Préparer une instance Supabase jetable autorisée et obtenir un export de schéma seul du stable. Confirmer l’URL de test et l’absence de clés de service dans le frontend. Comparer les tables, les grants, les RPC, les RLS et les six déclencheurs historiques avant d’insérer la moindre fixture.
 2. Préparer deux foyers fictifs, deux membres du premier et un membre du second. Ouvrir trois contextes navigateur vierges, dont un avec l’ancien client stable, exclusivement contre l’instance jetable. Vérifier invitations et droits avec chacun des profils.
 3. Depuis les deux membres du premier foyer, ajouter et modifier les mêmes types de données. Vérifier les centimes, le nombre de lignes, la visibilité entre appareils et le traitement des conflits. Tester une coupure pendant l’écriture, la reprise après rechargement et le rejeu de la même confirmation. Avec le troisième compte, contrôler le refus de lecture et d’écriture sur les données du premier.
 4. Exporter le foyer fictif, ajouter des opérations après l’export puis restaurer vers une instance jetable distincte. Comparer les clés, comptes de lignes, centimes et conflits avant de rapprocher les opérations récentes. Documenter le test de coexistence avec V3.0.2.
-5. Mesurer Lighthouse sur les deux révisions avec le même profil, terminer les vérifications manuelles WCAG et ouvrir Safari sur iPhone pour tester clavier, zoom manuel, dictée et installation PWA. La publication isolée est conditionnée aux preuves restantes.
+5. Terminer les vérifications manuelles WCAG et ouvrir Safari sur iPhone pour tester clavier, zoom manuel, dictée et installation PWA. La publication isolée est conditionnée aux preuves restantes.
 
 ## Verdict
 
 Publication encore déconseillée. Le calcul des restes et les reproductions locales prioritaires ont progressé, et le logo original est restauré. L’audit initial reste la référence pour les périmètres non retestés. Les preuves obtenues ne permettent pas de recalculer une note globale comparable pour la sécurité connectée, la performance en ligne, la PWA ou la compatibilité Safari sur iPhone. Aucune URL de release candidate n’a été publiée.
+
+Relecture du barème initial sur 100 dans le périmètre observé. La logique financière passe de 65 à 82 et la fiabilité de 55 à 72 avec le registre en centimes et les tests indépendants. Les graphiques passent de 70 à 84 et le responsive des cinq vues de 75 à 86 avec la matrice multi-navigateurs. La couverture des tests passe de 55 à 78. Les notes de préparation à la production et de PWA restent bornées par la recette de retour arrière, le schéma réel et l'appareil physique.
 

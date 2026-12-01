@@ -9,5 +9,7 @@
 
 ## Exercice sur environnement jetable
 
+Le scénario `scripts/polish-connected/roundtrip.mjs` capture un instantané fictif, vérifie les huit tables et rapproche une transaction ultérieure. Il reconstruit également les transactions dans une table temporaire pour comparer les identifiants et les montants. Ce contrôle s'exécute dans un Supabase CLI jetable sur la CI et complète l'exercice de restauration intégrale vers une instance distincte.
+
 Avant une promotion V3.1 Polish, exécuter la restauration vers une instance jetable distincte. Préparer deux foyers fictifs et une session avec le client V3.0.2. Vérifier la copie des identifiants, les lignes par table, les soldes en centimes et le cloisonnement. Ajouter des mouvements fictifs après l’instantané, puis vérifier leur rapprochement dans une restauration séparée sans doublons. Contrôler aussi les pages servies et l’activation du cache stable après retour arrière. Consigner les résultats et le temps de reprise avant de qualifier la procédure. Les références Git ont été vérifiées, l’exercice de restauration de données reste à réaliser. [Recette RC1](audit/V3_1_POLISH_RC1.md)
 

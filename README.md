@@ -2,6 +2,8 @@
 
 Application web personnelle de suivi de budget mensuel pour un foyer à deux.
 
+La branche de stabilisation V3.1 rassemble la [checklist RC1 et les preuves](docs/audit/V3_1_POLISH_RC1.md). La recette d'installation par rapport à V3.0.2 et l'exercice de restauration intégrale restent des critères de publication.
+
 ## Accès
 
 - **Production V3.0** : https://nishiosxn.github.io/budget-app/

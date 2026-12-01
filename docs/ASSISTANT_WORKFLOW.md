@@ -63,3 +63,5 @@ Le moteur local interprète les montants décimaux français, traite les dates e
 
 La dictée dépend du moteur de reconnaissance du navigateur et d’un accord explicite. La démo opaque la désactive. Les transferts arbitraires entre comptes, les lots, la garantie d’idempotence après coupure distante et le fournisseur IA restent à qualifier. [Recette RC1](audit/V3_1_POLISH_RC1.md)
 
+Une date française ou numérique peut précéder ou suivre la commande. Par exemple, « J'ai dépensé 28 € chez Lidl le 12 novembre » prépare une dépense de 28 € datée du 12 novembre et suggère Courses si la catégorie existe. Deux indications de date, une date invalide ou un montant négatif demandent une précision avant l'ouverture du formulaire.
+
