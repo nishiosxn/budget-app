@@ -80,10 +80,12 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   const navBefore=await frame.locator(".nav-row").boundingBox();await frame.locator("#settingsBtn").click();await frame.locator("#settingsBackdrop.active").waitFor();assert.equal(await inner.evaluate(()=>document.activeElement?.id),"settingsTitle");const navAfter=await frame.locator(".nav-row").boundingBox();assert.ok(navBefore&&navAfter&&Math.abs(navBefore.y-navAfter.y)<1&&Math.abs(navBefore.height-navAfter.height)<1,"Navbar geometry unchanged");assert.equal(await frame.locator("#closeSettings").isVisible(),false);await frame.locator('[data-polish-settings="appearance"]').click();await frame.locator("#budgetTheme").selectOption("system");if([320,390,1440].includes(width))await snap(theme+"-"+width+"-settings");
   await selectTab("overview");
  }
- for(const calendarWidth of [320,390,430,768,1440]){
+ for(const calendarWidth of [320,390,430,641,768,900,901,1440]){
   await page.setViewportSize({width:calendarWidth,height:960});await selectTab("overview");
   await frame.locator('.month-wrap .custom-select-trigger').click();await frame.locator(".polish-month-grid").waitFor();
   assert.equal(await frame.locator(".polish-month-grid button").count(),12);
+  const calendarBounds=await inner.evaluate(()=>{const r=document.getElementById('polishMonthCalendar').getBoundingClientRect();return {left:r.left,right:r.right,width:document.documentElement.clientWidth}});
+  assert.ok(calendarBounds.left>=-1&&calendarBounds.right<=calendarBounds.width+1,JSON.stringify({calendarWidth,calendarBounds}));
   const controls=await inner.evaluate(()=>[...document.querySelectorAll(".polish-year button[data-year]")].map(b=>{const r=b.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,right:r.right,font:parseFloat(getComputedStyle(b).fontSize)}}));
   assert.ok(controls.length===2&&controls.every(b=>b.width>=43.99&&b.height>=43.99&&b.left>=-1&&b.right<=calendarWidth+1&&b.font>=20),JSON.stringify({calendarWidth,controls}));
   const year=Number(await frame.locator(".polish-year strong").textContent());
