@@ -130,3 +130,24 @@ body{font-size:.9375rem;line-height:1.45}
 @media(max-width:40rem){:root{--page-gutter:1rem;--polish-gap:.75rem;--polish-padding:1rem}.shell{width:calc(100% - 2 * var(--page-gutter));padding-top:1rem}.section-head{margin-top:1.5rem}.budget-sections,#categories .category-cards:not(.income-cards),#categories .income-list{grid-template-columns:1fr}.people{grid-template-columns:repeat(2,minmax(0,1fr))}.person-top{align-items:start}.person-opening{order:2;width:100%;font-size:.75rem;text-align:left}.polish-person{margin-inline-start:auto}.person-rest{font-size:clamp(1.0625rem,4vw,1.5rem);overflow-wrap:anywhere}.polish-assistant form{gap:.25rem}.polish-assistant input{font-size:1rem}.polish-assistant-mark{width:1.75rem;height:1.75rem}#overview .watch-status{grid-template-columns:minmax(0,1fr) minmax(0,7.5rem)}#history .history-row{grid-template-columns:2.5rem minmax(0,1fr) max-content;grid-template-areas:"icon title amount" "icon actions actions";gap:.25rem .5rem}#history .history-icon{grid-area:icon}#history .history-row>div:nth-child(2){grid-area:title}#history .history-amount{grid-area:amount}#history .history-actions{grid-area:actions;justify-content:flex-end}#history .history-title,#history .history-amount{font-size:.875rem}#tracking .tracking-month-row{grid-template-columns:minmax(0,1fr) auto;gap:.5rem}#tracking .tracking-month-row .month-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;font-size:.8125rem}#tracking .tracking-table-head{display:none}.polish-setting-panel{padding:1rem}}
 @media(max-width:22rem){:root{--page-gutter:.75rem}.people{grid-template-columns:1fr}.month-wrap .custom-select-trigger{font-size:.875rem;padding:.5rem;gap:.25rem}.polish-month-calendar{width:calc(100vw - 1.5rem)}.polish-assistant form{grid-template-columns:1.75rem minmax(0,1fr) 2.75rem 2.75rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Narrow-screen allocation controls and original production category cards. */
+#categories{--accent:var(--theme-color,#5C29D6)}
+#categories .category-group{background:transparent;border:0;box-shadow:none;padding:0;gap:.75rem}
+#categories .category-group+.category-group{margin-top:0}
+#categories .category-layout{gap:1.5rem}
+#categories .category-cards .cat-section,#categories .category-cards:not(.income-cards) .cat-section,#categories .category-cards:not(.income-cards) .cat-section:not(:last-child){padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--panel);min-width:0}
+#categories .bd-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}
+#categories .bd-toolbar button,#categories .bd-level button{min-width:0;max-width:100%;min-height:2.75rem;padding:.375rem .25rem;white-space:normal;overflow-wrap:anywhere}
+#categories .bd-level{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#categories .bd-subtoolbar,#categories .bd-sort,#categories .bd-heading,#categories .bd-track-wrap,#categories .bd-legend-row,#categories .bd-changes,#categories .cat-line,#categories .cat-meta,#categories .cat-section-head,#categories .cat-section-actions{min-width:0;max-width:100%}
+#categories .bd-legend-amount{font-size:.8125rem}
+#categories .cat-section-head{flex-wrap:wrap}
+#categories .cat-name,#categories .cat-name-toggle{min-width:0;white-space:normal}
+#categories .cat-meta-side{min-width:0}
+#categories .cat-item+.cat-item{border-top:0}
+#categories .cat-item:last-child{border-bottom:0}
+#settingsBackdrop .cloud-account-card{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+#settingsBackdrop .cloud-account-card .btn{white-space:normal;min-width:0}
+#settingsBackdrop .settings-appearance,#settingsBackdrop .settings-household{height:auto}
+@media(max-width:40rem){#categories .bd-heading{flex-wrap:wrap}#categories .bd-heading-copy{min-width:0}#categories .bd-legend-row{grid-template-columns:.5rem minmax(0,1fr) max-content 2.5rem;gap:.25rem}#categories .bd-legend-row svg{display:none}#categories .bd-total strong{font-size:clamp(1.25rem,6vw,1.875rem)}#categories .bd-toolbar button{font-size:.75rem}#categories .cat-section-actions{width:100%;justify-content:space-between}}
