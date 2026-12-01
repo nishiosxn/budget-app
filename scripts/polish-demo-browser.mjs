@@ -4,14 +4,16 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import http from "node:http";
-import {chromium,webkit} from "playwright";
+import {chromium,firefox,webkit} from "playwright";
 import {build} from "./prepare-polish-demo.mjs";
 test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),"sb-polish-")),out=path.join(temp,"site");t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
  const types={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".ico":"image/x-icon"};
  const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://127.0.0.1");if(u.pathname==="/"){res.writeHead(200,{"Content-Type":"text/html"});res.end("<html><body>Parent</body></html>");return}if(!u.pathname.startsWith("/demo/")){res.writeHead(404);res.end();return}const file=path.resolve(out,decodeURIComponent(u.pathname.slice(6))||"index.html");if(!file.startsWith(out+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream"});res.end(fs.readFileSync(file))});
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));t.after(()=>server.close());const origin="http://127.0.0.1:"+server.address().port;build(out,origin+"/demo/app/");
- const browser=await (process.env.BROWSER==="webkit"?webkit:chromium).launch();t.after(()=>browser.close());
+ const engines={chromium,firefox,webkit},engine=engines[process.env.BROWSER||"chromium"];
+ assert.ok(engine,"Expected chromium, firefox or webkit");
+ const browser=await engine.launch();t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"}),external=[],errors=[],messages=[];page.on("request",r=>{if(!r.url().startsWith(origin+"/")&&!r.url().startsWith("data:"))external.push(r.url())});page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")messages.push(m.text())});
  await page.goto(origin+"/");await page.evaluate(()=>localStorage.setItem("polish-sentinel","PARENT"));await page.goto(origin+"/demo/");
  const frame=page.frameLocator("iframe");
