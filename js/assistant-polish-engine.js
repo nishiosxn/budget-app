@@ -15,6 +15,9 @@
   const dates=[...text.matchAll(explicitDate)];
   const relatives=[...text.matchAll(relativeDate)];
   if(dates.length+relatives.length>1)return clarify("Indique une seule date pour cette opération.");
+  if(dates.some(match=>/^\s+(?:dernier|dernière|prochain|prochaine)\b/iu.test(text.slice(match.index+match[0].length)))){
+   return clarify("Précise l'année de la date pour cette opération.");
+  }
   let date;
   const explicit=dates[0];
   const relative=relatives[0];

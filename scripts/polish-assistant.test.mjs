@@ -49,6 +49,8 @@ test("competing dates cannot be mistaken for part of a merchant name",()=>{
   "Hier j’ai dépensé 28 € chez Lidl le 12 novembre",
   "J'ai dépensé 28 € chez Lidl le 12 novembre ou le 13 novembre",
   "Le 12 novembre, j'ai dépensé 28 € chez Lidl il y a 2 jours",
+  "J'ai dépensé 28 € chez Lidl le 12 novembre dernier",
+  "J'ai dépensé 28 € chez Lidl le 12 novembre prochain",
   "J'ai dépensé 28 € chez Lidl le 13/13/2026"
  ])assert.equal(parse(text).kind,"clarify",text);
 });
