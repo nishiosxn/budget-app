@@ -35,11 +35,15 @@ jobs:
         run: |
           set -euo pipefail
           export SB_POLISH_STACK="$RUNNER_TEMP/polish-stack/status.json"
-          db_url="$(jq -er .DB_URL "$SB_POLISH_STACK")"
-          case "$db_url" in
-            postgresql://postgres:postgres@127.0.0.1:54322/postgres) ;;
-            *) echo 'Expected a disposable loopback database'; exit 1 ;;
-          esac
+          db_url=$(node -e '
+            const assert=require("node:assert/strict");
+            const stack=JSON.parse(require("node:fs").readFileSync(process.env.SB_POLISH_STACK,"utf8"));
+            const url=new URL(stack.DB_URL);
+            assert.deepEqual([url.protocol,url.host,url.pathname,url.username,url.password],
+              ["postgresql:","127.0.0.1:54322","/postgres","postgres","postgres"]);
+            assert.equal(url.search+url.hash,"");
+            process.stdout.write(url.href);
+          ')
           psql "$db_url" -X -f scripts/polish-connected/schema.sql
           node --test scripts/polish-connected/roundtrip.mjs
       - name: Stop disposable Supabase

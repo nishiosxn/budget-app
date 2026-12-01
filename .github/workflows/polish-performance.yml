@@ -30,6 +30,21 @@ jobs:
           git worktree add --detach "$work/source-before" "$baseline"
           (cd "$work/source-before" && node scripts/prepare-polish-demo.mjs "$work/before/demo" http://127.0.0.1:8767/demo/app/)
           node scripts/prepare-polish-demo.mjs "$work/after/demo" http://127.0.0.1:8768/demo/app/
+          node --input-type=module - "$work" <<'JS'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import assert from "node:assert/strict";
+          for(const version of ["before","after"]){
+            const dir=process.argv[2]+"/"+version+"/demo/app/";
+            const html=readFileSync(dir+"index.html","utf8");
+            assert.ok(html.includes("connect-src 'none'")&&!html.includes('rel="manifest"'));
+            const source=readFileSync(dir+"demo-isolation.js","utf8");
+            const guard='if(self===top||window.origin!=="null"){';
+            assert.ok(source.includes(guard));
+            const profile='location.hostname==="127.0.0.1" && location.pathname==="/demo/app/profile.html"';
+            writeFileSync(dir+"profile-isolation.js",source.replace(guard,'if(!('+profile+')&&(self===top||window.origin!=="null")){'));
+            writeFileSync(dir+"profile.html",html.replace('src="demo-isolation.js"','src="profile-isolation.js"'));
+          }
+          JS
           npm install --prefix "$work" --no-save lighthouse@12.8.2
           python3 -m http.server 8767 --bind 127.0.0.1 --directory "$work/before" > "$work/before-server.log" 2>&1 &
           before_pid=$!
@@ -44,7 +59,7 @@ jobs:
             for entry in before:8767 after:8768; do
               label="${entry%:*}"
               port="${entry#*:}"
-              "$work/node_modules/.bin/lighthouse" "http://127.0.0.1:$port/demo/" \
+              "$work/node_modules/.bin/lighthouse" "http://127.0.0.1:$port/demo/app/profile.html" \
                 --chrome-flags="--headless --no-sandbox" --only-categories=performance \
                 --output=json --output-path="$work/reports/$label-$sample.json" --quiet
             done
