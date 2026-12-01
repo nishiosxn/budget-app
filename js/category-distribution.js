@@ -114,15 +114,18 @@
  function itemMarkup(item,total){
   const info=usageFor(item);
   const remainingText=info.planned<=.005?"Sans budget":money(Math.abs(info.remaining));
-  const title=item.name+" · "+info.label+" : "+money(info.used)+" · Budget prévu : "+money(info.planned)+" · "+info.remainingLabel+" : "+remainingText+" · "+percent(item.amount,total)+" du total";
+  const title=item.name+" · "+info.label+" : "+money(info.used)+" · Budget prévu : "+money(info.planned)+" · "+info.remainingLabel+" : "+remainingText+" · "+percent(item.amount,total)+" du prévu";
   const selected=ui.selected===item.key?" is-active":"";
   return '<button type="button" class="bd-segment'+selected+'" data-bd-key="'+esc(item.key)+'"'+
    ' aria-label="'+esc(title)+'" aria-pressed="'+String(ui.selected===item.key)+'"'+
    ' style="--bd-segment-color:'+item.color+';--bd-used:'+Math.max(0,Math.min(100,info.planned>0?info.used/info.planned*100:0))+'%;flex-grow:'+item.amount+'"></button>';
  }
  function actualTrack(model){
-  const items=ui.items.filter(item=>item.key!=="remaining:"+ui.scope);
+  const items=[...model.items];
   const known=new Set(items.flatMap(item=>item.ids));
+  // Family segments can already contain zero-budget categories: never count them twice.
+  const zeros=(model.unbudgeted?.ids||[]).filter(id=>!known.has(id));
+  if(zeros.length){const item={...model.unbudgeted,key:"actual-zero:"+ui.scope,ids:zeros};items.push(item);ui.items.push(item);zeros.forEach(id=>known.add(id))}
   const map=ui.scope==="income"?ui.usage?.incMap:ui.usage?.expMap;
   const extra=Object.keys(map||{}).filter(id=>!known.has(id)&&Number(map[id])!==0&&(ui.scope==="income"||!catById(id,"expense")?.saving));
   if(extra.length){const item={key:"historical:"+ui.scope,name:"Autres opérations",amount:0,ids:extra,color:"#89929E",type:ui.scope};items.push(item);ui.items.push(item)}
@@ -236,7 +239,7 @@
   const item=ui.items.find(v=>v.key===key);
   if(!item){tip.hidden=true;return}
   if(item.remaining){tip.innerHTML="<strong>"+esc(item.name)+"</strong><dl><div class=\"sb-tip-main\"><dt>Restant</dt><dd>"+esc(money(item.amount))+"</dd></div></dl>";tip.hidden=false;return}
-  const total=ui.items.reduce((n,v)=>n+v.amount,0);
+  const total=ui.items.filter(v=>!v.remaining).reduce((n,v)=>n+v.amount,0);
   const b=usageFor(item),ratio=b.planned>0?Math.max(0,Math.min(100,b.used/b.planned*100)):0;
   tip.innerHTML='<strong>'+esc(item.name)+'</strong><dl><div class="sb-tip-main"><dt>'+b.label+'</dt><dd>'+esc(money(b.used))+'</dd></div></dl>'+
    (b.planned>0?'<div class="sb-tip-gauge'+(ui.scope==="expense"&&b.remaining<0?' is-over':'')+'" aria-hidden="true"><span style="width:'+ratio+'%"></span></div>':'')+
