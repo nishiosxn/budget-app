@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const scope=vm.createContext({});
+for(const file of ["assistant-core.js","assistant-polish-engine.js"]){
+ vm.runInContext(fs.readFileSync(new URL("../js/"+file,import.meta.url),"utf8"),scope);
+}
+const context={"today":"2026-12-01","selectedMonth":"2026-11","firstMonth":"2026-09","lastMonth":"2027-12","solo":false,"actor":"B","members":{"A":"Camille","B":"Alex"},"categories":[{"id":"groceries","name":"Courses","owner":"B","kind":"expense","plannedCents":10000},{"id":"salary-b","name":"Salaire","owner":"B","kind":"income"},{"id":"saving-b","name":"Livret A","owner":"B","kind":"saving"}]};
+const parse=text=>scope.SmartBudgetPolishAssistant.parse(text,context);
+const operation=text=>parse(text).operations[0];
+
+test("explicit dates and French decimals do not alter the money value",()=>{
+ const value=operation("Le 12 novembre, j’ai dépensé 28 € chez Lidl");
+ assert.equal(value.date,"2026-11-12");
+ assert.equal(value.amountCents,2800);
+ assert.equal(value.categoryId,"groceries");
+ assert.equal(value.label,"Lidl");
+ assert.equal(operation("J’ai dépensé 1 234,56 € chez Lidl").amountCents,123456);
+ assert.equal(operation("Hier j’ai dépensé 28 € chez Lidl").date,"2026-11-30");
+});
+
+test("signed, ambiguous or calendar-invalid instructions cannot become a draft",()=>{
+ for(const text of ["J’ai dépensé −5 €","J’ai dépensé -5 €","J’ai dépensé moins 5 euros",
+ "Le 31 novembre, j’ai dépensé 28 € chez Lidl","J’ai dépensé 20 € chez Lidl et 15 € chez Aldi"]){
+  assert.equal(parse(text).kind,"clarify",text);
+ }
+});
+
+test("category creation, budgets, income and supported savings transfer retain their semantics",()=>{
+ assert.equal(parse("Crée une catégorie Gundam avec un budget de 90 €").budgetCents,9000);
+ assert.equal(operation("Augmente mon budget Courses de 10 €").planMode,"increase");
+ assert.equal(operation("Mets mon budget Courses à zéro").amountCents,0);
+ assert.equal(operation("J’ai reçu 100 €").kind,"income");
+ assert.equal(operation("J’ai dépensé 10 € chez Lidl tous les mois").frequency,"monthly");
+ assert.equal(operation("Ajoute un abonnement de 12 € par mois").frequency,"monthly");
+ assert.equal(operation("J’ai transféré 25 € de mon compte courant vers mon livret A").kind,"saving");
+ assert.equal(parse("Virement de 50 € vers mon autre compte courant").kind,"clarify");
+});

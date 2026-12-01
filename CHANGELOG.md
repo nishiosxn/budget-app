@@ -1,5 +1,12 @@
 # Changelog
 
+## V3.1 — RC1 en validation
+
+- Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
+- Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).
+- Logo violet officiel restauré. Contraste du Suivi, focus des Paramètres et cibles de l’Historique ajustés.
+- Tests du Suivi et des cas financiers renforcés sur la branche de stabilisation.
+
 ### V3.0.2 — prévention du zoom automatique sur les formulaires tactiles (17 novembre 2026)
 
 - Minimum de 16 px pour les champs de saisie natifs sur écrans tactiles et tablettes, y compris transactions, catégories, historique, paramètres et builder.

@@ -1,5 +1,11 @@
 # Workstate — Budget foyer
 
+## Stabilisation V3.1 Polish RC1
+
+- Base auditée `60a519b`, branche `work/v3.1-polish`, PR #58. Références de sauvegarde et procédure décrites dans le dossier RC1.
+- Centimes, contrat Assistant local et finitions ciblées intégrés. Les tests Node et navigateur ajoutés couvrent les reproductions principales.
+- État des critères et reprise dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md). La publication de la préversion dépend de la validation des critères du candidat.
+
 ## Correctif V3.0.2 — formulaires tactiles
 
 - Source : PR #45 fusionnée dans `develop` (`463ae1b4beafbf96fc47d4fc16972dd434a181ea`).
@@ -30,7 +36,7 @@
 ## État
 
 - Dépôt : `nishiosxn/budget-app`
-- Version du code : `V3.0`
+- Version du code : `V3.1`
 - Branche de développement de référence : `develop`
 - Production du code : `main` → V3.0.
 - Publication : `gh-pages`.

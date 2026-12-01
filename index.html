@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/motion.css?v=20261117-v30c" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
 <link rel="stylesheet" href="css/category-distribution.css?v=polish3" />
-<link rel="stylesheet" href="css/polish.css?v=10" />
+<link rel="stylesheet" href="css/polish.css?v=polish-rc1" />
 </head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <section id="overview" class="view active"><section class="polish-assistant" aria-label="Smart Assistant"><form id="polishAssistantForm"><span class="polish-assistant-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="m9 11 2.5 2.5 4-4"/></svg></span><label class="polish-sr" for="polishAssistantInput">Smart Assistant</label><input id="polishAssistantInput" placeholder="Smart Assistant — Que souhaites-tu faire ?" autocomplete="off" maxlength="1600"><button id="polishMic" type="button" aria-label="Dicter" title="Dicter"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button><button type="submit" class="polish-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><div id="polishAssistantResult" aria-live="polite" hidden></div></section>
+    <section id="overview" class="view active"><section class="polish-assistant" aria-label="Smart Assistant"><form id="polishAssistantForm"><span class="polish-assistant-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="m9 11 2.5 2.5 4-4"/></svg></span><label class="polish-sr" for="polishAssistantInput">Smart Assistant</label><input id="polishAssistantInput" placeholder="Smart Assistant — Que souhaites-tu faire ?" autocomplete="off" maxlength="1600"><button id="polishMic" type="button" aria-label="Dicter" title="Dicter"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button><button type="submit" class="polish-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><p id="polishVoiceStatus" class="polish-sr" role="status"></p><div id="polishAssistantResult" aria-live="polite" hidden></div></section>
       <div class="hero-grid">
         <article class="card balance-card">
           <div class="balance-main">
@@ -181,7 +181,7 @@
         <div id="trackingMonths" class="tracking-months"></div>
       </article>
     </section>
-<section id="settingsBackdrop" class="view polish-settings" aria-labelledby="settingsTitle"><div class="polish-settings-head"><button id="closeSettings" type="button" hidden aria-hidden="true" tabindex="-1">Fermer</button><h2 id="settingsTitle">Paramètres</h2><span>V3.1 · Maquette</span></div><div class="polish-settings-grid"><nav aria-label="Rubriques des paramètres" class="card polish-settings-nav"><button type="button" data-polish-settings="account" aria-current="page">Compte et accès<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="household" aria-current="false">Foyer<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="appearance" aria-current="false">Apparence<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="assistant" aria-current="false">Smart Assistant<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="backup" aria-current="false">Sauvegarde des données<span aria-hidden="true">›</span></button></nav><div class="polish-settings-content"><section class="card polish-setting-panel" data-polish-panel="account"><h3>Compte et accès</h3>
+<section id="settingsBackdrop" class="view polish-settings" aria-labelledby="settingsTitle"><div class="polish-settings-head"><button id="closeSettings" type="button" hidden aria-hidden="true" tabindex="-1">Fermer</button><h2 id="settingsTitle" tabindex="-1">Paramètres</h2><span data-app-version></span></div><div class="polish-settings-grid"><nav aria-label="Rubriques des paramètres" class="card polish-settings-nav"><button type="button" data-polish-settings="account" aria-current="page">Compte et accès<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="household" aria-current="false">Foyer<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="appearance" aria-current="false">Apparence<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="assistant" aria-current="false">Smart Assistant<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="backup" aria-current="false">Sauvegarde des données<span aria-hidden="true">›</span></button></nav><div class="polish-settings-content"><section class="card polish-setting-panel" data-polish-panel="account"><h3>Compte et accès</h3>
       <div class="cloud-account-card">
         <div><span>FOYER PARTAGÉ</span><strong id="cloudActiveHousehold">Aucun foyer</strong></div>
         <div><span>ACCÈS</span><strong id="cloudAccountEmail">Non connecté</strong></div>
@@ -231,7 +231,7 @@
       </div>
       <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
       <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
-      <div class="settings-version">V3.0 (préversion) · synchronisation cloud directe · Supabase</div>
+      <div class="settings-version">V3.1 <span>RC1 · Synchronisation cloud directe</span></div>
 </section></div></div></section>
   </main>
 
@@ -332,7 +332,7 @@
 
 <div id="onboardingBackdrop" class="onboarding-backdrop" aria-hidden="true">
   <section class="onboarding-panel" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
-    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · V3.0</div><h2 id="onboardingTitle">Importer une ancienne version</h2></div></div>
+    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · <span data-app-version></span></div><h2 id="onboardingTitle">Importer une ancienne version</h2></div></div>
     <p class="onboarding-intro">Retrouve ici une ancienne version locale ou importe une sauvegarde compatible. La création d’un nouveau budget passe désormais uniquement par le builder V2.8.</p>
     <div class="onboarding-card">
       <h3>Migration et sauvegardes</h3>
@@ -347,7 +347,7 @@
 
 <div id="cloudGate" class="cloud-gate" aria-hidden="true">
   <section class="cloud-gate-panel" role="dialog" aria-modal="true" aria-labelledby="cloudGateTitle">
-    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · V3.0</div><h2 id="cloudGateTitle">Budget partagé</h2></div></div>
+    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · <span data-app-version></span></div><h2 id="cloudGateTitle">Budget partagé</h2></div></div>
     <div id="cloudLoginView" class="cloud-gate-view" hidden>
       <div class="cloud-auth-tabs" role="tablist" aria-label="Authentification">
         <button id="cloudLoginModeBtn" class="cloud-auth-tab active" type="button" role="tab" aria-selected="true">Connexion</button>
@@ -396,20 +396,20 @@
 <script src="js/config.js" defer></script>
 <script src="js/data.js" defer></script>
 <script src="js/storage.js" defer></script>
-<script src="js/appearance.js?v=20261006-v27c" defer></script>
-<script src="js/calculations.js" defer></script>
+<script src="js/appearance.js?v=polish-rc1" defer></script>
+<script src="js/calculations.js?v=polish-rc1" defer></script>
 <script src="js/ui.js?v=20261116-v29a" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
 <script src="js/categories.js" defer></script>
 <script src="js/transactions.js?v=20261116-v29a" defer></script>
 <script src="js/subscriptions-overview.js?v=20261116-v29b" defer></script>
 <script src="js/settings.js?v=20261006-v27c" defer></script>
-<script src="js/tracking.js" defer></script>
+<script src="js/tracking.js?v=polish-rc1" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>
 <script src="js/supabase-client.js?v=20261116-hf1" defer></script>
-<script src="js/motion.js?v=20261117-v30c" defer></script>
+<script src="js/motion.js?v=polish-rc1" defer></script>
   <script src="js/auth.js?v=20261117-v30c" defer></script>
 <script src="js/cloud-household.js?v=20261006-v27a" defer></script>
 <script src="js/account-balances.js" defer></script>
@@ -422,7 +422,8 @@
 <script src="js/pwa.js" defer></script>
 <script src="js/category-distribution.js?v=9" defer></script>
 <script src="js/category-pointer.js?v=9" defer></script>
-<script src="js/polish.js?v=7" defer></script>
+<script src="js/polish.js?v=polish-rc1" defer></script>
+<script src="js/assistant-polish-ui.js?v=polish-rc1" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>
 </body>

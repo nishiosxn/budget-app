@@ -1,5 +1,5 @@
 // V2.7 — apparence personnelle, sélecteur custom stable et sauvegarde par compte
-const APPEARANCE_DEFAULT={color:"green",font:"current",customColor:"#7c73d8"};
+const APPEARANCE_DEFAULT={color:"purple",font:"current",customColor:"#5C29D6"};
 const APPEARANCE_COLORS={
  green:{label:"Vert",accent:"#2f6b51",deep:"#173c2d",soft:"#e9f2ed",border:"#bfd2c6"},
  blue:{label:"Bleu",accent:"#3f6fa6",deep:"#243f60",soft:"#e9eff6",border:"#c4d2e2"},
