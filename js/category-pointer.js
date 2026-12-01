@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded",()=>{
    const node=element.closest(".cat-progress-row")?.querySelector(".cat-progress-tooltip");
    return node?.innerHTML?{kind:"category",html:node.innerHTML}:null;
   }
-  if(element.matches(".bd-segment[data-bd-key]")){
+  if(element.matches(".bd-segment[data-bd-key],.bd-ring-segment[data-bd-key]")){
    chartApi()?.preview?.(element.dataset.bdKey);
    const node=chart.querySelector(".bd-tooltip");
    return node?.innerHTML?{kind:"distribution",html:node.innerHTML}:null;
@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  function hoverZone(element,x,y){
   if(!element?.isConnected)return false;
   const r=element.getBoundingClientRect();
-  const padX=element.matches(".bd-segment")?12:18;
+  const padX=element.matches(".bd-segment,.bd-ring-segment")?12:18;
   return x>=r.left-padX&&x<=r.right+padX&&y>=r.top-40&&y<=r.bottom+40;
  }
  function nearestSegment(track,x){
@@ -135,11 +135,18 @@ document.addEventListener("DOMContentLoaded",()=>{
    return distance<best.distance?{element:el,distance}:best;
   },{element:null,distance:Infinity}).element;
  }
+ function ringAt(ring,x,y){
+  const r=ring.getBoundingClientRect(),dx=(x-r.left-r.width/2)/r.width*200,dy=(y-r.top-r.height/2)/r.height*200;
+  if(Math.hypot(dx,dy)<50||Math.hypot(dx,dy)>104)return null;
+  let fraction=Math.atan2(-dx,-dy)/(2*Math.PI);if(fraction<0)fraction+=1;
+  return [...ring.querySelectorAll(".bd-ring-segment")].find(s=>fraction>=Number(s.dataset.ringStart)&&fraction<Number(s.dataset.ringEnd))||null;
+ }
  function barFromEvent(event){
   const targetElement=event.target;
   if(!targetElement?.closest)return null;
-  const direct=targetElement.closest("[data-progress-track],.bd-segment[data-bd-key]");
+  const direct=targetElement.closest("[data-progress-track],.bd-segment[data-bd-key],.bd-ring-segment[data-bd-key]");
   if(direct&&(grid.contains(direct)||chart.contains(direct)))return direct;
+  const ring=targetElement.closest(".bd-ring-chart");if(ring&&chart.contains(ring))return ringAt(ring,event.clientX,event.clientY);
   const track=targetElement.closest(".bd-track");
   if(track&&chart.contains(track))return nearestSegment(track,event.clientX);
   return null;
@@ -172,7 +179,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
   // Scrub neighbouring distribution segments horizontally, but keep following
   // the finger freely in both axes once it leaves the chart's proximity.
-  if(pressed.element.matches(".bd-segment[data-bd-key]")){
+  if(pressed.element.matches(".bd-ring-segment")){
+   const ring=pressed.element.closest(".bd-ring-chart");if(ring)pressed.current=ringAt(ring,event.clientX,event.clientY)||pressed.current;
+  }else if(pressed.element.matches(".bd-segment[data-bd-key]")){
    const track=pressed.element.closest(".bd-track")||chart.querySelector(".bd-track");
    const rect=track?.getBoundingClientRect?.();
    if(rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&
@@ -187,7 +196,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   const info=pressed;
   pressed=null;
   try{info.element.releasePointerCapture?.(event.pointerId)}catch{}
-  if(info.moved&&info.element.matches(".bd-segment")){
+  if(info.moved&&info.element.matches(".bd-segment,.bd-ring-segment")){
    // A swipe is an inspection gesture, not a category-filter click.
    suppressChartClick=true;
    clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>{suppressChartClick=false},650);
@@ -198,7 +207,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  // Capture prevents only the synthetic click after a drag. A tap still filters.
  chart.addEventListener("click",event=>{
   if(!suppressChartClick)return;
-  if(!event.target.closest?.(".bd-segment"))return;
+  if(!event.target.closest?.(".bd-segment,.bd-ring-segment"))return;
   event.preventDefault();
   event.stopImmediatePropagation();
   suppressChartClick=false;
@@ -221,13 +230,13 @@ document.addEventListener("DOMContentLoaded",()=>{
  document.addEventListener("focusin",event=>{
   if(pressed)return;
   const el=event.target;
-  if(!el?.matches?.("[data-progress-track],.bd-segment[data-bd-key]"))return;
+  if(!el?.matches?.("[data-progress-track],.bd-segment[data-bd-key],.bd-ring-segment[data-bd-key]"))return;
   const rect=el.getBoundingClientRect();
   showCategoryTooltip(el,rect.left+rect.width/2,rect.top+rect.height/2,"keyboard");
  });
  document.addEventListener("focusout",event=>{
   if(pressed||!active||active.element!==event.target)return;
-  if(!event.relatedTarget?.matches?.("[data-progress-track],.bd-segment[data-bd-key]"))hideCategoryTooltip();
+  if(!event.relatedTarget?.matches?.("[data-progress-track],.bd-segment[data-bd-key],.bd-ring-segment[data-bd-key]"))hideCategoryTooltip();
  });
  document.addEventListener("keydown",event=>{
   if(event.key!=="Escape"||!active)return;

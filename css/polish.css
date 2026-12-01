@@ -470,3 +470,46 @@ body{font-size:.9375rem;line-height:1.45}
 #overview .polish-alert-meta,#overview #recentTransactions .row-sub{font-size:.8125rem;line-height:1.4}
 @media(max-width:40rem){#overview .person-top{align-items:center}#overview .person-opening{order:initial}#categories #categoryDistribution .bd-saving-grid{gap:.5rem}#categories #categoryDistribution .bd-saving-person{padding:.75rem}#categories #categoryDistribution :is(.bd-toolbar,.bd-level) button{padding:.5rem .25rem;font-size:.8125rem}}
 @media(max-width:22rem){#categories #categoryDistribution .bd-saving-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Polish 05 — mobile ring, same financial model; desktop/tablet bars unchanged. */
+#categories .bd-mobile-ring{display:none}
+@media(max-width:40rem){
+ #categories #categoryDistribution{--bd-ring-rail:var(--line)}
+ #categories #categoryDistribution .bd-track-wrap{display:none}
+ #categories #categoryDistribution .bd-total-rest{display:none}
+ #categories #categoryDistribution .bd-mobile-ring{display:grid;justify-items:center;gap:.5rem;min-width:0}
+ #categories #categoryDistribution .bd-ring-face{width:min(100%,13.5rem);position:relative;aspect-ratio:1}
+ #categories #categoryDistribution .bd-ring-chart{display:block;width:100%;height:100%;overflow:visible;touch-action:none}
+ #categories #categoryDistribution .bd-ring-chart :is(circle,path){fill:none;stroke-width:16;stroke-linecap:butt}
+ #categories #categoryDistribution .bd-ring-rail{stroke:var(--bd-ring-rail)}
+ #categories #categoryDistribution .bd-ring-segment{cursor:pointer;outline:none}
+ #categories #categoryDistribution .bd-ring-segment path{pointer-events:stroke}
+ #categories #categoryDistribution .bd-ring-segment.is-dimmed:not(.bd-ring-remainder){opacity:.42}
+ #categories #categoryDistribution .bd-ring-segment:is(:focus-visible,.is-active,.is-previewed) path{stroke-width:19}
+ #categories #categoryDistribution .bd-ring-center{position:absolute;inset:23%;display:grid;align-content:center;justify-items:center;pointer-events:none;gap:.125rem;text-align:center}
+ #categories #categoryDistribution .bd-ring-center strong{font-size:clamp(1.25rem,6vw,1.875rem);line-height:1.15;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+ #categories #categoryDistribution .bd-ring-center span{font-size:.8125rem;color:var(--muted)}
+ #categories #categoryDistribution .bd-ring-result{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.875rem;color:var(--muted)}
+ #categories #categoryDistribution .bd-ring-result strong{font-size:1rem;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+ #categories #categoryDistribution .bd-mobile-ring-saving .bd-ring-face{width:min(100%,10rem)}
+ #categories #categoryDistribution .bd-mobile-ring-saving .bd-ring-center strong{font-size:clamp(.875rem,4vw,1.375rem)}
+ #categories #categoryDistribution .bd-mobile-ring-saving .bd-ring-center span{font-size:.75rem}
+ #categories #categoryGrid .category-cards:not(.income-cards){display:grid;grid-template-columns:minmax(0,1fr);gap:var(--polish-gap);row-gap:var(--polish-gap)}
+ #categories #categoryGrid .category-cards:not(.income-cards)>.cat-section{margin:0}
+ #history .history-row{grid-template-columns:2.25rem minmax(0,1fr) minmax(3.75rem,max-content) 5.5rem;grid-template-areas:"icon title amount actions";gap:.375rem;min-height:4rem;padding:.625rem 0;align-items:center}
+ #history .history-icon{width:2.25rem;height:2.25rem}
+ #history .history-row>div:nth-child(2){min-width:0}
+ #history .history-title{font-size:.875rem;overflow-wrap:anywhere;white-space:normal;line-height:1.35}
+ #history .history-date{font-size:.75rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+ #history .history-amount{font-size:.8125rem;max-width:5.25rem;white-space:normal;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
+ #history .history-actions{display:flex;flex-wrap:nowrap;gap:0;justify-self:end;align-items:center}
+ #history .history-actions>button{width:2.75rem;height:2.75rem;min-width:2.75rem;min-height:2.75rem}
+}
+@media(max-width:22rem){
+ #history{padding-inline:.75rem}
+ #history .history-row{grid-template-columns:1.75rem minmax(0,1fr) minmax(3.5rem,max-content) 5.5rem;gap:.25rem}
+ #history .history-icon{width:1.75rem;height:1.75rem;border-radius:.5rem}
+ #history .history-icon svg{width:1rem;height:1rem}
+ #history .history-amount{max-width:4.5rem;font-size:.75rem}
+}
+@media(prefers-reduced-motion:reduce){#categories .bd-ring-segment{transition:none!important}}

@@ -16,3 +16,6 @@ Neuf passes : (1) normaliser gaps/rayons des contrôles et sous-cartes, (2) surf
 
 ## Polish 04
 Direction inchangée : reprendre la carte Budget par groupe comme référence des cartes comptes/alertes/mouvements et de la répartition. Segments de graphique dans une gamme violet/graphite dérivée de l'accent, reste gris. Dépenses : famille/catégorie ; revenus : par catégorie sans faux boutons ; épargne : par personne B/A, solo B, éventuelle épargne commune séparée, sans réattribution des opérations ; les objectifs restent les budgets prévus. Contrôles 44 px, cartes 16 px de rayon, deux barres indépendantes et % exacts. Reste disponible et quatre KPI non modifiés dans ce lot.
+
+## Polish 05 — responsive ciblé
+Unslop (Damir Sokolovsky, CC BY 4.0) : conserver la direction et les barres tablette/desktop. <=640 px : répartition globale en anneau SVG 200×200, rayon 76 et trait 16, départ 12 h, sens antihoraire, réel contigu puis reste gris. Deux anneaux d'épargne personnels (un seul en solo), empilement à 352 px. Même modèle financier et filtres, survol et tactile par position angulaire, focus clavier et animations réduites. Barres des catégories inchangées. Écart de 12 px entre cartes dépenses, historique sur grille à quatre colonnes avec boutons de 44 px ; textes longs peuvent revenir à la ligne dans leur colonne. Aucun changement de production.
