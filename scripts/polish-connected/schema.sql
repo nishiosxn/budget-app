@@ -108,4 +108,38 @@ end $$;
 
 \ir ../../supabase/migrations/20261116025347_v2_9_private_rolling_snapshots.sql
 \ir ../../supabase/migrations/20261116025548_v2_9_restore_preview.sql
+
+-- Reproduce the six client-version guards from the stable schema in this fixture only.
+create function private.fixture_require_sync_version() returns trigger
+language plpgsql as $$
+declare
+ headers text;
+ version text;
+begin
+ if current_user in ('authenticated','anon') then
+  headers:=current_setting('request.headers',true);
+  if headers is not null and headers<>'' then
+   begin
+    version:=(headers::jsonb)->>'x-smart-budget-sync-version';
+   exception when others then
+    version:=null;
+   end;
+  end if;
+  if version is distinct from '20261116-hf1' then
+   raise exception 'Unsupported Smart Budget sync version' using errcode='P0001';
+  end if;
+ end if;
+ if TG_OP='DELETE' then return OLD; end if;
+ return NEW;
+end
+$$;
+do $$
+declare name text;
+begin
+ foreach name in array array['account_opening_balances','budgets','categories','households','recurrences','transactions'] loop
+  execute format('create trigger fixture_require_sync_version before insert or update or delete on public.%I for each row execute function private.fixture_require_sync_version()',name);
+ end loop;
+end
+$$;
+
 notify pgrst, 'reload schema';

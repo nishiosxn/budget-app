@@ -11,10 +11,13 @@ test("disposable Supabase: Auth, invitation, household isolation and snapshot re
  assert.match(stack.DB_URL,/^postgresql:\/\/postgres:postgres@127\.0\.0\.1:54322\/postgres$/);
  assert.ok(stack.ANON_KEY&&stack.SERVICE_ROLE_KEY&&stack.ANON_KEY!==stack.SERVICE_ROLE_KEY);
 
- async function request(path,{method="GET",token=stack.ANON_KEY,key=stack.ANON_KEY,body}={}){
+ async function request(path,{method="GET",token=stack.ANON_KEY,key=stack.ANON_KEY,body,
+  syncVersion="20261116-hf1"}={}){
+  const headers={apikey:key,Authorization:"Bearer "+token,
+   "Content-Type":"application/json",Prefer:"return=representation"};
+  if(syncVersion)headers["x-smart-budget-sync-version"]=syncVersion;
   const response=await fetch(origin+path,{
-   method,redirect:"error",headers:{apikey:key,Authorization:"Bearer "+token,
-    "Content-Type":"application/json",Prefer:"return=representation","x-smart-budget-sync-version":"20261116-hf1"},
+   method,redirect:"error",headers,
    body:body===undefined?undefined:JSON.stringify(body)
   });
   const content=await response.text();
@@ -62,6 +65,13 @@ test("disposable Supabase: Auth, invitation, household isolation and snapshot re
  const insert=(session,body)=>table(session,"transactions","",{method:"POST",body});
  await verified(insert(owner,tx(first,categoryFirst,"reference",28.01)),"insert first household");
  await verified(insert(outsider,tx(second,categorySecond,"reference",19.05)),"insert second household");
+ for(const syncVersion of [null,"legacy"]){
+  const rejected=await table(owner,"transactions","",{
+   method:"POST",body:tx(first,categoryFirst,"old-client",1),syncVersion
+  });
+  assert.equal(rejected.ok,false);
+  assert.equal(rejected.data?.code,"P0001");
+ }
 
  const [memberRows,outsiderRows]=await Promise.all([
   verified(table(partner,"transactions",filter(first)),"member read"),
