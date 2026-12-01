@@ -9,6 +9,7 @@
 - L'Assistant reconnaît aussi une date après le libellé et refuse deux dates concurrentes.
 - Les contrastes des graphiques du Suivi et des Catégories sont vérifiés avec des accents personnalisés très clairs et très sombres.
 - Recettes Chromium, WebKit, Firefox, Lighthouse et Supabase jetable disponibles depuis la PR de stabilisation.
+- Réutilisation des formateurs et du classement des groupes dans l'Historique, avec contrôle sur 5 000 opérations fictives.
 
 ### V3.0.2 — prévention du zoom automatique sur les formulaires tactiles (17 novembre 2026)
 

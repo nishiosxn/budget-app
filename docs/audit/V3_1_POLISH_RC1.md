@@ -30,7 +30,8 @@ Les cinq fichiers d’icône reprennent les blobs du candidat officiel `311f4ba8
 - [x] Confirmer App integrity et la matrice Chromium/WebKit après le correctif de débordement à 901 px. Firefox est également passé sur `acbe64d`.
 - [ ] Recette WCAG ciblée avec axe, parcours clavier, zoom, WebKit et iPhone. Vérifier les couleurs personnalisées et les états des contrôles essentiels.
 - [x] Comparer les indicateurs Lighthouse avant/après sur des données fictives.
-- [ ] Terminer stress réseau, rendu sur plusieurs milliers d'opérations et comportements PWA. La démo isolée ne charge pas de worker.
+- [x] Charger 5 000 opérations fictives dans l'Historique et vérifier l'ordre et les 2 500 groupes à 390 px.
+- [ ] Terminer le stress réseau et le parcours d'installation/mise à jour PWA sur les appareils cibles. La démo isolée ne charge pas de worker.
 - [ ] Sur Supabase jetable autorisé, tester deux foyers fictifs, invités, conflits, anciens clients et permissions, rechargement et coupure réseau. Vérifier les six déclencheurs historiques par rapport à la cible.
 - [ ] Exercices sauvegarde, restauration et reprise sur un instantané fictif avec des opérations postérieures à la promotion.
 - [ ] Valider le périmètre Assistant et l’exécution serveur si des lots, transferts arbitraires ou fournisseur externe sont requis pour la livraison.
@@ -56,6 +57,8 @@ La révision suivante corrige deux couleurs personnalisées qui rendaient les do
 
 Lighthouse 12.8.2, trois mesures mobiles alternées par version dans Chromium, sur les mêmes données fictives et une page de mesure confinée à localhost. Le score médian est de 99/100 pour les deux versions, le LCP de 2 105 à 2 104 ms, le CLS de 0 à 0 et le TBT de 0 à 0 ms. La variation du LCP est négligeable. Cette mesure de chargement ne couvre ni l'INP terrain, ni les appels réseau du client connecté. [Rapports Lighthouse](https://github.com/nishiosxn/budget-app/actions/runs/46701181136).
 
+L'Historique regroupait les mouvements en reparcourant tout le mois pour chaque groupe et recréait des formateurs de nombres et dates dans les lignes. Le regroupement se fait désormais en un passage après le tri et les formateurs sont réutilisés. À 390 px dans Chromium local, sur 5 000 opérations réparties en 2 500 groupes, la médiane de regroupement passe de 63,7 à 1,2 ms sur cinq mesures après échauffement. Un rendu passe de 648,7 à 351,3 ms dans ce passage. L'ordre des groupes et l'ordre des écritures à l'intérieur de chaque groupe concordent avec la version antérieure. Les 2 500 groupes sont visibles dans l'Historique, le reflow tient à 390 px et les deux imports invalides testés sont refusés. Le rendu de plusieurs milliers de lignes reste coûteux.
+
 ## Design system Polish
 
 La carte Budget par groupe fixe les surfaces de l’interface financière. Les composants partagent les tokens d’encre, de surface, de bordure, d’accent et de mouvement déjà présents. Le violet #5C29D6 reste la référence de marque. L’encre sémantique de revenu, dépense et épargne suit le thème indépendamment de l’accent sélectionné. Les tableaux et cartes gardent des chiffres tabulaires. L’Historique garde un minimum de 44 pixels CSS pour chaque action malgré la police racine fluide. Les indicateurs de focus restent distincts et les transitions ciblées respectent la préférence de mouvement réduit.
@@ -64,9 +67,15 @@ La carte Budget par groupe fixe les surfaces de l’interface financière. Les c
 
 La recette sur Supabase CLI jetable a validé trois comptes Auth, deux foyers fictifs, l'invitation, la relecture depuis une seconde session, le refus interfoyers en lecture et en écriture et la comparaison d'un instantané de huit tables après une nouvelle transaction. Elle utilise un schéma reconstruit avec les migrations versionnées et n'emploie aucune donnée de production. [Run Supabase](https://github.com/nishiosxn/budget-app/actions/runs/46700419925).
 
+La suite a également reconstruit trois transactions fictives avec trois identifiants distincts et 5 509 centimes après rapprochement du mouvement ultérieur. Deux écritures concurrentes avec la même révision n'ont produit qu'une seule modification. [Run Supabase étendu](https://github.com/nishiosxn/budget-app/actions/runs/46701708761).
+
+La lecture des catalogues du schéma stable a identifié les six déclencheurs historiques actifs sur foyers, catégories, budgets, opérations, récurrences et soldes d'ouverture. La recette jetable reproduit leur contrôle de version et exerce le refus d'une écriture sans l'en-tête attendu. Les RLS sont actives sur les huit tables observées. Les permissions du rôle authentifié et certaines clauses RLS diffèrent encore du schéma reconstruit, notamment les droits par colonne et les contrôles d'appartenance du titulaire. La comparaison provient uniquement des métadonnées PostgreSQL.
+
 Les scripts de synchronisation, de stockage, le manifest et le service worker ont des blobs Git identiques à V3.0.2. Les cinq fichiers officiels d'icône ont des blobs identiques à la référence `311f4ba`. Ces contrôles d'identité complètent la recette et les captures, tandis que les écritures successives entre les versions réelles du client et le cycle d'installation restent à jouer.
 
-1. Préparer une instance Supabase jetable autorisée et obtenir un export de schéma seul du stable. Confirmer l’URL de test et l’absence de clés de service dans le frontend. Comparer les tables, les grants, les RPC, les RLS et les six déclencheurs historiques avant d’insérer la moindre fixture.
+Le service worker exact a été testé dans Chromium sur un serveur local fictif. Il sert le changement V3.0.2 → V3.1 → V3.0.2 sans copie périmée, supprime son ancien cache, conserve le cache d'un autre périmètre et renvoie une erreur réseau quand le serveur est coupé. Ce scénario vérifie le passage réseau du worker. L'installation PWA et le retour arrière de bout en bout avec les vraies versions restent à jouer.
+
+1. Recréer le schéma stable complet depuis un export sans données dans une instance jetable. Valider les grants par colonne, les RPC et les clauses RLS encore absents du scénario synthétique actuel. Confirmer l'URL de test et l'absence de clés de service dans le frontend.
 2. Préparer deux foyers fictifs, deux membres du premier et un membre du second. Ouvrir trois contextes navigateur vierges, dont un avec l’ancien client stable, exclusivement contre l’instance jetable. Vérifier invitations et droits avec chacun des profils.
 3. Depuis les deux membres du premier foyer, ajouter et modifier les mêmes types de données. Vérifier les centimes, le nombre de lignes, la visibilité entre appareils et le traitement des conflits. Tester une coupure pendant l’écriture, la reprise après rechargement et le rejeu de la même confirmation. Avec le troisième compte, contrôler le refus de lecture et d’écriture sur les données du premier.
 4. Exporter le foyer fictif, ajouter des opérations après l’export puis restaurer vers une instance jetable distincte. Comparer les clés, comptes de lignes, centimes et conflits avant de rapprocher les opérations récentes. Documenter le test de coexistence avec V3.0.2.

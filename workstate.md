@@ -6,8 +6,10 @@
 - Centimes, contrat Assistant local et finitions ciblées intégrés. Les tests Node et navigateur ajoutés couvrent les reproductions principales.
 - La matrice sur `acbe64d` passe dans Chromium, WebKit et Firefox, y compris à 901 px. Les accents noir et blanc sont couverts par des assertions de contraste sur le Suivi et les Catégories depuis `c3db2ad`.
 - L'Assistant reconnaît les dates avant et après le montant, ainsi que les dates relatives simples. Les instructions contenant des dates concurrentes demandent une précision.
-- Supabase jetable sur GitHub Actions. Le contrat synthétique valide Auth, invitation, isolation de deux foyers et rapprochement d'un instantané privé. Le scénario étend aussi la recette au rejeu concurrent et à la reconstruction de transactions dans une table temporaire.
-- Prochaine action : comparer un export de schéma seul du stable aux tables, grants, RPC, RLS et six déclencheurs historiques. Rejouer les parcours connectés et le retour arrière avec un vrai client V3.0.2, puis finir la qualification de la PWA et de Safari sur iPhone.
+- Supabase jetable sur GitHub Actions. Le contrat synthétique valide Auth, invitation, isolation de deux foyers, rapprochement d'un instantané privé, écritures concurrentes et reconstruction des transactions dans une table temporaire.
+- Lighthouse sur la démo fictive donne 99/100 avant et après. Le stress Chromium sur 5 000 opérations confirme l'ordre et le reflow à 390 px. Le regroupement et les formateurs ont été optimisés.
+- Les métadonnées du schéma stable identifient les six garde-fous historiques et les différences de permissions avec la recette synthétique. Le workflow jetable reproduit les garde-fous et vérifie le refus d'une écriture sans en-tête compatible.
+- Prochaine action : recréer le schéma stable complet à partir d'un export sans données, puis rejouer les parcours connectés et le retour arrière avec un vrai client V3.0.2. Finir la qualification de l'installation PWA et de Safari sur iPhone.
 - [Critères de publication, preuves et procédure de reprise](docs/audit/V3_1_POLISH_RC1.md).
 
 ## Correctif V3.0.2 — formulaires tactiles
