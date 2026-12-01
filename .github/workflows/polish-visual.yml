@@ -33,6 +33,7 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
           VISUAL_OUT: ${{ runner.temp }}/polish-visual
+          HOME: /root
       - uses: actions/upload-artifact@v4
         if: always()
         with:
