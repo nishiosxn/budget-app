@@ -65,17 +65,18 @@ function renderTracking(){
    const delta=hasActual&&prevActual?m.balance-prevActual.balance:null,trend=delta==null?"neutral":trendClass(delta,true);
    const shownIncome=future?m.plannedIncome:m.income,shownExpense=future?m.plannedExpense:m.expense,shownSaving=future?m.plannedSaving:m.saving,shownBalance=future?m.plannedBalance:m.balance,shownCumulative=future?forecastCumulative:actualCumulative;
    const badge=future?'<span class="month-status future">À venir · prévu</span>':status==="current"?'<span class="month-status current">En cours</span>':hasActual?'<span class="month-status done">Réalisé</span>':'<span class="month-status empty">Non renseigné</span>';
+   const missing=!hasActual&&!future,displayMoney=v=>missing?"—":euro(v);
    const trendText=future?"Prévision":delta==null?"—":Math.abs(delta)<.005?"0 €":formatSignedEuro(delta);
    return `<div class="tracking-month-row ${future?"future":""} ${!hasActual&&!future?"empty":""} ${m.key===selectedKey?"current-selected":""}">
-     <span class="month-name"><span>${m.label}</span>${badge}</span>
-     <span class="money ${future?"planned-value":""}">${euro(shownIncome)}</span>
-     <span class="money ${future?"planned-value":""}">${euro(shownExpense)}</span>
-     <span class="money ${future?"planned-value":""}">${euro(shownSaving)}</span>
-     <span class="money ${future?"planned-value":""}">${euro(shownBalance)}</span>
-     <span class="money ${future?"planned-value":""}">${euro(shownCumulative)}</span>
+     <span class="month-name"><span class="polish-month-label">${m.label}</span>${badge}</span>
+     <span class="money ${future?"planned-value":""}">${displayMoney(shownIncome)}</span>
+     <span class="money ${future?"planned-value":""}">${displayMoney(shownExpense)}</span>
+     <span class="money ${future?"planned-value":""}">${displayMoney(shownSaving)}</span>
+     <span class="money ${future?"planned-value":""}">${displayMoney(shownBalance)}</span>
+     <span class="money ${future?"planned-value":""}">${displayMoney(shownCumulative)}</span>
      <span class="trend ${future?"forecast":trend}">${trendText}</span>
-     <div class="month-main" style="display:none"><span>${future?"Reste prévu":"Reste du mois"}</span><strong>${euro(shownBalance)}</strong></div>
-     <button class="polish-month-more" type="button" data-polish-month-detail aria-expanded="false">Afficher le détail</button><div class="month-sub"><span>Revenus ${euro(shownIncome)}</span><span>Dépenses ${euro(shownExpense)}</span><span>Épargne ${euro(shownSaving)}</span><span>Cumul ${euro(shownCumulative)}</span></div>
+     <div class="month-main" style="display:none"><span>${future?"Reste prévu":"Reste du mois"}</span><strong>${displayMoney(shownBalance)}</strong></div>
+     <button class="polish-month-more" type="button" data-polish-month-detail aria-expanded="false">Afficher le détail</button><div class="month-sub"><span>Revenus ${displayMoney(shownIncome)}</span><span>Dépenses ${displayMoney(shownExpense)}</span><span>Épargne ${displayMoney(shownSaving)}</span><span>Cumul ${displayMoney(shownCumulative)}</span></div>
    </div>`
  }).join("");
  renderTrackingChart(a.months);

@@ -265,3 +265,87 @@ body{font-size:.9375rem;line-height:1.45}
 #overview .watch-pill.unbudgeted{align-items:center}
 .polish-watch-dot{width:.375rem;height:.375rem;border-radius:50%;background:#D97706;flex:none}
 @media(max-width:40rem){#categories #categoryGrid .cat-section{padding:1rem!important}#overview .two-col.section .list-card{padding:.25rem .75rem}#overview .watch-pill small{font-size:.6875rem}}
+
+/* Feedback 02 — one continuous actual distribution, shared card rhythm. */
+#categories #categoryDistribution{padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--panel);box-shadow:none;gap:.75rem}
+#categories .bd-heading h2{font-size:1rem;font-weight:600;line-height:1.35;margin:0}
+#categories .bd-heading{padding:0;margin:0}
+#categories .bd-allocation{gap:.75rem;padding-block:.5rem;border-bottom:1px solid var(--line)}
+#categories .bd-allocation>div{background:transparent;padding:0;border-radius:0}
+#categories .bd-allocation strong{font-size:1rem;font-weight:600}
+#categories .bd-toolbar,#categories .bd-level{border:1px solid var(--line);border-radius:.625rem;padding:.1875rem;background:var(--panel-2)}
+#categories .bd-toolbar button,#categories .bd-level button{border-radius:.5rem;font-weight:500}
+#categories .bd-real-total{display:flex;align-items:flex-end;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+#categories .bd-real-total>div{display:grid;gap:.25rem;min-width:0}
+#categories .bd-real-total strong{font-size:1.125rem;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+#categories .bd-real-total span{font-size:.8125rem;color:var(--muted)}
+#categories .bd-total-rest{text-align:right;margin-inline-start:auto}
+#categories .bd-track.bd-track-actual{gap:0;border-radius:.375rem;height:1.5rem;background:var(--line)}
+#categories .bd-track.bd-track-actual .bd-segment{border-radius:0;min-width:0;flex-basis:0}
+#categories .bd-track.bd-track-actual .bd-segment:not(.bd-remainder)::before{width:100%;border-radius:0}
+#categories .bd-track.bd-track-actual .bd-remainder::before{display:none}
+#categories .bd-track.bd-track-actual .bd-remainder{background:var(--line)!important}
+#categories .bd-track.bd-track-actual .bd-remainder.is-previewed{outline:2px solid var(--muted)}
+#categories .bd-legend-row{min-height:2.75rem;border-radius:0;border:0;border-bottom:1px solid var(--line);background:transparent}
+#categories .bd-legend-row:last-child{border-bottom:0}
+#categories .bd-legend-row.is-active{background:var(--panel-2)}
+#categories .bd-legend-name{font-size:.9375rem;font-weight:500}
+#categories .bd-legend-amount{font-size:.9375rem;font-weight:600}
+#categories .bd-legend-percent{font-size:.8125rem}
+#categories .bd-adjustment{font-size:.8125rem;color:var(--muted);margin:0}
+#categories .bd-changes{border-top:1px solid var(--line);border-radius:0;padding-top:.5rem}
+#history .history-row{grid-template-columns:2.5rem minmax(0,1fr) max-content 5.5rem;grid-template-areas:"icon title amount actions";gap:.5rem}
+#history .history-actions{display:flex;justify-content:flex-end;gap:0;position:static;align-items:center}
+#history .history-actions>button{display:grid;place-items:center;min-height:2.75rem;min-width:2.75rem;width:2.75rem;height:2.75rem;border-radius:.625rem;font-size:1.25rem}
+#history .history-actions>button:hover{background:var(--panel-2);color:var(--text)}
+#history .history-actions>button svg{width:1rem;height:1rem}
+#tracking .tracking-table-card{--month-columns:minmax(10.5rem,1.65fr) repeat(5,minmax(0,1fr)) minmax(5.5rem,1fr);padding:0 1rem}
+#tracking .tracking-table-head,#tracking .tracking-month-row{display:grid;grid-template-columns:var(--month-columns);grid-template-areas:none;gap:.75rem;align-items:center;padding:.75rem 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#tracking .tracking-table-head{font-size:.75rem;text-transform:none;letter-spacing:0;font-weight:500}
+#tracking .tracking-month-row{opacity:1;font-size:.8125rem;min-height:3.75rem}
+#tracking .tracking-month-row .month-name{display:grid;gap:.25rem;align-content:center;justify-items:start;min-width:0;grid-area:auto}
+#tracking .tracking-month-row .month-status{font-size:.6875rem;background:none!important;color:var(--muted);padding:0;border-radius:0;letter-spacing:0;white-space:normal}
+#tracking .tracking-month-row .money{display:block;grid-area:auto;text-align:right;white-space:nowrap;min-width:0;font-variant-numeric:tabular-nums;font-weight:500}
+#tracking .tracking-month-row.empty .money{color:var(--muted)}
+#tracking .tracking-month-row .trend{grid-area:auto;text-align:right;justify-self:stretch;background:transparent;color:var(--muted);padding:0;font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tracking .tracking-month-row .trend.positive{color:#16803c}
+#tracking .tracking-month-row .trend.negative{color:#B42318}
+:root[data-budget-theme=dark] #tracking .tracking-month-row .trend.positive{color:#4ade80}
+:root[data-budget-theme=dark] #tracking .tracking-month-row .trend.negative{color:#FF9B91}
+#tracking .tracking-month-row.current-selected{background:var(--panel-2);border-radius:.625rem}
+#tracking .tracking-month-row .month-main,#tracking .tracking-month-row .month-sub,#tracking .tracking-month-row .polish-month-more{display:none!important}
+#overview .two-col.section .list-card{padding:var(--polish-padding);background:var(--panel);border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow)}
+#overview .two-col.section>div{min-width:0}
+#overview .two-col.section .section-head{margin-bottom:.75rem}
+#overview #topCategories .polish-alert-row{display:grid;gap:.375rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+#overview #topCategories .polish-alert-row:first-child{padding-top:0}
+#overview #topCategories .polish-alert-row:last-child{padding-bottom:0;border-bottom:0}
+#overview .polish-alert-title{display:grid;grid-template-columns:.375rem minmax(0,1fr) max-content;gap:.5rem;align-items:center}
+#overview .polish-alert-title strong{font-size:.9375rem;font-weight:500;overflow-wrap:anywhere}
+#overview .polish-alert-actual{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#overview .polish-alert-dot{width:.375rem;height:.375rem;border-radius:50%;background:var(--accent)}
+#overview .polish-alert-dot.warn,#overview .polish-alert-dot.unbudgeted{background:#D97706}
+#overview .polish-alert-dot.over{background:var(--expense)}
+#overview .polish-alert-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;color:var(--muted);font-size:.8125rem;line-height:1.35}
+#overview .polish-alert-status{text-align:right;font-variant-numeric:tabular-nums}
+#overview .polish-alert-status.over{color:#B42318}
+:root[data-budget-theme=dark] #overview .polish-alert-status.over{color:#FF9B91}
+#overview #topCategories .polish-progress-track{height:.3125rem}
+#overview #recentTransactions>.row{padding:.75rem 0}
+#overview #recentTransactions>.row:first-child{padding-top:0}
+#overview #recentTransactions>.row:last-child{padding-bottom:0}
+#overview #recentTransactions .row-title{font-size:.9375rem;font-weight:500}
+#overview #recentTransactions .row-value{font-size:1rem;font-weight:600}
+@media(max-width:56.25rem){
+ #tracking .tracking-table-card{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem}
+ #tracking .tracking-table-head{display:none}
+ #tracking .tracking-month-row{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"month trend" "main main" "more more" "sub sub";padding:.75rem 0;gap:.5rem}
+ #tracking .tracking-month-row .money{display:none}
+ #tracking .tracking-month-row .month-name{grid-area:month}
+ #tracking .tracking-month-row .trend{grid-area:trend}
+ #tracking .tracking-month-row .month-main{display:flex!important;grid-area:main}
+ #tracking .tracking-month-row .polish-month-more{display:block!important;grid-area:more;min-height:2.75rem;border:0;border-radius:.625rem;background:var(--panel-2);color:var(--muted);font:inherit}
+ #tracking .tracking-month-row[data-expanded=true] .month-sub{display:grid!important;grid-area:sub;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+}
+@media(max-width:40rem){#history .history-row{grid-template-columns:2.5rem minmax(0,1fr) max-content;grid-template-areas:"icon title amount" "icon actions actions";gap:.125rem .5rem}#history .history-actions{justify-self:end}#history .history-actions>button{width:2.75rem;height:2.75rem}#overview .two-col.section .list-card{padding:1rem}}
+@media(max-width:22rem){#history .history-row{grid-template-columns:2rem minmax(0,1fr) max-content;gap:.125rem .375rem}#categories .bd-legend-name{font-size:.8125rem}#categories .bd-legend-amount{font-size:.8125rem}#categories .bd-legend-percent{font-size:.75rem}}
