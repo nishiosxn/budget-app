@@ -34,6 +34,21 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  }));
  assert.ok(headers.length>0&&headers.every(h=>h.aligned&&h.ordered&&h.compact),JSON.stringify({width,theme,headers}));
  if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#overview .people").screenshot({path:path.join(dir,theme+"-"+width+"-account-headers.png"),animations:"disabled"});
+ const watch=await inner.evaluate(()=>{
+  const expected=visibleExpenseCategories().map(c=>{const actual=metrics().expMap[c.id]||0;return {...c,actual,pct:c.budget>0?actual/c.budget*100:actual>0?999:0}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);
+  const card=document.querySelector("#topCategories"),rows=[...card.querySelectorAll(".polish-alert-row")];
+  const info=rows.map((r,i)=>{
+   const c=expected[i],title=r.querySelector(".polish-alert-title"),label=title.querySelector("strong"),actual=title.querySelector(".polish-alert-actual"),meta=r.querySelector(".polish-alert-meta"),track=r.querySelector(".polish-progress-track"),fill=track?.querySelector("i");
+   const rb=r.getBoundingClientRect(),tb=track?.getBoundingClientRect(),lb=label.getBoundingClientRect(),ab=actual.getBoundingClientRect(),mb=meta.getBoundingClientRect();
+   const planned=c?.budget>0,over=planned&&c.actual>c.budget,rest=c?.budget-c?.actual,expectedWidth=planned?Math.min(100,Math.max(0,c.pct)):0;
+   const expectedStatus=!planned?"Sans budget":over?"+"+euro(Math.abs(rest))+" · Dépassement":euro(rest)+" restant";
+   const correct=!!c&&label.textContent===c.name&&actual.textContent===euro(c.actual)&&meta.firstElementChild.textContent===(planned?"Prévu "+euro(c.budget):"Aucun budget prévu")&&meta.lastElementChild.textContent===expectedStatus&&!!fill&&Math.abs(parseFloat(fill.style.width)-expectedWidth)<.00001&&fill.classList.contains("over")===over;
+   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&mb.bottom<=tb.top+1,fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
+  });
+  return {count:rows.length,expected:expected.length,info};
+ });
+ assert.ok(watch.count===watch.expected&&watch.count>0&&watch.info.every(r=>r.correct&&r.aligned&&r.fit&&!r.dot),JSON.stringify({width,theme,watch}));
+ if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#topCategories").screenshot({path:path.join(dir,theme+"-"+width+"-watch-list.png"),animations:"disabled"});
  if(width<=900){
   const nav=await inner.evaluate(()=>{const active=document.querySelector(".mobile-nav-item.is-active"),icon=active.querySelector(".mobile-nav-icon");return {color:getComputedStyle(icon).color,background:getComputedStyle(icon).backgroundColor}});
   assert.equal(nav.color,"rgb(255, 255, 255)");
