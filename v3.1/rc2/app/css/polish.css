@@ -43,11 +43,14 @@ body{font-size:.9375rem;line-height:1.45}
 .polish-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:56.26rem){.nav-row,.nav-primary-actions{flex-wrap:wrap}.nav-primary-actions{max-width:100%}}
 .month-nav{gap:.5rem}.month-wrap{min-width:12.5rem}.month-wrap .custom-select-value{white-space:nowrap;overflow:visible;text-overflow:clip}
-.polish-month-calendar{position:absolute;z-index:270;top:calc(100% + .5rem);right:0;width:min(22rem,calc(100vw - 2rem));padding:.75rem}
-.polish-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}
+.polish-month-calendar{position:absolute;z-index:270;top:calc(100% + .5rem);right:0;width:min(22rem,calc(100vw - 2rem));max-width:calc(100vw - 1.5rem);box-sizing:border-box;padding:.75rem;translate:var(--calendar-edge-shift,0px) 0}
+.polish-year{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;margin-bottom:.5rem;text-align:center}
 .polish-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem}
 .polish-month-calendar button{font:inherit;color:var(--text);border:0;background:var(--panel-2);border-radius:.625rem;min-height:2.75rem;min-width:0;padding:.25rem}
 .polish-month-calendar button[aria-pressed=true]{background:var(--accent);color:white}
+.polish-month-calendar .polish-year button[data-year]{display:grid;place-items:center;inline-size:clamp(44px,3.5rem,48px);block-size:clamp(44px,3.5rem,48px);min-inline-size:44px;min-block-size:44px;padding:0;font-size:1.75rem;font-weight:600;line-height:1;cursor:pointer}
+.polish-month-calendar .polish-year button[data-year]:hover{background:var(--line)}
+.polish-month-calendar .polish-year button[data-year]:active{background:var(--accent);color:white}
 #categoryDistribution{margin-bottom:1.5rem;padding:var(--polish-padding)}
 #polishCategoryFilter:not(:empty){margin-bottom:.75rem}
 .polish-due{margin-top:1.5rem;padding:1rem}.polish-due summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center}
