@@ -73,5 +73,27 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   }));
   assert.ok(seriesRatio>=3,theme+" category contrast: "+seriesRatio);
  }
+ if(engine===chromium){
+  await page.setViewportSize({width:390,height:844});
+  await inner.waitForFunction(()=>innerWidth===390);
+  await selectTab("history");
+  const stress=await inner.evaluate(async()=>{
+   historyFilterState.sort="newest";
+   state.transactions=Array.from({length:5000},(_,i)=>({
+    id:"test-"+i,bulkGroupId:"group-"+Math.floor(i/2),
+    date:"2026-11-"+String(1+i%28).padStart(2,"0"),type:"expense",
+    category:"groceries",owner:"common",amount:i%20===0?-.03:12.41,
+    label:"Mouvement fictif très long ".repeat(6)+i
+   }));
+   const m=metrics(),entries=historyEntries(m);
+   renderHistory(m,entries);
+   const invalid=["{",JSON.stringify({state:{version:5,transactions:[null]}})];
+   const imports=await Promise.allSettled(invalid.map(content=>readBackupFile(new File([content],"fixture.json"))));
+   return {groups:entries.length,rows:document.querySelectorAll(".history-group").length,
+    missing:entries.filter(e=>e.tx.length!==2||e.tx[0].date<e.tx[1].date).length,
+    width:innerWidth,scroll:document.documentElement.scrollWidth,imports:imports.map(r=>r.status)};
+  });
+  assert.deepEqual(stress,{groups:2500,rows:2500,missing:0,width:390,scroll:390,imports:["rejected","rejected"]});
+ }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await page.goto(origin+"/");assert.equal(await page.evaluate(()=>localStorage.getItem("polish-sentinel")),"PARENT");
 });
