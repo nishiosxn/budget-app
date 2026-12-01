@@ -75,7 +75,7 @@ function renderTracking(){
      <span class="money ${future?"planned-value":""}">${euro(shownCumulative)}</span>
      <span class="trend ${future?"forecast":trend}">${trendText}</span>
      <div class="month-main" style="display:none"><span>${future?"Reste prévu":"Reste du mois"}</span><strong>${euro(shownBalance)}</strong></div>
-     <div class="month-sub"><span>Revenus ${euro(shownIncome)}</span><span>Dépenses ${euro(shownExpense)}</span><span>Épargne ${euro(shownSaving)}</span><span>Cumul ${euro(shownCumulative)}</span></div>
+     <button class="polish-month-more" type="button" data-polish-month-detail aria-expanded="false">Afficher le détail</button><div class="month-sub"><span>Revenus ${euro(shownIncome)}</span><span>Dépenses ${euro(shownExpense)}</span><span>Épargne ${euro(shownSaving)}</span><span>Cumul ${euro(shownCumulative)}</span></div>
    </div>`
  }).join("");
  renderTrackingChart(a.months);

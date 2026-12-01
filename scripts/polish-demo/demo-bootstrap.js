@@ -1,6 +1,8 @@
 /* Demo bootstrap: actual application renderers, fictitious session only. */
 if(globalThis.SmartBudgetDemo){
  const demo=globalThis.SmartBudgetDemo;
+ document.documentElement.dataset.polishDemo="true";
+ setCloudStatus=()=>{const n=document.getElementById("cloudSyncStatus");if(n){n.textContent="Démo · mémoire";n.dataset.state="ok"}const retry=document.getElementById("cloudForceSyncBtn");if(retry)retry.hidden=true};
  queueCloudSync=()=>setCloudStatus("Démo · mémoire uniquement","ok");
  cloudPushLocalState=async()=>true;
 
@@ -40,7 +42,8 @@ if(globalThis.SmartBudgetDemo){
   add("expense","groceries",340,"common","2026-10-17","Courses du mois");add("expense","fuel",95,"common","2026-10-21","Carburant");
   add("expense","groceries",245.50,"common","2026-11-10","Courses Lidl");add("expense","groceries",156.25,"common","2026-11-20","Courses");
   add("expense","restaurants",68.50,"A","2026-11-20","Restaurant");add("expense","health",24.50,"B","2026-11-23","Pharmacie");
-  add("expense","saving-b",100,"B","2026-11-22","Transfert interne vers Livret A");
+  add("expense","saving-b",100,"B","2026-11-22","Épargne Alex");add("expense","saving-a",75,"A","2026-11-22","Épargne Camille");
+  add("expense","groceries",42.80,"B","2026-11-23","Lidl");add("expense","restaurants",18.50,"A","2026-11-23","McDonald’s");
   activeHouseholdId=demo.household;cloudSession=demo.session;activeMembership={household_id:demo.household,user_id:demo.session.user.id,role:"owner",slot:"B"};
   cloudHouseholds=[{id:demo.household,name:state.household.name}];cloudMemberships=[activeMembership];cloudSyncReady=true;
   loadAccountOpeningBalanceRows([{month:"2026-11",owner_slot:"B",amount:430},{month:"2026-11",owner_slot:"A",amount:615}]);
