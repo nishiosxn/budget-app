@@ -28,7 +28,29 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  return {title:title.textContent,headerFits:[b,tools,toolbar,title,month].every(inside),navInHeader:h.contains(n),navVisible:visible(n),actionsVisible:add.every(visible),actionsHidden:add.every(e=>!visible(e)),fabVisible:visible(fab),fabSize:[rect(fab).width,rect(fab).height],active:n.querySelector('[aria-current="page"]')?.dataset.tab,below:rect(toolbar).top>=rect(h).bottom-1};});
  assert.ok(header.headerFits&&header.navInHeader&&header.below&&header.active===id&&header.title===({overview:"Vue d’ensemble",categories:"Catégories",history:"Historique",tracking:"Suivi"})[id],JSON.stringify({width,theme,id,header}));
  assert.ok(width<=900?!header.navVisible&&header.actionsHidden&&header.fabVisible&&Math.min(...header.fabSize)>=43.99:header.navVisible&&header.actionsVisible&&!header.fabVisible,JSON.stringify({width,theme,id,header}));
- if(id==="overview"){
+ if(id==="categories"){
+  const verifyDistribution=async(scope)=>{
+   const check=await inner.evaluate(scope=>{
+    const host=document.getElementById("categoryDistribution"),r=host.getBoundingClientRect();
+    const controls=[...host.querySelectorAll(".bd-toolbar button,.bd-level button")].map(b=>{const box=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect();return {text:b.textContent,fit:box.left>=r.left-1&&box.right<=r.right+1&&text.left>=box.left-1&&text.right<=box.right+1&&range.getClientRects().length===1,height:box.height}});
+    const parse=s=>Number(s.replace(/[^\d,−-]/g,"").replace("−","-").replace(",","."));
+    const total=scope==="income"?metrics().income:metrics().expense;
+    const shares=[...host.querySelectorAll(".bd-legend-row")].map(row=>{const a=parse(row.querySelector(".bd-legend-amount").textContent),label=row.querySelector(".bd-legend-percent").textContent,p=total>0?a/total*100:0;return {label,expected:p,ok:total<=0?label==="—":p>0&&p<1?label==="< 1 %":Math.abs(parse(label)-p)<.051}});
+    const title=host.querySelector(".bd-heading h2");
+    const lum=s=>{const rgb=s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{const n=v/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
+    const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const active=[...host.querySelectorAll(".bd-toolbar button.is-active,.bd-level button.is-active")];
+    return {controls,shares,scope:host.dataset.bdScope,titleContrast:ratio(getComputedStyle(title).color,getComputedStyle(host).backgroundColor),activeContrast:active.map(b=>ratio(getComputedStyle(b).color,getComputedStyle(b).backgroundColor)),familyIcons:host.querySelectorAll(".bd-family-icon svg").length,overflow:host.scrollWidth>host.clientWidth+1};
+   },scope);
+   assert.ok(check.scope===scope&&check.controls.every(c=>c.fit&&c.height>=43.99)&&check.shares.every(s=>s.ok)&&check.titleContrast>=4.5&&check.activeContrast.every(x=>x>=4.5)&&!check.overflow,JSON.stringify({width,theme,scope,check}));
+   return check;
+  };
+  await frame.locator('[data-bd-scope="expense"]').click();await frame.locator('[data-bd-level="family"]').click();assert.ok((await verifyDistribution("expense")).familyIcons>0);
+  await frame.locator('[data-bd-level="category"]').click();await verifyDistribution("expense");
+  await frame.locator('[data-bd-scope="income"]').click();await verifyDistribution("income");
+  await frame.locator('[data-bd-scope="saving"]').click();await verifyDistribution("saving");
+  await frame.locator('[data-bd-scope="expense"]').click();await frame.locator('[data-bd-level="family"]').click();
+ }if(id==="overview"){
  const amountFit=await inner.evaluate(({stress})=>{
   const elements=[...document.querySelectorAll("#overview .balance-card .balance,#overview .balance-person strong,#overview .kpi-value")].filter(e=>e.getClientRects().length);
   const check=()=>elements.map(e=>{
