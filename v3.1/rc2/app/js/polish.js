@@ -7,6 +7,17 @@ function theme(value){let mode=value;try{if(!mode)mode=localStorage.getItem(them
 $("budgetTheme").addEventListener("change",e=>theme(e.target.value));$("quickThemeBtn").addEventListener("click",()=>theme(root.dataset.budgetTheme==="dark"?"light":"dark"));media.addEventListener("change",()=>theme());theme();
 const version=document.querySelector(".settings-version")?.firstChild?.textContent.trim();
 document.querySelectorAll("[data-app-version]").forEach(node=>{node.textContent=version||"";});
+const dashboardTitles={overview:"Vue d’ensemble",categories:"Catégories",history:"Historique",tracking:"Suivi",settingsBackdrop:"Paramètres"};
+function syncDashboardTitle(){
+ const active=document.querySelector(".view.active")?.id;
+ if(!dashboardTitles[active])return;
+ const toolbar=document.querySelector(".dashboard-toolbar"),title=$("dashboardPageTitle");
+ if(toolbar&&title&&toolbar.dataset.view!==active){toolbar.dataset.view=active;title.textContent=dashboardTitles[active]}
+ document.querySelectorAll(".dashboard-header .tab").forEach(tab=>{if(tab.dataset.tab===active)tab.setAttribute("aria-current","page");else tab.removeAttribute("aria-current")});
+}
+const dashboardViewObserver=new MutationObserver(syncDashboardTitle);
+document.querySelectorAll(".view").forEach(view=>dashboardViewObserver.observe(view,{attributes:true,attributeFilter:["class"]}));
+syncDashboardTitle();
 let previous="overview";
 const settings=$("settingsBackdrop");
 function section(key){settings.querySelectorAll("[data-polish-settings]").forEach(b=>b.setAttribute("aria-current",b.dataset.polishSettings===key?"page":"false"));settings.querySelectorAll("[data-polish-panel]").forEach(p=>p.hidden=p.dataset.polishPanel!==key);settings.dataset.detail="true"}
