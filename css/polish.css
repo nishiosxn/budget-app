@@ -614,3 +614,11 @@ body{font-size:.9375rem;line-height:1.45}
  .dashboard-header .brand{gap:.5rem}
 }
 @media(prefers-reduced-motion:reduce){.mobile-bottom-nav .mobile-nav-add__circle{transition:none}}
+
+/* Reserve the root scrollbar gutter across long and short dashboard views. */
+html{scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
+.dashboard-title-group{display:flex;align-items:baseline;gap:.625rem;min-width:0;flex-wrap:wrap}
+.dashboard-settings-version{display:none;color:var(--muted);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.dashboard-toolbar[data-view="settingsBackdrop"] .dashboard-settings-version{display:inline}
+.dashboard-page-title:focus{outline:none}
