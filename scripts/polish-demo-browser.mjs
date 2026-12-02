@@ -20,10 +20,15 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  try{await frame.locator("#householdTitle").filter({hasText:"Foyer fictif"}).waitFor({timeout:15000})}catch(e){throw Error("Boot: "+JSON.stringify({errors,messages,external}),{cause:e})}
  const inner=page.frames().find(f=>f.url().endsWith("/demo/app/index.html"));assert.equal(await inner.evaluate(()=>window.origin),"null");assert.equal(await inner.evaluate(()=>localStorage.getItem("polish-sentinel")),null);
  const dir=process.env.VISUAL_OUT;if(dir)fs.mkdirSync(dir,{recursive:true});const snap=async name=>{if(dir)await page.screenshot({path:path.join(dir,name+".png"),animations:"disabled"})};
- const selectTab=async id=>{const desktop=frame.locator('.tab[data-tab="'+id+'"]'),mobile=frame.locator('[data-mobile-tab="'+id+'"]');if(await desktop.isVisible())await desktop.click();else await mobile.click();await frame.locator("#"+id+".active").waitFor()};
+ const selectTab=async id=>{const desktop=frame.locator('.tab[data-tab="'+id+'"]'),mobile=frame.locator('[data-mobile-tab="'+id+'"]');if(await desktop.isVisible())await desktop.click();else await mobile.click();await frame.locator("#"+id+".active").waitFor();await inner.waitForFunction(id=>document.querySelector(".dashboard-toolbar").dataset.view===id,id)};
  for(const theme of ["light","dark"])for(const [width,height] of [[320,568],[360,800],[375,812],[390,844],[393,852],[414,896],[430,932],[600,960],[768,1024],[820,1180],[1024,768],[1280,720],[1366,768],[1440,900],[1920,1080],[2560,1440],[3440,1440],[639,844],[640,844],[641,844],[900,850],[901,850],[960,850],[959,850],[353,844],[351,844],[844,390]]){
   await page.setViewportSize({width,height});await inner.waitForFunction(width=>window.innerWidth===width,width);await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
-  for(const id of ["overview","categories","history","tracking"]){await selectTab(id);if(id==="overview"){
+  for(const id of ["overview","categories","history","tracking"]){await selectTab(id);
+ const header=await inner.evaluate(()=>{const h=document.querySelector(".dashboard-header"),b=h.querySelector(".brand"),n=h.querySelector(".tabs"),tools=h.querySelector(".topbar-cloud-tools"),toolbar=document.querySelector(".dashboard-toolbar"),title=document.querySelector("#dashboardPageTitle"),month=toolbar.querySelector(".month-nav"),add=[...toolbar.querySelectorAll("[data-add]")],fab=document.getElementById("mobileAddButton"),rect=e=>e.getBoundingClientRect(),visible=e=>e.getClientRects().length>0,inside=e=>{const r=rect(e);return r.left>=-1&&r.right<=innerWidth+1};
+ return {title:title.textContent,headerFits:[b,tools,toolbar,title,month].every(inside),navInHeader:h.contains(n),navVisible:visible(n),actionsVisible:add.every(visible),actionsHidden:add.every(e=>!visible(e)),fabVisible:visible(fab),fabSize:[rect(fab).width,rect(fab).height],active:n.querySelector('[aria-current="page"]')?.dataset.tab,below:rect(toolbar).top>=rect(h).bottom-1};});
+ assert.ok(header.headerFits&&header.navInHeader&&header.below&&header.active===id&&header.title===({overview:"Vue d’ensemble",categories:"Catégories",history:"Historique",tracking:"Suivi"})[id],JSON.stringify({width,theme,id,header}));
+ assert.ok(width<=900?!header.navVisible&&header.actionsHidden&&header.fabVisible&&Math.min(...header.fabSize)>=43.99:header.navVisible&&header.actionsVisible&&!header.fabVisible,JSON.stringify({width,theme,id,header}));
+ if(id==="overview"){
  const amountFit=await inner.evaluate(({stress})=>{
   const elements=[...document.querySelectorAll("#overview .balance-card .balance,#overview .balance-person strong,#overview .kpi-value")].filter(e=>e.getClientRects().length);
   const check=()=>elements.map(e=>{
@@ -80,6 +85,17 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   const navBefore=await frame.locator(".nav-row").boundingBox();await frame.locator("#settingsBtn").click();await frame.locator("#settingsBackdrop.active").waitFor();assert.equal(await inner.evaluate(()=>document.activeElement?.id),"settingsTitle");const navAfter=await frame.locator(".nav-row").boundingBox();assert.ok(navBefore&&navAfter&&Math.abs(navBefore.y-navAfter.y)<1&&Math.abs(navBefore.height-navAfter.height)<1,"Navbar geometry unchanged");assert.equal(await frame.locator("#closeSettings").isVisible(),false);await frame.locator('[data-polish-settings="appearance"]').click();await frame.locator("#budgetTheme").selectOption("system");if([320,390,1440].includes(width))await snap(theme+"-"+width+"-settings");
   await selectTab("overview");
  }
+ await page.setViewportSize({width:390,height:844});await selectTab("overview");
+ await frame.locator("#mobileAddButton").click();await frame.locator("#mobileQuickAdd.open").waitFor();
+ assert.equal(await frame.locator("#mobileAddButton").getAttribute("aria-expanded"),"true");
+ await page.keyboard.press("Escape");assert.equal(await frame.locator("#mobileAddButton").getAttribute("aria-expanded"),"false");
+ for(const type of ["expense","income"]){
+  await frame.locator("#mobileAddButton").click();
+  await frame.locator('#mobileQuickAdd [data-add="'+type+'"]').click();
+  await frame.locator("#modalBackdrop.open").waitFor();
+  await frame.locator("#closeModal").click();
+ }
+ if(dir)await frame.locator(".dashboard-header").screenshot({path:path.join(dir,"mobile-dashboard-header.png"),animations:"disabled"});
  for(const calendarWidth of [320,390,430,641,768,900,901,1440]){
   await page.setViewportSize({width:calendarWidth,height:960});await selectTab("overview");
   await frame.locator('.month-wrap .custom-select-trigger').click();await frame.locator(".polish-month-grid").waitFor();
