@@ -26,6 +26,7 @@ if(globalThis.SmartBudgetDemo){
   return [];
  };
  initCloudAuth=async()=>{
+  window.SmartBudgetMotion?.begin();window.SmartBudgetMotion?.stage("session");
   state=seedState();state.household={name:"Foyer fictif",personB:"Alex",personA:"Camille",mode:"couple"};state.createdMonth="2026-09";state.selectedMonth="Novembre 2026";state.onboardingComplete=true;applyUserAppearance({color:"purple",font:"current",customColor:"#5C29D6"});
   const income={"salary-b":1650,"salary-a":1450,benefits:100},expense={rent:650,electricity:90,groceries:360,internet:35,fuel:120,subscriptions:45,restaurants:100,"saving-b":150,"saving-a":100,health:0};
   state.baseIncomeCategories=state.baseIncomeCategories.filter(c=>c.id in income).map(c=>({...c,createdFrom:state.createdMonth,budget:income[c.id]}));
@@ -47,8 +48,9 @@ if(globalThis.SmartBudgetDemo){
   activeHouseholdId=demo.household;cloudSession=demo.session;activeMembership={household_id:demo.household,user_id:demo.session.user.id,role:"owner",slot:"B"};
   cloudHouseholds=[{id:demo.household,name:state.household.name}];cloudMemberships=[activeMembership];cloudSyncReady=true;
   loadAccountOpeningBalanceRows([{month:"2026-11",owner_slot:"B",amount:430},{month:"2026-11",owner_slot:"A",amount:615}]);
+  window.SmartBudgetMotion?.stage("household");window.SmartBudgetMotion?.stage("data");
   reloadUiFromState();updateCloudAccountUi();updateCloudHouseholdUi();setCloudStatus("Démo · mémoire uniquement","ok");
-  cloudGate.classList.remove("open");cloudGate.setAttribute("aria-hidden","true");document.getElementById("sbBootScreen")?.remove();
+  cloudGate.classList.remove("open");cloudGate.setAttribute("aria-hidden","true");window.SmartBudgetMotion?.finish();
   disableUnavailable();
  };
 }

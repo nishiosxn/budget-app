@@ -40,7 +40,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
     const lum=s=>{const rgb=s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{const n=v/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
     const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
     const active=[...host.querySelectorAll(".bd-toolbar button.is-active,.bd-level button.is-active")];
-    return {controls,shares,scope:host.dataset.bdScope,titleContrast:ratio(getComputedStyle(title).color,getComputedStyle(host).backgroundColor),activeContrast:active.map(b=>ratio(getComputedStyle(b).color,getComputedStyle(b).backgroundColor)),familyIcons:host.querySelectorAll(".bd-family-icon svg").length,overflow:host.scrollWidth>host.clientWidth+1};
+    return {controls,shares,scope:host.dataset.distributionScope,titleContrast:ratio(getComputedStyle(title).color,getComputedStyle(host).backgroundColor),activeContrast:active.map(b=>ratio(getComputedStyle(b).color,getComputedStyle(b).backgroundColor)),familyIcons:host.querySelectorAll(".bd-family-icon svg").length,overflow:host.scrollWidth>host.clientWidth+1};
    },scope);
    assert.ok(check.scope===scope&&check.controls.every(c=>c.fit&&c.height>=43.99)&&check.shares.every(s=>s.ok)&&check.titleContrast>=4.5&&check.activeContrast.every(x=>x>=4.5)&&!check.overflow,JSON.stringify({width,theme,scope,check}));
    return check;
@@ -212,5 +212,23 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   });
   assert.ok(stress.scroll<=stress.client+1,JSON.stringify(stress));const {scroll,client,...result}=stress;assert.deepEqual(result,{groups:2500,rows:2500,missing:0,width:390,imports:["rejected","rejected"]});
  }
+ const motionPage=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"no-preference"});t.after(()=>motionPage.close());
+ const motionErrors=[];motionPage.on("pageerror",e=>motionErrors.push(e.message));
+ await motionPage.goto(origin+"/demo/");
+ const motionFrame=motionPage.frameLocator("iframe");
+ await motionFrame.locator(".sb-logo-reveal").waitFor({state:"attached"});
+ assert.equal(await motionFrame.locator(".sb-skeletons").count(),1);
+ await motionFrame.locator("#sbBootScreen.sb-open").waitFor({state:"hidden",timeout:5000});
+ const motionInner=motionPage.frames().find(f=>f.url().endsWith("/demo/app/index.html"));
+ const amount=()=>motionInner.evaluate(()=>({shown:document.getElementById("balanceValue").textContent.replace(/[\s\u00a0\u202f€]/g,""),expected:metrics().balance.toFixed(2).replace(".",",")}));
+ await motionInner.waitForFunction(()=>document.getElementById("balanceValue").textContent.replace(/[\s\u00a0\u202f€]/g,"")===metrics().balance.toFixed(2).replace(".",","),null,{timeout:3000});
+ assert.equal((await amount()).shown,(await amount()).expected);
+ await motionFrame.locator("#overview #recentTransactions").scrollIntoViewIfNeeded();
+ await motionFrame.locator('[data-mobile-tab="categories"]').click();
+ await motionFrame.locator("#categories.active").waitFor();
+ await motionFrame.locator('[data-mobile-tab="tracking"]').click();await motionFrame.locator('[data-mobile-tab="overview"]').click();
+ await motionFrame.locator("#overview.active").waitFor();
+ await motionPage.emulateMedia({reducedMotion:"reduce"});
+ assert.deepEqual(motionErrors,[]);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await page.goto(origin+"/");assert.equal(await page.evaluate(()=>localStorage.getItem("polish-sentinel")),"PARENT");
 });

@@ -231,7 +231,7 @@
   ui.usage=typeof metrics==="function"?metrics():null;
   const income=ui.scope==="income",saving=ui.scope==="saving",a=model.allocation;
   const actual=saving?null:actualTrack(model);
-  ui.actualTotal=actual?.net??0;host.dataset.bdScope=ui.scope;
+  ui.actualTotal=actual?.net??0;host.dataset.distributionScope=ui.scope;
   const savings=saving?savingsTrack():null;
   if(ui.selected&&!selection())ui.selected=null;
   const active=selection();

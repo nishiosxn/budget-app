@@ -636,12 +636,12 @@ html{scrollbar-gutter:stable}
  --bd-series-4:#bb86fc;--bd-series-5:#f28fc9;--bd-series-6:#80b0ff;--bd-series-7:#c0a3ff;
  --bd-ring-rail:#403152;--bd-rail:var(--bd-ring-rail);
 }
-#categories #categoryDistribution[data-bd-scope=income]{
+#categories #categoryDistribution[data-distribution-scope=income]{
  --bd-control-active:#16703c;--bd-accent:var(--bd-control-active);
  --bd-series-1:#16703c;--bd-series-2:#287c58;--bd-series-3:#116d72;
  --bd-series-4:#3f7625;--bd-series-5:#237849;--bd-series-6:#087c65;--bd-series-7:#486a20;
 }
-:root[data-budget-theme=dark] #categories #categoryDistribution[data-bd-scope=income]{
+:root[data-budget-theme=dark] #categories #categoryDistribution[data-distribution-scope=income]{
  --bd-series-1:#55d995;--bd-series-2:#91d463;--bd-series-3:#57c7c3;
  --bd-series-4:#a1db91;--bd-series-5:#60d7b4;--bd-series-6:#91cfa6;--bd-series-7:#b2e479;
 }
