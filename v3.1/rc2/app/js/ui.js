@@ -126,22 +126,26 @@ function categoryDetailAmount(t,type){
  if(amount<0)return `−${euro(Math.abs(amount))}`;
  return euro(amount);
 }
+const rc2CategoryIcons={
+house:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',basket:'<path d="M3 10h18l-2 10H5zM7 10l5-7 5 7"/>',wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r=".7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m5 9v-3a6 6 0 0 0-4-5"/>',pencil:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 11h5m-4 3h1"/>',health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',check:'<path d="m5 12 4 4L19 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'};
+function categorySvg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+rc2CategoryIcons[key]+'</svg>'}
+function categoryOperationIcon(c,type){const id=c.id||"";const kind=type==="income"||c.saving?"wallet":/rent|housing/.test(id)?"house":/grocer|restaurant|home-products/.test(id)?"basket":/internet|phone/.test(id)?"wifi":/health/.test(id)?"health":"wallet";return '<span class="rc2-tx-icon '+kind+'">'+categorySvg(kind)+'</span>'}
 function categoryDetailsMarkup(c,type,m){
  const all=(m?.tx||[]).filter(t=>t.type===type&&t.category===c.id);
  const transactions=all.filter(t=>!t.adjustment).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.id).localeCompare(String(a.id)));
  const adjustments=all.filter(t=>t.adjustment),adjustmentTotal=Math.round(sum(adjustments.map(t=>Number(t.amount)||0))*100)/100;
- if(!transactions.length&&Math.abs(adjustmentTotal)<.005)return {count:0,open:categoryDetailsOpen(c.id,type),html:""};
+
  const open=categoryDetailsOpen(c.id,type);
- let rows=transactions.map(t=>`<div class="cat-detail-row">
-   <div class="cat-detail-main">
+ let rows=transactions.map(t=>`<div class="cat-detail-row" data-rc2-operation="${escapeHtml(t.id)}">
+   ${categoryOperationIcon(c,type)}<div class="cat-detail-main">
     <div class="cat-detail-label">${escapeHtml(categoryDetailLabel(t))}</div>
     <div class="cat-detail-meta">${escapeHtml(categoryDetailDate(t))} · ${escapeHtml(categoryDetailOwner(t,type))}</div>
    </div>
-   <strong class="cat-detail-amount">${categoryDetailAmount(t,type)}</strong>
+   <button class="cat-detail-amount rc2-tx-amount" type="button" data-inline-transaction="${escapeHtml(t.id)}" aria-label="Modifier le montant de ${escapeHtml(categoryDetailLabel(t))} : ${categoryDetailAmount(t,type)}" title="Modifier ce montant">${categoryDetailAmount(t,type)}</button>
   </div>`).join("");
  if(Math.abs(adjustmentTotal)>=.005){
   rows+=`<div class="cat-detail-row cat-detail-adjustment">
-   <div class="cat-detail-main">
+   ${categoryOperationIcon(c,type)}<div class="cat-detail-main">
     <div class="cat-detail-label">Ajustement du total</div>
     <div class="cat-detail-meta">Correction manuelle · non liée à un achat précis</div>
    </div>
@@ -149,46 +153,26 @@ function categoryDetailsMarkup(c,type,m){
   </div>`;
  }
  const count=transactions.length+(Math.abs(adjustmentTotal)>=.005?1:0);
- return {count,open,html:`<div class="cat-details" data-category-details="${escapeHtml(c.id)}" ${open?"":"hidden"}>${rows}</div>`};
+ return {count,open,html:`<div class="cat-details" data-category-details="${escapeHtml(c.id)}" ${open?"":"hidden"}><div class="rc2-detail-head"><span>${count} opération${count!==1?"s":""}</span><button type="button" class="rc2-pencil" data-edit-planned="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="Modifier ${escapeHtml(c.name)}" title="Modifier la catégorie">${categorySvg("pencil")}</button></div>${rows}</div>`};
 }
 function categoryRow(c,actual,type,m){
  const isSaving=type==="expense"&&!!c.saving,current=Number(actual)||0,planned=Number(c.budget)||0,hasPlanned=planned>.005,isEmpty=Math.abs(current)<.005,isMatched=hasPlanned&&Math.abs(current-planned)<.005;
- const actualLabel=type==="income"?"Modifier le montant réel reçu":isSaving?"Modifier le montant réellement épargné":"Modifier le montant réel dépensé";
  const stateClass=isMatched?"is-matched":isEmpty?"is-empty":"is-different";
- const quickAction=isEmpty&&hasPlanned
-  ?`<button class="cat-quick-fill" type="button" data-fill-category="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="Renseigner ${escapeHtml(c.name)} à ${euro(planned)}" title="Mettre le réel au prévu : ${euro(planned)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4 4L19 6.5"/></svg></button>`
-  :"";
- const alignMenu=hasPlanned&&!isMatched
-  ?`<button type="button" role="menuitem" data-fill-category="${escapeHtml(c.id)}" data-category-type="${type}">Mettre le réel à ${euro(planned)}</button>`
-  :"";
  const details=categoryDetailsMarkup(c,type,m),open=!!details.open;
  const ratio=hasPlanned?Math.max(0,Math.min(100,current/planned*100)):0,pct=hasPlanned?Math.round(current/planned*100):null,over=type==="expense"&&!isSaving&&current>planned&&hasPlanned;
  const label=type==="income"?"Reçu":isSaving?"Épargné":"Dépensé",remaining=planned-current;
- const nameMarkup=`<button class="cat-name-toggle" type="button" data-category-details-toggle="${escapeHtml(c.id)}" data-category-type="${type}" aria-expanded="${open?"true":"false"}" aria-label="${open?"Masquer":"Afficher"} les détails et actions de ${escapeHtml(c.name)}"><span class="cat-name">${escapeHtml(c.name)}</span></button>`;
- return `<div class="cat-item ${stateClass} ${open?"details-open":""}" data-category-row="${escapeHtml(c.id)}">
-  <div class="cat-line">
-   ${nameMarkup}
-   <div class="cat-side">
-    <button class="cat-amount cat-value-button ${stateClass}" type="button" data-edit-actual="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="${actualLabel} pour ${escapeHtml(c.name)}" title="Modifier le réel">${euro(current)}</button>
-    
-   </div>
-  </div>
-  <div class="cat-meta">
-   <button class="cat-planned cat-planned-button" type="button" data-edit-planned="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="Modifier le budget prévu de ${escapeHtml(c.name)}" title="Modifier le prévu">Prévu ${euro(planned)}</button>
-   <span class="polish-category-percent ${over?"is-over":""}">${hasPlanned?pct+" %":current!==0?"Sans budget":"—"}</span>
-  </div>
-  <div class="cat-progress-row">
-   <div class="polish-progress-hit" data-progress-track tabindex="0" role="img" aria-label="${escapeHtml(c.name)} : ${label} ${euro(current)}, prévu ${euro(planned)}${hasPlanned?", "+pct+" %":", sans budget"}"><div class="polish-progress-track"><i class="${over?"over":""}" style="width:${ratio}%"></i></div></div>
+ const status=!hasPlanned?"Sans budget":remaining<0?"+"+euro(Math.abs(remaining))+(over?" · Dépassé":" · Au-dessus du prévu"):euro(remaining)+(type==="income"?" à recevoir":isSaving?" à épargner":" restant");
+ return `<div class="cat-item rc2-category ${stateClass} ${open?"details-open":""}" data-category-row="${escapeHtml(c.id)}" data-rc2-type="${type}">
+ <button class="rc2-cat-head" type="button" data-category-details-toggle="${escapeHtml(c.id)}" data-category-type="${type}" aria-expanded="${open}" aria-label="${open?"Masquer":"Afficher"} les détails et actions de ${escapeHtml(c.name)}">
+ <span class="rc2-cat-row"><span class="cat-name">${escapeHtml(c.name)}</span><strong class="cat-amount">${euro(current)}</strong></span>
+ <span class="rc2-cat-row rc2-cat-sub"><span>Prévu ${euro(planned)}</span><span class="${over?"is-over":""}">${hasPlanned?pct+" %":"Sans budget"}</span></span>
+ </button>
+ <div class="cat-progress-row"><div class="polish-progress-hit" data-progress-track tabindex="0" role="img" aria-label="${escapeHtml(c.name)} : ${label} ${euro(current)}, prévu ${euro(planned)}${hasPlanned?", "+pct+" %":", sans budget"}"><div class="polish-progress-track"><i class="${over?"over":""}" style="width:${ratio}%"></i></div></div>
    <div class="cat-progress-tooltip" hidden><strong>${escapeHtml(c.name)}</strong><dl><div class="sb-tip-main"><dt>${label}</dt><dd>${euro(current)}</dd></div></dl><div class="sb-tip-gauge ${over?"is-over":""}"><span style="width:${ratio}%"></span></div><dl><div><dt>Prévu</dt><dd>${euro(planned)}</dd></div><div><dt>${remaining<0?(type==="expense"&&!isSaving?"Dépassement":"Au-dessus du prévu"):type==="income"?"À recevoir":isSaving?"À épargner":"Reste"}</dt><dd>${hasPlanned?euro(Math.abs(remaining)):"Sans budget"}</dd></div></dl></div>
-  </div>
-  ${details.html}
-  ${open?`<div class="polish-row-extra"><span>${escapeHtml(ownerLabel(c.owner))}</span><button class="category-menu-trigger" type="button" data-category-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Plus d’actions pour ${escapeHtml(c.name)}">Actions ⋯</button></div>`:""}
-  <div class="category-menu" data-category-menu role="menu" hidden>
-   <button type="button" role="menuitem" data-edit-actual="${escapeHtml(c.id)}" data-category-type="${type}">Modifier le réel</button>
-   <button type="button" role="menuitem" data-edit-planned="${escapeHtml(c.id)}" data-category-type="${type}">Modifier le prévu et les détails</button>
-   ${alignMenu}
-   <button class="danger" type="button" role="menuitem" data-delete-category="${escapeHtml(c.id)}" data-category-type="${type}">Supprimer</button>
-  </div>
+
+ </div>
+ <button class="rc2-cat-bottom" type="button" data-category-details-toggle="${escapeHtml(c.id)}" data-category-type="${type}" aria-expanded="${open}" aria-label="${open?"Masquer":"Afficher"} les opérations de ${escapeHtml(c.name)}"><span class="rc2-cat-row rc2-cat-sub"><span class="rc2-owner">${categorySvg("users")}${escapeHtml(ownerLabel(c.owner))}</span><span class="rc2-cat-status ${over?"is-over":""}">${escapeHtml(status)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${open?"m6 15 6-6 6 6":"m6 9 6 6 6-6"}"/></svg></span></span></button>
+ ${details.html}
  </div>`;
 }
 function archivedCategoryRow(c,actual,type){return `<div class="cat-item archived"><div class="cat-line"><div class="cat-name">${escapeHtml(c.name)} <span class="archive-badge">Archivée</span></div><div class="cat-amount">${euro(actual)}</div></div><div class="cat-meta"><span>Mouvements conservés pour expliquer le total</span><span>${ownerLabel(transactionOwner({category:c.id,type,date:`${monthKey(state.selectedMonth)}-01`}))}</span></div></div>`}

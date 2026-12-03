@@ -709,3 +709,75 @@ html{scrollbar-gutter:stable}
  #categories #categoryDistribution .bd-level button{padding-inline:.5rem}
  #categories #categoryDistribution .bd-saving-person{padding:.75rem}
 }
+
+/* RC2 approved category and transaction component system. */
+#categoryGrid .rc2-category{--rc2-rail:#41364f;--rc2-icon:#b99dfc;position:relative;padding:.9375rem 0!important}
+:root[data-budget-theme=light] #categoryGrid .rc2-category{--rc2-rail:#e4d7fa;--rc2-icon:#5c29d6}
+#categoryGrid :is(.rc2-cat-head,.rc2-cat-bottom){display:grid;gap:.625rem;width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:var(--text);font:inherit;min-width:0}
+#categoryGrid .rc2-cat-bottom{margin-top:.625rem}
+#categoryGrid .rc2-cat-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0}
+#categoryGrid .rc2-cat-row>*{min-width:0;overflow-wrap:anywhere}
+#categoryGrid .rc2-cat-row .cat-name{font-weight:550}
+#categoryGrid .rc2-cat-row .cat-amount{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#categoryGrid .rc2-cat-sub{font-size:.8125rem;color:var(--muted);line-height:1.45}
+#categoryGrid .rc2-category .cat-progress-row{margin:.625rem 0 0}
+#categoryGrid .rc2-category .polish-progress-track{height:.3125rem;border-radius:20px;background:var(--rc2-rail)}
+#categoryGrid .rc2-category .polish-progress-track i{border-radius:20px;transition:width .35s cubic-bezier(.16,1,.3,1)}
+#categoryGrid .rc2-cat-sub .is-over{color:var(--expense)}
+#categoryGrid .rc2-owner,#categoryGrid .rc2-cat-status{display:flex;align-items:center;gap:.375rem}
+#categoryGrid .rc2-cat-status{text-align:right;justify-content:flex-end}
+#categoryGrid .rc2-category svg,#modalBackdrop .amount-step svg{width:1.0625rem;height:1.0625rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#categoryGrid .rc2-owner svg{width:.875rem;height:.875rem}
+#categoryGrid .rc2-category .cat-details{margin-top:.75rem;padding:.625rem .75rem .25rem;background:var(--panel-2);border:0;border-radius:.5625rem;min-width:0;overflow:visible}
+#categoryGrid .rc2-detail-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding-bottom:.4375rem;color:var(--muted);font-size:.8125rem}
+#categoryGrid :is(.rc2-pencil,.rc2-inline-actions button){display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:.5rem;color:var(--text);padding:0}
+#categoryGrid .rc2-category .cat-detail-row{display:grid;grid-template-columns:1.875rem minmax(0,1fr) minmax(0,max-content);gap:.5625rem;align-items:center;padding:.6875rem 0;border:0;border-top:1px solid var(--line);min-width:0}
+#categoryGrid .rc2-category .cat-detail-main{min-width:0;overflow-wrap:anywhere}
+#categoryGrid .rc2-category .cat-detail-label{font-size:.875rem;font-weight:550}
+#categoryGrid .rc2-category .cat-detail-meta{font-size:.75rem;line-height:1.45;margin-top:.1875rem}
+#categoryGrid .rc2-tx-icon{display:grid;place-items:center;width:1.875rem;height:1.875rem;border-radius:.5rem;background:var(--panel);border:1px solid var(--line);color:var(--rc2-icon)}
+#categoryGrid .rc2-tx-icon.house{color:#bd9cff;background:#36284d;border-color:#51406c}
+#categoryGrid .rc2-tx-icon.basket{color:#efb16e;background:#453322;border-color:#62472d}
+#categoryGrid .rc2-tx-icon.wifi{color:#8fbbff;background:#26374f;border-color:#384f70}
+#categoryGrid .rc2-tx-icon.health{color:#ff9b91;background:#4b2929}
+:root[data-budget-theme=light] #categoryGrid .rc2-tx-icon.house{color:#5c29d6;background:#ede5fc;border-color:#dcd0f6}
+:root[data-budget-theme=light] #categoryGrid .rc2-tx-icon.basket{color:#985414;background:#f8ecd9;border-color:#eddbc0}
+:root[data-budget-theme=light] #categoryGrid .rc2-tx-icon.wifi{color:#285ab2;background:#e6eefb;border-color:#ceddf5}
+:root[data-budget-theme=light] #categoryGrid .rc2-tx-icon.health{color:#b42318;background:#fce5e2}
+#categoryGrid .rc2-tx-amount{min-height:44px;min-width:0;max-width:100%;background:transparent;border:1px solid transparent;padding:.5rem 0 .5rem .375rem;border-radius:.4375rem;text-align:right;font-size:.875rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+#categoryGrid .rc2-tx-amount:hover{background:var(--panel);border-color:var(--line);color:var(--accent-ink)}
+#categoryGrid .rc2-category .rc2-tx-editing{grid-template-columns:1.875rem minmax(0,1fr) minmax(5.625rem,7.25rem)}
+#categoryGrid .rc2-inline-field{display:flex;align-items:center;gap:.25rem;min-width:0;background:var(--panel);border:1px solid var(--accent-ink);border-radius:.5rem;padding:0 .5rem}
+#categoryGrid .rc2-inline-field input{min-width:0;width:100%;background:transparent;border:0;text-align:right;font-weight:600;padding:.5rem 0;min-height:44px;color:var(--text);font:inherit}
+#categoryGrid .rc2-inline-actions{grid-column:2/-1;display:flex;align-items:center;justify-content:flex-end;gap:.375rem;font-size:.75rem;color:var(--muted)}
+#categoryGrid .rc2-inline-actions span{flex:1}
+#categoryGrid .rc2-inline-actions [data-inline-save]{background:var(--accent);color:white;border-color:var(--accent)}
+#categoryGrid .rc2-inline-error{grid-column:2/-1;color:var(--expense);font-size:.75rem}
+:is(#modalBackdrop,#categoryEditBackdrop) .modal{width:min(26.5625rem,100%);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:1.0625rem;padding:1.375rem;max-height:calc(100dvh - 1.5rem);overflow:auto;box-shadow:none}
+:is(#modalBackdrop,#categoryEditBackdrop) .modal-head .close{min-width:44px;min-height:44px;border-radius:.5625rem;background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
+:is(#modalBackdrop,#categoryEditBackdrop) .field{margin-block:1rem}
+:is(#modalBackdrop,#categoryEditBackdrop) .field>label{font-size:.8125rem;color:var(--muted);font-weight:500}
+:is(#modalBackdrop,#categoryEditBackdrop) :is(.category-form-input,.custom-select-trigger){background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:.5625rem;min-height:44px;width:100%;max-width:100%;min-width:0}
+:is(#modalBackdrop,#categoryEditBackdrop) .owner-switch{display:flex;flex-wrap:wrap;gap:.3125rem;padding:.25rem;border-radius:.6875rem;background:var(--panel-2);border:1px solid var(--line)}
+:is(#modalBackdrop,#categoryEditBackdrop) .owner-option{flex:1 0 auto;min-height:44px;white-space:nowrap;max-width:100%;padding:.5rem .5rem;background:transparent;color:var(--text);border:0}
+:is(#modalBackdrop,#categoryEditBackdrop) .owner-option.active{background:var(--accent);color:#fff;border-radius:.4375rem}
+#modalBackdrop .amount-wrap{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:.625rem;align-items:center;background:transparent;border:0;margin:1.25rem 0;padding:.625rem 0}
+#modalBackdrop .amount-step{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:.75rem;background:var(--panel-2);color:var(--text);padding:0}
+#modalBackdrop #amountUp{background:var(--accent);border-color:var(--accent);color:white}
+#modalBackdrop .rc2-amount-center{display:flex;align-items:center;justify-content:center;gap:.25rem;min-width:0}
+#modalBackdrop #amountInput{background:transparent;border:0;min-width:0;font-size:clamp(1.375rem,5vw,2.5rem);font-weight:650;letter-spacing:-.03em;color:var(--text);padding:.5rem 0;text-align:center}
+#modalBackdrop #amountInput::placeholder{color:var(--muted)}
+#modalBackdrop .amount-wrap .euro{position:static;font-size:1.1875rem;color:var(--muted)}
+#modalBackdrop .custom-select-menu{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:.625rem;max-width:100%}
+#modalBackdrop .custom-select-option{min-height:44px;color:var(--text);background:transparent;border-radius:.5rem}
+#modalBackdrop .custom-select-option[aria-selected=true]{background:var(--accent);color:white}
+#modalBackdrop .custom-select-option.create-option{background:transparent!important;color:var(--accent-ink,var(--accent))!important;border:0;font-weight:600}
+#modalBackdrop .custom-select-option.create-option:hover{background:var(--panel-2)!important}
+.rc2-modal-footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem;padding-top:.875rem;border-top:1px solid var(--line)}
+.rc2-modal-footer .btn{min-height:44px;white-space:normal;margin:0;width:100%}
+#modalBackdrop[data-operation-type=expense] #saveTransaction{background:var(--text);color:var(--panel);border-color:var(--text)}
+.rc2-editor-actions{border-top:1px solid var(--line);padding:.375rem 0}
+.rc2-editor-actions button{display:flex;align-items:center;justify-content:space-between;gap:.625rem;text-align:left;width:100%;min-height:44px;background:transparent;color:var(--text);border:0;padding:.5rem 0}
+.rc2-editor-actions .danger{color:var(--expense)}
+@media(max-width:23rem){#categoryGrid .rc2-category .cat-details{padding:.5rem}#categoryGrid .rc2-category .cat-detail-row{gap:.375rem;grid-template-columns:1.6875rem minmax(0,1fr) minmax(0,max-content)}#categoryGrid .rc2-category .rc2-tx-editing{grid-template-columns:1.6875rem minmax(0,1fr) minmax(5.625rem,6.25rem)}#categoryGrid .rc2-tx-icon{width:1.6875rem;height:1.6875rem}#categoryGrid .rc2-inline-actions span{display:none} :is(#modalBackdrop,#categoryEditBackdrop) .modal{padding:.9375rem}#modalBackdrop .amount-wrap{gap:.3125rem}}
+@media(prefers-reduced-motion:reduce){#categoryGrid .rc2-category .polish-progress-track i{transition:none}}

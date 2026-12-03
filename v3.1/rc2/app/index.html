@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="css/motion.css?v=rc2-motion" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
 <link rel="stylesheet" href="css/category-distribution.css?v=polish3" />
-<link rel="stylesheet" href="css/polish.css?v=rc2-distribution-harmony" />
+<link rel="stylesheet" href="css/polish.css?v=rc2-forms-final" />
 <link rel="stylesheet" href="demo.css"></head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
@@ -262,16 +262,14 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head"><div><h3 id="modalTitle">Ajouter</h3><div id="modalKind" class="modal-kind"></div></div><button class="close" id="closeModal" aria-label="Fermer">×</button></div>
     <div class="amount-wrap">
-      <div class="amount-stepper" aria-label="Ajuster le montant"><button type="button" class="amount-step" id="amountUp" aria-label="Augmenter le montant">+</button><button type="button" class="amount-step" id="amountDown" aria-label="Diminuer le montant">−</button></div>
-      <input id="amountInput" class="amount-input" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00">
-      <span class="euro">€</span>
+      <button type="button" class="amount-step" id="amountDown" aria-label="Diminuer le montant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><div class="rc2-amount-center"><input id="amountInput" class="amount-input" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" aria-label="Montant en euros"><span class="euro">€</span></div><button type="button" class="amount-step" id="amountUp" aria-label="Augmenter le montant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
     </div>
     <div class="field"><label for="transactionLabel">LIBELLÉ <span style="font-weight:600">(FACULTATIF)</span></label><input id="transactionLabel" class="category-form-input transaction-label" type="text" maxlength="70" placeholder="Ex. Courses Lidl, salaire, restaurant…"></div>
     <div class="field"><label for="transactionDateInput">DATE DE L’OPÉRATION</label><input id="transactionDateInput" class="category-form-input" type="date" required></div>
     <div class="field"><label id="ownerSwitchLabel">QUI A PAYÉ ?</label><div id="ownerSwitch" class="owner-switch" role="group" aria-label="Attribuer l'opération"><button type="button" class="owner-option active" data-owner="common">À deux</button><button type="button" class="owner-option" data-owner="B" data-person-label="B">Personne 1</button><button type="button" class="owner-option" data-owner="A" data-person-label="A">Personne 2</button></div></div>
     <div class="field"><label for="categorySelect">CATÉGORIE</label><div class="select-wrap"><select id="categorySelect" class="category-select"></select><div class="custom-select" data-select="categorySelect"><button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false"><span class="custom-select-value">Choisir une catégorie</span><span class="custom-select-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span></button><div class="custom-select-menu" role="listbox"><div class="custom-select-scroll"></div></div></div></div></div>
     <div class="field" id="transactionScopeField"><label>PÉRIODE</label><div class="owner-switch plan-scope-switch" role="group" aria-label="Période de l’opération"><button type="button" class="owner-option active" data-transaction-scope="month">Ce mois seulement</button><button type="button" class="owner-option" data-transaction-scope="forward">À partir de ce mois</button></div><div class="scope-hint" id="transactionScopeHint">Cette opération sera comptée uniquement sur le mois affiché.</div></div>
-    <button id="saveTransaction" class="btn btn-expense save" disabled>Ajouter</button>
+    <div class="rc2-modal-footer"><button id="cancelTransaction" class="btn btn-ghost" type="button">Annuler</button><button id="saveTransaction" class="btn btn-expense save" disabled>Ajouter</button></div>
   </div>
 </div>
 
@@ -283,7 +281,7 @@
     <div class="field" id="categoryOwnerField" style="display:none"><label id="categoryOwnerLabel">ATTRIBUTION</label><div id="categoryOwnerSwitch" class="owner-switch" role="group" aria-label="Attribuer ce champ"><button type="button" class="owner-option active" data-category-owner="common">À deux</button><button type="button" class="owner-option" data-category-owner="B" data-person-label="B">Personne 1</button><button type="button" class="owner-option" data-category-owner="A" data-person-label="A">Personne 2</button></div></div>
     <div class="field"><label id="categoryAmountLabel" for="categoryBudgetInput">MONTANT PRÉVU</label><div class="budget-input-wrap"><input id="categoryBudgetInput" class="category-form-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"><span class="currency-suffix">€</span></div></div>
     <div class="field" id="categoryPlanScopeField" style="display:none"><label>APPLIQUER CE PRÉVU</label><div class="owner-switch plan-scope-switch" role="group" aria-label="Période du budget prévu"><button type="button" class="owner-option" data-plan-scope="month">Ce mois seulement</button><button type="button" class="owner-option active" data-plan-scope="forward">À partir de ce mois</button></div><div class="scope-hint" id="categoryPlanScopeHint">Les mois précédents restent inchangés.</div></div>
-    <button id="saveCategoryEdit" class="btn btn-income save">Enregistrer</button>
+    <div id="rc2CategoryActions" class="rc2-editor-actions" hidden><button type="button" data-rc2-category-action="actual"><span>Modifier le réel</span><span aria-hidden="true">›</span></button><button type="button" data-rc2-category-action="align" id="rc2AlignActual"><span>Mettre le réel au prévu</span><span aria-hidden="true">›</span></button><button type="button" data-rc2-category-action="delete" class="danger"><span>Supprimer la catégorie</span><span aria-hidden="true">›</span></button></div><div class="rc2-modal-footer"><button id="cancelCategoryEdit" type="button" class="btn btn-ghost">Annuler</button><button id="saveCategoryEdit" class="btn btn-income save">Enregistrer</button></div>
   </div>
 </div>
 
@@ -402,10 +400,10 @@
 <script src="js/storage.js" defer></script>
 <script src="js/appearance.js?v=polish-rc1" defer></script>
 <script src="js/calculations.js?v=polish-rc1" defer></script>
-<script src="js/ui.js?v=rc2-fit-amounts" defer></script>
+<script src="js/ui.js?v=rc2-forms-final" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
-<script src="js/categories.js" defer></script>
-<script src="js/transactions.js?v=20261116-v29a" defer></script>
+<script src="js/categories.js?v=rc2-forms-final" defer></script>
+<script src="js/transactions.js?v=rc2-forms-final" defer></script>
 <script src="js/settings.js?v=20261006-v27c" defer></script>
 <script src="js/tracking.js?v=polish-rc1" defer></script>
 <script src="js/onboarding.js" defer></script>
