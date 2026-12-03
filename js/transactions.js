@@ -21,9 +21,9 @@ function populateTransactionCategories(selected=""){
 }
 function selectCreatedTransactionCategory(id){populateTransactionCategories(id);setModalOwner(categoryDefaultOwner());refreshAmountState();setTimeout(()=>amountInput.focus(),40)}
 function openModal(type,transaction=null){
- modalType=type;editingTransactionId=transaction?.id||null;const isSaving=type==="saving",editing=!!transaction;
+ modalType=type;backdrop.dataset.operationType=type;editingTransactionId=transaction?.id||null;const isSaving=type==="saving",editing=!!transaction;
  document.getElementById("modalTitle").textContent=editing?(isSaving?"Modifier l’épargne":type==="expense"?"Modifier la dépense":"Modifier la rentrée"):(isSaving?"Ajouter une épargne":type==="expense"?"Ajouter une dépense":"Ajouter une rentrée");
- document.getElementById("modalKind").textContent=state.selectedMonth;const ownerSwitchLabel=document.getElementById("ownerSwitchLabel");if(ownerSwitchLabel)ownerSwitchLabel.textContent=isSaving?"ÉPARGNÉ PAR ?":type==="expense"?"QUI A PAYÉ ?":"REÇU PAR ?";saveBtn.className=`btn ${type==='expense'?'btn-expense':'btn-income'} save`;saveBtn.textContent=editing?"Enregistrer":isSaving?"Ajouter l’épargne":type==="expense"?"Ajouter la dépense":"Ajouter la rentrée";
+ document.getElementById("modalKind").textContent=state.selectedMonth;const ownerSwitchLabel=document.getElementById("ownerSwitchLabel");if(ownerSwitchLabel)ownerSwitchLabel.textContent=isSaving?"ÉPARGNÉ PAR ?":type==="expense"?"Payé par":"Reçu par";saveBtn.className=`btn ${type==='expense'?'btn-expense':'btn-income'} save`;saveBtn.textContent=editing?"Enregistrer":isSaving?"Ajouter l’épargne":type==="expense"?"Ajouter la dépense":"Ajouter la rentrée";
  populateTransactionCategories(transaction?.category||"");setModalOwner(transaction?.owner||categoryDefaultOwner()||"common");setTransactionScope(transaction?.scope==="forward"?"forward":"month");transactionScopeField.style.display=isSaving?"none":"block";
  const selectedKey=monthKey(state.selectedMonth),[year,month]=selectedKey.split("-").map(Number);
  const lastDay=String(new Date(year,month,0).getDate()).padStart(2,"0");
@@ -32,6 +32,7 @@ function openModal(type,transaction=null){
  transactionDateInput.value=(transaction?.date||"").slice(0,10)||transactionDateForSelectedMonth();
  amountInput.value=transaction?String(Number(transaction.amount)||""):"";transactionLabelInput.value=transaction?.label||"";refreshAmountState();backdrop.classList.add("open");backdrop.setAttribute("aria-hidden","false");setTimeout(()=>amountInput.focus(),80)
 }
+document.getElementById("cancelTransaction").addEventListener("click",()=>closeModal());
 function closeModal(){closeCustomSelects();backdrop.classList.remove("open");backdrop.setAttribute("aria-hidden","true");editingTransactionId=null}
 function refreshAmountState(){saveBtn.disabled=!(Number(amountInput.value)>0&&categorySelect.value&&categorySelect.value!=="__create__")}
 function nudgeAmount(direction){if(direction>0)amountInput.stepUp();else amountInput.stepDown();refreshAmountState();amountInput.focus()}

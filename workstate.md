@@ -174,3 +174,10 @@ La recette de restauration exporte les schémas applicatifs public, auth, privat
 - Installation PWA, reprise et dictée sur environnement connecté isolé.
 
 La publication en production demeure déconseillée. Le lien de démonstration permet dès maintenant les essais visuels et les modifications temporaires fictives.
+
+
+## RC2 — maquettes finales validées
+
+- Catégories repliables avec crayon uniquement dans les détails, formulaire complet et édition directe d’une opération, identifiant conservé ; récurrence modifiée uniquement pour le mois sélectionné.
+- Formulaires rentrée/dépense : montant central, boutons moins/plus latéraux, surfaces et sélecteurs harmonisés, annulation explicite.
+- Qualification technique connectée distincte ; publication exclusivement RC2 isolée après tests. Production V3.0.2 inchangée.

@@ -212,7 +212,8 @@ if(modular&&exists("js/categories.js")&&exists("js/ui.js")){
   const ui=read("js/ui.js");
   const categoryUxMarkers=[
     'data-fill-category',
-    'data-category-menu-trigger',
+    'data-inline-transaction',
+    'rc2-pencil',
     'data-bulk-action="fill-empty"',
     'data-bulk-clear'
   ];

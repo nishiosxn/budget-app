@@ -162,6 +162,24 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  await frame.locator("#nextYear").click();
  await tip.filter({hasText:"Réel —"}).waitFor();
  await frame.locator("#prevYear").click();
+ await page.setViewportSize({width:390,height:844});await selectTab("categories");
+ await frame.locator('[data-category-details-toggle="rent"]').first().click();
+ const rent=frame.locator('[data-category-row="rent"]');
+ const tx=rent.locator("[data-inline-transaction]").first();
+ const txid=await tx.getAttribute("data-inline-transaction");
+ const beforeInline=await inner.evaluate(id=>({count:state.transactions.length,key:monthKey(state.selectedMonth),tx:transactionsForMonthKey(monthKey(state.selectedMonth)).find(t=>t.id===id),all:JSON.stringify(state.transactions)}),txid);
+ await tx.click();await rent.locator(".rc2-inline-field input").fill("600,01");await rent.locator("[data-inline-save]").click();
+ const afterInline=await inner.evaluate(({id,key})=>({count:state.transactions.length,tx:transactionsForMonthKey(key).find(t=>t.id===id),history:document.getElementById("historyList").textContent}),{id:txid,key:beforeInline.key});
+ assert.equal(afterInline.count,beforeInline.count);assert.equal(afterInline.tx.amount,600.01);assert.equal(afterInline.tx.id,beforeInline.tx.id);for(const field of ["date","label","owner","category","type"])assert.equal(afterInline.tx[field],beforeInline.tx[field]);assert.ok(afterInline.history.includes("600,01"));
+ await rent.locator(".rc2-pencil").click();await frame.locator("#categoryEditBackdrop.open").waitFor();assert.equal(await frame.locator("#categoryEditTitle").textContent(),"Modifier la catégorie");await frame.locator("#cancelCategoryEdit").click();
+ await inner.evaluate(s=>{state.transactions=JSON.parse(s);saveState();render()},beforeInline.all);
+ await inner.evaluate(()=>{
+ const key=monthKey(state.selectedMonth),root={id:"rc2-test-series",type:"expense",category:"rent",amount:50,date:key+"-01",owner:"common",scope:"forward",seriesId:"rc2-test-series",overrides:{},excludedMonths:[]};state.transactions.push(root);
+ const t=transactionsForMonthKey(key).find(x=>x.sourceId===root.id);
+ if(!applyInlineAmount(t.id,key,4501,JSON.stringify(t))||root.amount!==50||root.overrides[key].amount!==45.01||root.id!=="rc2-test-series")throw Error("Recurring amount isolation failed");
+ state.transactions=state.transactions.filter(t=>t.id!==root.id);render();
+ });
+ if(dir)await rent.screenshot({path:path.join(dir,"rc2-category-expanded.png"),animations:"disabled"});
  await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.equal(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),"none");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);
  const contrast=colors=>{
