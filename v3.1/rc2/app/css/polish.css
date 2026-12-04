@@ -730,7 +730,7 @@ html{scrollbar-gutter:stable}
 #categoryGrid .rc2-owner svg{width:.875rem;height:.875rem}
 #categoryGrid .rc2-category .cat-details{margin-top:.75rem;padding:.625rem .75rem .25rem;background:var(--panel-2);border:0;border-radius:.5625rem;min-width:0;overflow:visible}
 #categoryGrid .rc2-detail-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding-bottom:.4375rem;color:var(--muted);font-size:.8125rem}
-#categoryGrid :is(.rc2-pencil,.rc2-inline-actions button){display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:.5rem;color:var(--text);padding:0}
+#categoryGrid :is(.rc2-pencil,.rc2-quick,.rc2-inline-actions button){display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:.5rem;color:var(--text);padding:0}
 #categoryGrid .rc2-category .cat-detail-row{display:grid;grid-template-columns:1.875rem minmax(0,1fr) minmax(0,max-content);gap:.5625rem;align-items:center;padding:.6875rem 0;border:0;border-top:1px solid var(--line);min-width:0}
 #categoryGrid .rc2-category .cat-detail-main{min-width:0;overflow-wrap:anywhere}
 #categoryGrid .rc2-category .cat-detail-label{font-size:.875rem;font-weight:550}
@@ -781,3 +781,17 @@ html{scrollbar-gutter:stable}
 .rc2-editor-actions .danger{color:var(--expense)}
 @media(max-width:23rem){#categoryGrid .rc2-category .cat-details{padding:.5rem}#categoryGrid .rc2-category .cat-detail-row{gap:.375rem;grid-template-columns:1.6875rem minmax(0,1fr) minmax(0,max-content)}#categoryGrid .rc2-category .rc2-tx-editing{grid-template-columns:1.6875rem minmax(0,1fr) minmax(5.625rem,6.25rem)}#categoryGrid .rc2-tx-icon{width:1.6875rem;height:1.6875rem}#categoryGrid .rc2-inline-actions span{display:none} :is(#modalBackdrop,#categoryEditBackdrop) .modal{padding:.9375rem}#modalBackdrop .amount-wrap{gap:.3125rem}}
 @media(prefers-reduced-motion:reduce){#categoryGrid .rc2-category .polish-progress-track i{transition:none}}
+
+/* RC2 quick fill / reset, visible only inside expanded categories. */
+#categoryGrid .rc2-detail-tools{display:flex;align-items:center;gap:.375rem;flex-shrink:0}
+#categoryGrid .rc2-quick.is-fill{background:var(--accent);border-color:var(--accent);color:white}
+#categoryGrid .rc2-quick.is-reset{color:#ff9b91}
+:root[data-budget-theme=light] #categoryGrid .rc2-quick.is-reset{color:#b42318}
+#categoryGrid .rc2-quick:disabled{opacity:.4;cursor:default}
+#categoryGrid .rc2-quick:not(:disabled):hover{outline:2px solid var(--accent-ink,var(--accent));outline-offset:2px}
+#categoryGrid .rc2-empty-operations{font-size:.75rem;color:var(--muted);padding:.75rem 0;border-top:1px solid var(--line);margin:0}
+#rc2QuickBackdrop .modal{max-width:26.5625rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:1.0625rem;max-height:calc(100dvh - 1.5rem);overflow:auto}
+#rc2QuickBackdrop .rc2-quick-copy{font-size:.875rem;line-height:1.55;color:var(--muted);margin:1rem 0}
+#rc2QuickBackdrop .rc2-quick-choices{display:grid;gap:.5rem}
+#rc2QuickBackdrop .rc2-quick-choices .btn{width:100%;min-height:44px;white-space:normal;margin:0}
+#rc2QuickBackdrop [hidden]{display:none!important}

@@ -127,7 +127,7 @@ function categoryDetailAmount(t,type){
  return euro(amount);
 }
 const rc2CategoryIcons={
-house:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',basket:'<path d="M3 10h18l-2 10H5zM7 10l5-7 5 7"/>',wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r=".7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m5 9v-3a6 6 0 0 0-4-5"/>',pencil:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 11h5m-4 3h1"/>',health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',check:'<path d="m5 12 4 4L19 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'};
+house:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',basket:'<path d="M3 10h18l-2 10H5zM7 10l5-7 5 7"/>',wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r=".7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m5 9v-3a6 6 0 0 0-4-5"/>',pencil:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 11h5m-4 3h1"/>',health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',check:'<path d="m5 12 4 4L19 6"/>',reset:'<path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/>',equal:'<path d="M5 9h14M5 15h14"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'};
 function categorySvg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+rc2CategoryIcons[key]+'</svg>'}
 function categoryOperationIcon(c,type){const id=c.id||"";const kind=type==="income"||c.saving?"wallet":/rent|housing/.test(id)?"house":/grocer|restaurant|home-products/.test(id)?"basket":/internet|phone/.test(id)?"wifi":/health/.test(id)?"health":"wallet";return '<span class="rc2-tx-icon '+kind+'">'+categorySvg(kind)+'</span>'}
 function categoryDetailsMarkup(c,type,m){
@@ -153,7 +153,9 @@ function categoryDetailsMarkup(c,type,m){
   </div>`;
  }
  const count=transactions.length+(Math.abs(adjustmentTotal)>=.005?1:0);
- return {count,open,html:`<div class="cat-details" data-category-details="${escapeHtml(c.id)}" ${open?"":"hidden"}><div class="rc2-detail-head"><span>${count} opération${count!==1?"s":""}</span><button type="button" class="rc2-pencil" data-edit-planned="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="Modifier ${escapeHtml(c.name)}" title="Modifier la catégorie">${categorySvg("pencil")}</button></div>${rows}</div>`};
+ const current=moneyToCents(sum(all.map(t=>Number(t.amount)||0))),planned=moneyToCents(c.budget),matched=planned>0&&current===planned,exceeded=planned>0&&current>planned;
+ const quickLabel=planned<=0?"Aucun budget prévu":matched?"Réinitialiser le réel":exceeded?"Aligner le réel sur le prévu : "+euro(planned/100):"Mettre le réel à "+euro(planned/100);
+ return {count,open,html:`<div class="cat-details" data-category-details="${escapeHtml(c.id)}" ${open?"":"hidden"}><div class="rc2-detail-head"><span>${count} opération${count!==1?"s":""}</span><div class="rc2-detail-tools"><button type="button" class="rc2-quick ${matched?"is-reset":planned>0?"is-fill":""}" data-fill-category="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="${escapeHtml(quickLabel)}" title="${escapeHtml(quickLabel)}" ${planned<=0?"disabled":""}>${categorySvg(matched?"reset":exceeded?"equal":"check")}</button><button type="button" class="rc2-pencil" data-edit-planned="${escapeHtml(c.id)}" data-category-type="${type}" aria-label="Modifier ${escapeHtml(c.name)}" title="Modifier la catégorie">${categorySvg("pencil")}</button></div></div>${rows||'<p class="rc2-empty-operations">Aucune opération enregistrée.</p>'}</div>`};
 }
 function categoryRow(c,actual,type,m){
  const isSaving=type==="expense"&&!!c.saving,current=Number(actual)||0,planned=Number(c.budget)||0,hasPlanned=planned>.005,isEmpty=Math.abs(current)<.005,isMatched=hasPlanned&&Math.abs(current-planned)<.005;
