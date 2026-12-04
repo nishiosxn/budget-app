@@ -100,9 +100,12 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
      [3000,1320,360,true],[0,20,0,false],[100,120,0,false],[100,-20,0,false],[100,0,0,true]
     ].every(([income,expense,saving,valid])=>{const a=overviewActualAllocation({income,expense,saving,plannedIncome:1,plannedExpense:999999});return a.valid===valid&&a.rest===cents(income-expense-saving)&&(!valid||Math.abs(a.segments.reduce((s,v)=>s+v.share,0)-100)<.00001)});
     const raw=overviewActualAllocation({...m,plannedIncome:1,plannedExpense:1,plannedSaving:1,plannedBalance:1});
-    return {allocation:widths.length===expected.length&&widths.every((v,i)=>Math.abs(v-expected[i])<.0001)&&raw.segments.every((v,i)=>Math.abs(v.share-expected[i])<.0001),gauges,heads,kpiContrast,edgeCases,recent:document.querySelectorAll("#recentTransactions .row").length};
+    const eligible=visibleExpenseCategories().find(c=>c.budget>=.04);
+    const fallback=eligible?overviewWatchItems({...m,expMap:{[eligible.id]:.01}}):[];
+    const fallbackOK=!!eligible&&fallback.length===1&&fallback[0].id===eligible.id&&overviewWatchItems({...m,expMap:{}}).length===0;
+    return {allocation:widths.length===expected.length&&widths.every((v,i)=>Math.abs(v-expected[i])<.0001)&&raw.segments.every((v,i)=>Math.abs(v.share-expected[i])<.0001),gauges,heads,kpiContrast,edgeCases,fallbackOK,recent:document.querySelectorAll("#recentTransactions .row").length};
    });
-   assert.ok(overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.recent<=6,JSON.stringify({width,theme,overview}));
+   assert.ok(overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.fallbackOK&&overview.recent<=6,JSON.stringify({width,theme,overview}));
   }
   if(depth.people){
    assert.ok(depth.people.length===2&&depth.people.every(p=>p.borders.every(v=>v>0)&&p.radius>0&&p.shadow!=="none"&&p.background!=="rgba(0, 0, 0, 0)"),"Individual account frames "+context);
@@ -204,6 +207,17 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   await selectTab("overview");const back=await layoutGeometry();assert.ok(stable(before,back),JSON.stringify({width,theme,before,back}));
   await selectTab("overview");
  }
+
+ // The approved overview links are navigation only: they must not alter amounts.
+ await page.setViewportSize({width:1440,height:900});await selectTab("overview");
+ const beforeOverviewNavigation=await inner.evaluate(()=>JSON.stringify(metrics()));
+ await frame.locator('.sb-list-link[data-sb-overview-tab="categories"]').click();
+ await frame.locator("#categories.active").waitFor();
+ await selectTab("overview");
+ await frame.locator('.sb-list-link[data-sb-overview-tab="history"]').click();
+ await frame.locator("#history.active").waitFor();
+ await selectTab("overview");
+ assert.equal(await inner.evaluate(()=>JSON.stringify(metrics())),beforeOverviewNavigation);
  await page.setViewportSize({width:390,height:844});await selectTab("overview");
  await frame.locator("#mobileAddButton").click();await frame.locator("#mobileQuickAdd.open").waitFor();
  assert.equal(await frame.locator("#mobileAddButton").getAttribute("aria-expanded"),"true");
