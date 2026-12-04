@@ -176,10 +176,11 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  await inner.evaluate(()=>{
  const key=monthKey(state.selectedMonth),saved=cloneData(state.transactions),ctx=quickCategoryContext("rent","expense");
  if(ctx.planned<=0)throw Error("Missing rent budget");
- // Synthetic fixture: 40% actual with an existing transaction and a recurrence outside the selected month.
+ // Synthetic fixture: 40% actual, with unrelated category/month sentinels.
  state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"));
  const manual={id:"rc2-quick-manual",type:"expense",category:"rent",amount:Math.round(ctx.planned*.4)/100,owner:"common",date:key+"-01"};
  state.transactions.push(manual);const before=JSON.stringify(manual);
+ const other=[{id:"rc2-other-month",type:"expense",category:"rent",amount:19,owner:"common",date:"2099-01-01",adjustment:true,rc2QuickFill:true},{id:"rc2-other-category",type:"expense",category:"groceries",amount:17,owner:"common",date:key+"-01",adjustment:true,rc2QuickFill:true}];state.transactions.push(...other);const otherBefore=JSON.stringify(other);
  const partial=quickCategoryContext("rent","expense");
  if(!commitQuickCategory(partial,"align"))throw Error("Quick fill failed");
  const matched=quickCategoryContext("rent","expense");
@@ -187,6 +188,14 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  if(!commitQuickCategory(matched,"remove")||quickCategoryContext("rent","expense").current!==partial.current)throw Error("Reset removed manual entry");
  if(!commitQuickCategory(quickCategoryContext("rent","expense"),"align"))throw Error("Second quick fill failed");
  if(!commitQuickCategory(quickCategoryContext("rent","expense"),"remove")||quickCategoryContext("rent","expense").current!==partial.current||JSON.stringify(state.transactions.find(t=>t.id===manual.id))!==before)throw Error("Local reset failed");
+ // Multiple fills: undo only the newest one; never erase earlier adjustments.
+ if(!commitQuickCategory(quickCategoryContext("rent","expense"),"align"))throw Error("Third fill failed");
+ const earlier=quickCategoryContext("rent","expense").fill,earlierBefore=JSON.stringify(earlier);
+ manual.amount=Math.max(.01,Math.round(manual.amount*50)/100);
+ if(!commitQuickCategory(quickCategoryContext("rent","expense"),"align"))throw Error("Fourth fill failed");
+ const latest=quickCategoryContext("rent","expense").fill;
+ if(latest.id===earlier.id||!commitQuickCategory(quickCategoryContext("rent","expense"),"remove"))throw Error("Latest fill reset failed");
+ if(state.transactions.some(t=>t.id===latest.id)||JSON.stringify(state.transactions.find(t=>t.id===earlier.id))!==earlierBefore||JSON.stringify(other.map(x=>state.transactions.find(t=>t.id===x.id)))!==otherBefore)throw Error("Reset altered unrelated operations");
  state.transactions=saved;saveState();render();
  });
  await inner.evaluate(()=>{
@@ -203,24 +212,41 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   assert.ok(await rent.locator(".rc2-detail-tools").evaluate(el=>[...el.children].every(b=>{const r=b.getBoundingClientRect(),p=el.closest(".cat-details").getBoundingClientRect();return r.width>=43.99&&r.height>=43.99&&r.right<=p.right+1&&r.left>=p.left-1})));
   if(dir)await rent.screenshot({path:path.join(dir,theme+"-"+width+"-rc2-category-expanded.png"),animations:"disabled"});
   await rent.locator(".rc2-pencil").click();await frame.locator("#categoryEditBackdrop.open").waitFor();
-  assert.ok(await inner.evaluate(()=>{const save=document.getElementById("saveCategoryEdit"),probe=document.getElementById("amountUp");return getComputedStyle(save).backgroundColor===getComputedStyle(probe).backgroundColor&&getComputedStyle(save).color==="rgb(255, 255, 255)"&&getComputedStyle(document.getElementById("undoToast")).visibility==="hidden"}),"Violet primary action and no toast overlapping the dialog");
+  // Resolve the actual theme token on a visible element, not an amount button in a hidden dialog.
+  const primary=await inner.evaluate(()=>{
+   const save=document.getElementById("saveCategoryEdit"),probe=document.createElement("span");
+   probe.style.color="var(--accent)";save.appendChild(probe);
+   const result={expected:getComputedStyle(probe).color,background:getComputedStyle(save).backgroundColor,text:getComputedStyle(save).color,toast:getComputedStyle(document.getElementById("undoToast")).display};
+   probe.remove();return result;
+  });
+  assert.equal(primary.background,primary.expected,"Primary action background: "+JSON.stringify(primary));
+  assert.equal(primary.text,"rgb(255, 255, 255)","Primary action foreground: "+JSON.stringify(primary));
+  assert.equal(primary.toast,"none","Toast must not overlap any open dialog: "+JSON.stringify(primary));
   if(dir)await snap(theme+"-"+width+"-rc2-category-editor");
   await frame.locator("#cancelCategoryEdit").click();
  }
  const originalQuick=await inner.evaluate(()=>cloneData(state.transactions));
- await inner.evaluate(()=>{state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"));render()});
- const quickBefore=await inner.evaluate(()=>quickCategoryContext("rent","expense"));
- assert.equal(quickBefore.current,0);assert.ok(quickBefore.planned>0);
- {
+ for(const theme of ["light","dark"])for(const width of [390,1440]){
+  await page.setViewportSize({width,height:width===390?844:960});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
+  await inner.waitForFunction(({width,theme})=>innerWidth===width&&document.documentElement.dataset.budgetTheme===theme,{width,theme});
+  await inner.evaluate(()=>{state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"));render()});
+  const quickBefore=await inner.evaluate(()=>quickCategoryContext("rent","expense"));
+  assert.equal(quickBefore.current,0);assert.ok(quickBefore.planned>0);
   await rent.locator(".rc2-quick").click();assert.ok(await rent.locator(".rc2-quick").evaluate(b=>b.classList.contains("is-reset")));
+  const filled=await inner.evaluate(()=>quickCategoryContext("rent","expense"));
   await rent.locator(".rc2-quick").click();await frame.locator("#rc2QuickBackdrop.open").waitFor();
-  assert.equal(await frame.locator("#rc2QuickRemoveFill").isVisible(),true);assert.equal(await frame.locator("#rc2QuickBackdrop .rc2-quick-choices button:visible").count(),2);assert.equal(await frame.locator("#rc2QuickRemoveFill").textContent(),"Réinitialiser");
-  await frame.locator("#rc2QuickClose").hover();assert.equal(await frame.locator("#rc2QuickClose").evaluate(b=>getComputedStyle(b).color),"rgb(32, 33, 36)");
-  if(dir)await snap("dark-1440-rc2-quick-reset");
-  await frame.locator("#rc2QuickRemoveFill").click();
+  assert.equal(await frame.locator("#rc2QuickBackdrop .rc2-quick-choices button:visible").count(),2);
+  assert.equal(await frame.locator("#rc2QuickRemoveFill").textContent(),"Réinitialiser");
+  assert.equal(await frame.locator("#rc2QuickCancel").textContent(),"Annuler");
+  await frame.locator("#rc2QuickClose").hover();
+  const hover=await frame.locator("#rc2QuickClose").evaluate(b=>({text:getComputedStyle(b).color,background:getComputedStyle(b).backgroundColor}));
+  assert.deepEqual(hover,{text:"rgb(32, 33, 36)",background:"rgb(244, 245, 241)"},"Close hover "+theme+" "+width);
+  if(dir)await snap(theme+"-"+width+"-rc2-quick-reset");
+  await frame.locator("#rc2QuickCancel").click();assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").signature),filled.signature);
+  await rent.locator(".rc2-quick").click();await frame.locator("#rc2QuickRemoveFill").click();
   assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").current),quickBefore.current);
+  await inner.evaluate(s=>{state.transactions=cloneData(s);saveState();render()},originalQuick);
  }
- await inner.evaluate(s=>{state.transactions=s;saveState();render()},originalQuick);
  if(dir)await rent.screenshot({path:path.join(dir,"rc2-category-expanded.png"),animations:"disabled"});
  await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.equal(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),"none");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);

@@ -196,3 +196,8 @@ Le commit 7f5cfb9 a six workflows verts et sa provenance est vérifiée sur gh-p
 ### RC2 — correction du périmètre de réinitialisation
 
 Deux choix visibles seulement : Annuler / Réinitialiser. Réinitialiser retire uniquement le dernier remplissage automatique de la catégorie du mois affiché, en conservant les opérations manuelles et les autres ajustements, ainsi que le prévu. Si aucun remplissage automatique n’existe, la coche est inactive à 100 %. Pas de remise à zéro globale depuis cette action. Contraste de la croix corrigé au survol. CI et publication isolée à requalifier.
+
+
+### RC2 — requalification de la remise à zéro locale
+
+09487b0 : validation statique, Lighthouse et Supabase isolé réussis ; les trois workflows navigateurs/publication ont échoué sur le contrôle combiné couleur/notification avant le test du pop-up. Renforcement des sélecteurs, masquage immédiat de la notification pendant les modales, comparaison directe au token de couleur (élément visible), assertions distinctes avec valeurs diagnostiques. Contrôles de deux boutons et contraste au survol dans les deux thèmes à 390/1440 px, annulation sans mutation, reset du dernier remplissage seulement et préservation de sentinelles d’autres mois/catégories. CI du correctif requise.
