@@ -24,6 +24,55 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  for(const theme of ["light","dark"])for(const [width,height] of [[320,568],[360,800],[375,812],[390,844],[393,852],[414,896],[430,932],[600,960],[768,1024],[820,1180],[1024,768],[1280,720],[1366,768],[1440,900],[1920,1080],[2560,1440],[3440,1440],[639,844],[640,844],[641,844],[900,850],[901,850],[960,850],[959,850],[353,844],[351,844],[844,390]]){
   await page.setViewportSize({width,height});await inner.waitForFunction(width=>window.innerWidth===width,width);await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
   for(const id of ["overview","categories","history","tracking"]){await selectTab(id);
+ // RC2 visual depth: check the actual rendered styles in both themes and at mobile/desktop sizes.
+ if([390,1440].includes(width)){
+  const depth=await inner.evaluate(id=>{
+   const visible=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+   const styles=(selector,property)=>visible(selector).map(e=>getComputedStyle(e)[property]);
+   const cardSelectors={
+    overview:["#overview .balance-card","#overview .kpi","#overview .person","#overview .budget-card","#overview .list-card"],
+    categories:["#categoryDistribution","#categoryGrid .cat-section"],
+    history:["#history"],
+    tracking:["#tracking .tracking-kpi","#tracking .tracking-person","#tracking .tracking-chart-card","#tracking .tracking-table-card"]
+   };
+   const actualSelectors={
+    overview:["#overview .balance-person strong","#overview .kpi-value","#overview .person-rest","#overview .budget-card .nums strong"],
+    categories:["#categoryGrid .rc2-cat-row .cat-amount"],
+    history:["#history .history-amount"],
+    tracking:["#tracking .tracking-kpi>strong","#tracking .tracking-person strong","#tracking .tracking-month-row .money:not(.planned-value)"]
+   };
+   const plannedSelectors={
+    overview:["#overview .kpi-sub","#overview .budget-card .nums"],
+    categories:["#categoryGrid .rc2-cat-sub"],
+    history:[],
+    tracking:["#tracking .tracking-month-row .money.planned-value"]
+   };
+   const bySelector=(list,property)=>Object.fromEntries(list.map(s=>[s,styles(s,property)]));
+   const heroes=id==="overview"?"#overview .balance-card":id==="tracking"?"#tracking .tracking-kpi.tracking-balance":null;
+   const gradient=heroes?styles(heroes,"backgroundImage"):null;
+   const heroColors=heroes?styles(heroes,"color"):null;
+   const people=id==="overview"?visible("#overview .balance-person").map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].map(parseFloat),radius:parseFloat(s.borderTopLeftRadius),shadow:s.boxShadow}}):null;
+   return {theme:document.documentElement.dataset.budgetTheme,shadows:bySelector(cardSelectors[id],"boxShadow"),actual:bySelector(actualSelectors[id],"fontWeight"),planned:bySelector(plannedSelectors[id],"fontWeight"),gradient,heroColors,people,heroWeight:id==="overview"?styles("#overview .balance-card .balance","fontWeight"):null};
+  },id);
+  const context=JSON.stringify({width,theme,id,depth});
+  assert.equal(depth.theme,theme,context);
+  for(const [selector,values] of Object.entries(depth.shadows))assert.ok(values.length>0&&values.every(v=>v!=="none"),"Card depth "+selector+" "+context);
+  for(const [selector,values] of Object.entries(depth.actual))assert.ok(values.length>0&&values.every(v=>Number(v)===700),"Actual weight "+selector+" "+context);
+  for(const [selector,values] of Object.entries(depth.planned))assert.ok(values.length>0&&values.every(v=>Number(v)===400),"Planned weight "+selector+" "+context);
+  if(depth.gradient){
+   assert.ok(depth.gradient.length===1&&depth.gradient.every(v=>/^linear-gradient\(/.test(v)),"Hero gradient "+context);
+   const colors=depth.gradient[0].match(/rgba?\([^)]+\)/g)||[];
+   assert.ok(colors.length>=2&&colors[0]!==colors.at(-1),"Distinct gradient stops "+context);
+   const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+   const foreground=luminance(depth.heroColors[0]);
+   assert.ok(colors.every(c=>{const bg=luminance(c);return (Math.max(bg,foreground)+.05)/(Math.min(bg,foreground)+.05)>=4.5}),"Hero contrast at both stops "+context);
+  }
+  if(depth.people){
+   assert.ok(depth.people.length===2&&depth.people.every(p=>p.borders.every(v=>v>0)&&p.radius>0&&p.shadow!=="none"&&p.background!=="rgba(0, 0, 0, 0)"),"Individual account frames "+context);
+   assert.deepEqual(depth.heroWeight,["800"],"Main balance hierarchy "+context);
+  }
+ }
+
  const header=await inner.evaluate(()=>{const h=document.querySelector(".dashboard-header"),b=h.querySelector(".brand"),n=h.querySelector(".tabs"),tools=h.querySelector(".topbar-cloud-tools"),toolbar=document.querySelector(".dashboard-toolbar"),title=document.querySelector("#dashboardPageTitle"),month=toolbar.querySelector(".month-nav"),add=[...toolbar.querySelectorAll("[data-add]")],fab=document.getElementById("mobileAddButton"),rect=e=>e.getBoundingClientRect(),visible=e=>e.getClientRects().length>0,inside=e=>{const r=rect(e);return r.left>=-1&&r.right<=innerWidth+1};
  return {title:title.textContent,headerFits:[b,tools,toolbar,title,month].every(inside),navInHeader:h.contains(n),navVisible:visible(n),actionsVisible:add.every(visible),actionsHidden:add.every(e=>!visible(e)),fabVisible:visible(fab),fabSize:[rect(fab).width,rect(fab).height],active:n.querySelector('[aria-current="page"]')?.dataset.tab,below:rect(toolbar).top>=rect(h).bottom-1};});
  assert.ok(header.headerFits&&header.navInHeader&&header.below&&header.active===id&&header.title===({overview:"Vue d’ensemble",categories:"Catégories",history:"Historique",tracking:"Suivi"})[id],JSON.stringify({width,theme,id,header}));
@@ -268,7 +317,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   await inner.evaluate(s=>{state.transactions=cloneData(s);saveState();render()},originalQuick);
  }
  if(dir)await rent.screenshot({path:path.join(dir,"rc2-category-expanded.png"),animations:"disabled"});
- await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.equal(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),"none");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
+ await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.match(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),/^linear-gradient\(/,"Approved RC2 hero gradient");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);
  const contrast=colors=>{
   const luma=color=>color.match(/[\d.]+/g).slice(0,3).map(Number)
