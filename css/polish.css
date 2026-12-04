@@ -836,6 +836,7 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 #categories #categoryDistribution,
 #categories #categoryGrid .category-cards .cat-section,
 #history,
+#tracking .tracking-kpi:is(.income,.expense,.saving),
 #tracking :is(.tracking-kpi,.tracking-person,.tracking-chart-card,.tracking-table-card){
  box-shadow:var(--sb-card-depth);
 }
