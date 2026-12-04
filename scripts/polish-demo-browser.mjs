@@ -79,6 +79,31 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
    const foreground=luminance(depth.heroColors[0]);
    assert.ok(colors.every(c=>{const bg=luminance(c);return (Math.max(bg,foreground)+.05)/(Math.min(bg,foreground)+.05)>=4.5}),"Hero contrast at both stops "+context);
   }
+  if(id==="overview"){
+   const overview=await inner.evaluate(()=>{
+    const m=metrics(),cents=v=>Math.round(v*100),income=cents(m.income),expense=cents(m.expense),saving=cents(m.saving),rest=income-expense-saving;
+    const valid=income>0&&expense>=0&&saving>=0&&rest>=0;
+    const host=document.getElementById("sbActualAllocation"),widths=[...host.querySelectorAll(".sb-allocation-rail i")].map(e=>parseFloat(e.style.width));
+    const expected=valid?[expense,saving,rest].map(v=>v/income*100):[];
+    const gauges=[["sbKpiIncome",m.income,m.plannedIncome],["sbKpiExpense",m.expense,m.plannedExpense],...["B","A"].filter(slot=>document.getElementById("sbKpiSaving"+slot).getClientRects().length).map(slot=>["sbKpiSaving"+slot,slot==="B"?m.savingsBMonth:m.savingsAMonth,overviewSavingPlan(slot)])].map(([id,a,p])=>{
+     const root=document.getElementById(id),label=root.querySelector(".sb-kpi-percent"),fill=root.querySelector(".sb-kpi-rail i"),ratio=p>0?cents(a)/cents(p)*100:null;
+     return label.textContent===(ratio===null?"—":Math.round(ratio)+" %")&&Math.abs(parseFloat(fill.style.width)-(ratio===null?0:Math.min(100,Math.max(0,ratio))))<.0001;
+    });
+    const rgb=c=>c.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const contrast=(a,b)=>{const x=rgb(a),y=rgb(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const heads=[...document.querySelectorAll("#overview .sb-list-head")].map(h=>{
+     const title=h.querySelector("h2"),icon=title.querySelector("svg"),link=h.querySelector("button"),cy=e=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2},bg=getComputedStyle(h.closest(".card")).backgroundColor;
+     return {aligned:Math.abs(cy(title)-cy(icon))<1&&Math.abs(cy(title)-cy(link))<1,contrast:contrast(getComputedStyle(title).color,bg)>=4.5&&contrast(getComputedStyle(link).color,bg)>=4.5,touch:link.getBoundingClientRect().height>=43.99};
+    });
+    const kpiContrast=[...document.querySelectorAll("#overview .kpi-value,#overview .kpi-sub,#overview .sb-kpi-percent,#overview .sb-kpi-foot")].filter(e=>e.getClientRects().length).every(e=>contrast(getComputedStyle(e).color,getComputedStyle(e.closest(".kpi")).backgroundColor)>=4.5);
+    const edgeCases=[
+     [3000,1320,360,true],[0,20,0,false],[100,120,0,false],[100,-20,0,false],[100,0,0,true]
+    ].every(([income,expense,saving,valid])=>{const a=overviewActualAllocation({income,expense,saving,plannedIncome:1,plannedExpense:999999});return a.valid===valid&&a.rest===cents(income-expense-saving)&&(!valid||Math.abs(a.segments.reduce((s,v)=>s+v.share,0)-100)<.00001)});
+    const raw=overviewActualAllocation({...m,plannedIncome:1,plannedExpense:1,plannedSaving:1,plannedBalance:1});
+    return {allocation:widths.length===expected.length&&widths.every((v,i)=>Math.abs(v-expected[i])<.0001)&&raw.segments.every((v,i)=>Math.abs(v.share-expected[i])<.0001),gauges,heads,kpiContrast,edgeCases,recent:document.querySelectorAll("#recentTransactions .row").length};
+   });
+   assert.ok(overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.recent<=6,JSON.stringify({width,theme,overview}));
+  }
   if(depth.people){
    assert.ok(depth.people.length===2&&depth.people.every(p=>p.borders.every(v=>v>0)&&p.radius>0&&p.shadow!=="none"&&p.background!=="rgba(0, 0, 0, 0)"),"Individual account frames "+context);
    assert.deepEqual(depth.heroWeight,["800"],"Main balance hierarchy "+context);
@@ -144,7 +169,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  assert.ok(headers.length>0&&headers.every(h=>h.aligned&&h.ordered&&h.compact),JSON.stringify({width,theme,headers}));
  if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#overview .people").screenshot({path:path.join(dir,theme+"-"+width+"-account-headers.png"),animations:"disabled"});
  const watch=await inner.evaluate(()=>{
-  const expected=visibleExpenseCategories().map(c=>{const actual=metrics().expMap[c.id]||0;return {...c,actual,pct:c.budget>0?actual/c.budget*100:actual>0?999:0}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);
+  const all=visibleExpenseCategories().map(c=>{const actual=metrics().expMap[c.id]||0;return {...c,actual,pct:c.budget>0?actual/c.budget*100:actual>0?999:0}});const alerts=all.filter(c=>c.actual>0&&(c.pct>=75||c.budget===0));const expected=(alerts.length?alerts:all.filter(c=>c.actual>0)).sort((a,b)=>b.pct-a.pct).slice(0,6);
   const card=document.querySelector("#topCategories"),rows=[...card.querySelectorAll(".polish-alert-row")];
   const info=rows.map((r,i)=>{
    const c=expected[i],title=r.querySelector(".polish-alert-title"),label=title.querySelector("strong"),actual=title.querySelector(".polish-alert-actual"),meta=r.querySelector(".polish-alert-meta"),track=r.querySelector(".polish-progress-track"),fill=track?.querySelector("i");
@@ -152,11 +177,11 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
    const planned=c?.budget>0,over=planned&&c.actual>c.budget,rest=c?.budget-c?.actual,expectedWidth=planned?Math.min(100,Math.max(0,c.pct)):0;
    const expectedStatus=!planned?"Sans budget":over?"+"+euro(Math.abs(rest))+" · Dépassement":euro(rest)+" restant";
    const correct=!!c&&label.textContent===c.name&&actual.textContent===euro(c.actual)&&meta.firstElementChild.textContent===(planned?"Prévu "+euro(c.budget):"Aucun budget prévu")&&meta.lastElementChild.textContent===expectedStatus&&!!fill&&Math.abs(parseFloat(fill.style.width)-expectedWidth)<.00001&&fill.classList.contains("over")===over;
-   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&Math.max(lb.bottom,ab.bottom)<=tb.top+1&&tb.bottom<=mb.top+1&&getComputedStyle(r).backgroundColor==='rgba(0, 0, 0, 0)',fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
+   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&Math.max(lb.bottom,ab.bottom)<=tb.top+1&&tb.bottom<=mb.top+1&&!!label.querySelector(".sb-overview-icon svg"),fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
   });
   return {count:rows.length,expected:expected.length,info};
  });
- assert.ok(watch.count===watch.expected&&watch.count>0&&watch.info.every(r=>r.correct&&r.aligned&&r.fit&&!r.dot),JSON.stringify({width,theme,watch}));
+ assert.ok(watch.count===watch.expected&&watch.count<=6&&watch.info.every(r=>r.correct&&r.aligned&&r.fit&&!r.dot),JSON.stringify({width,theme,watch}));
  if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#topCategories").screenshot({path:path.join(dir,theme+"-"+width+"-watch-list.png"),animations:"disabled"});
  if(width<=900){
   const nav=await inner.evaluate(()=>{const active=document.querySelector(".mobile-nav-item.is-active"),icon=active.querySelector(".mobile-nav-icon");return {color:getComputedStyle(icon).color,background:getComputedStyle(icon).backgroundColor}});
