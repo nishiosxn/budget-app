@@ -89,7 +89,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
      const root=document.getElementById(id),label=root.querySelector(".sb-kpi-percent"),fill=root.querySelector(".sb-kpi-rail i"),ratio=p>0?cents(a)/cents(p)*100:null;
      return label.textContent===(ratio===null?"—":Math.round(ratio)+" %")&&Math.abs(parseFloat(fill.style.width)-(ratio===null?0:Math.min(100,Math.max(0,ratio))))<.0001;
     });
-    const rgb=c=>c.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
     const contrast=(a,b)=>{const x=rgb(a),y=rgb(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
     const heads=[...document.querySelectorAll("#overview .sb-list-head")].map(h=>{
      const title=h.querySelector("h2"),icon=title.querySelector("svg"),link=h.querySelector("button"),cy=e=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2},bg=getComputedStyle(h.closest(".card")).backgroundColor;
