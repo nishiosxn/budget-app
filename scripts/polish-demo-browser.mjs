@@ -195,6 +195,28 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  if(!applyInlineAmount(t.id,key,4501,JSON.stringify(t))||root.amount!==50||root.overrides[key].amount!==45.01||root.id!=="rc2-test-series")throw Error("Recurring amount isolation failed");
  state.transactions=state.transactions.filter(t=>t.id!==root.id);render();
  });
+ for(const theme of ["light","dark"])for(const width of [390,1440]){
+  await page.setViewportSize({width,height:width===390?844:960});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
+  await inner.waitForFunction(({width,theme})=>innerWidth===width&&document.documentElement.dataset.budgetTheme===theme,{width,theme});
+  if(!(await rent.locator(".rc2-pencil").isVisible()))await rent.locator(".rc2-cat-head").click();
+  assert.equal(await rent.locator(".rc2-pencil:visible").count(),1);assert.equal(await rent.locator(".rc2-quick:visible").count(),1);
+  assert.ok(await rent.locator(".rc2-detail-tools").evaluate(el=>[...el.children].every(b=>{const r=b.getBoundingClientRect(),p=el.closest(".cat-details").getBoundingClientRect();return r.width>=43.99&&r.height>=43.99&&r.right<=p.right+1&&r.left>=p.left-1})));
+  if(dir)await rent.screenshot({path:path.join(dir,theme+"-"+width+"-rc2-category-expanded.png"),animations:"disabled"});
+  await rent.locator(".rc2-pencil").click();await frame.locator("#categoryEditBackdrop.open").waitFor();
+  if(dir)await snap(theme+"-"+width+"-rc2-category-editor");
+  await frame.locator("#cancelCategoryEdit").click();
+ }
+ const originalQuick=await inner.evaluate(()=>cloneData(state.transactions));
+ await inner.evaluate(()=>{const key=monthKey(state.selectedMonth);state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"&&String(t.date||"").slice(0,7)===key&&t.scope!=="forward"));render()});
+ const quickBefore=await inner.evaluate(()=>quickCategoryContext("rent","expense"));
+ if(quickBefore.current<quickBefore.planned){
+  await rent.locator(".rc2-quick").click();assert.ok(await rent.locator(".rc2-quick").evaluate(b=>b.classList.contains("is-reset")));
+  await rent.locator(".rc2-quick").click();await frame.locator("#rc2QuickBackdrop.open").waitFor();
+  if(dir)await snap("dark-1440-rc2-quick-reset");
+  await frame.locator("#rc2QuickRemoveFill").click();
+  assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").current),quickBefore.current);
+ }
+ await inner.evaluate(s=>{state.transactions=s;saveState();render()},originalQuick);
  if(dir)await rent.screenshot({path:path.join(dir,"rc2-category-expanded.png"),animations:"disabled"});
  await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.equal(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),"none");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);
