@@ -31,6 +31,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           npm install --no-save --no-package-lock playwright@1.55.0
+          node scripts/validate.mjs
           node --test scripts/polish-demo-browser.mjs
       - name: Build RC2 confined to its own directory
         run: |

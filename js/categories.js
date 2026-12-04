@@ -20,7 +20,7 @@ function openCategoryEditor(id=null,section=null,mode="planned",type="expense",o
  categoryEditBackdrop.classList.add("open");categoryEditBackdrop.setAttribute("aria-hidden","false");setTimeout(()=>{const target=id?categoryBudgetInput:categoryNameInput;target.focus();if(id&&typeof target.select==="function")target.select()},70);
 }
 document.getElementById("cancelCategoryEdit").addEventListener("click",()=>closeCategoryEditor());
-document.getElementById("rc2CategoryActions").addEventListener("click",e=>{const action=e.target.closest("[data-rc2-category-action]")?.dataset.rc2CategoryAction;if(!action||!categoryEditId)return;const id=categoryEditId,type=categoryEditType;closeCategoryEditor();if(action==="actual")openCategoryEditor(id,null,"actual",type);else if(action==="align"){if(confirm("Mettre le réel au budget prévu ?"))fillCategoryActualFromPlan(id,type)}else if(action==="delete")openCategoryDelete(id,type)});
+document.getElementById("rc2CategoryActions").addEventListener("click",e=>{const action=e.target.closest("[data-rc2-category-action]")?.dataset.rc2CategoryAction;if(!action||!categoryEditId)return;const id=categoryEditId,type=categoryEditType;closeCategoryEditor();if(action==="actual")openCategoryEditor(id,null,"actual",type);else if(action==="align")quickCategoryAction(id,type);else if(action==="delete")openCategoryDelete(id,type)});
 function closeCategoryEditor(){categoryEditBackdrop.classList.remove("open");categoryEditBackdrop.setAttribute("aria-hidden","true")}
 function setCategoryActual(id,amount,type="expense",label="Ajustement manuel",meta={}){
  const current=totalsByCategory(type)[id]||0,target=Math.max(0,Math.round((Number(amount)||0)*100)/100),delta=Math.round((target-current)*100)/100;if(Math.abs(delta)<.005)return false;const c=catById(id,type),owner=c?planForCategory(c,state.selectedMonth,type).owner:"common";state.transactions.push({id:uid(),type,category:id,owner,amount:delta,date:transactionDateForSelectedMonth(),seed:false,adjustment:true,adjustmentLabel:label,...meta});return true
@@ -39,6 +39,61 @@ function fillCategoryActualFromPlan(id,type="expense"){
  saveState();render();
  showUndoToast(`${c.name} renseigné à ${euro(c.budget)}`,()=>restoreCategoryTransactions(snapshot));
 }
+
+// RC2: precise month-scoped alignment and non-destructive reset.
+// Automatic corrections have explicit metadata and retain their existing accounting label.
+const rc2QuickBackdrop=document.getElementById("rc2QuickBackdrop");
+let rc2QuickJob=null;
+function quickCategoryContext(id,type){
+ const c=categoryCurrentView(id,type);if(!c)return null;
+ const key=monthKey(state.selectedMonth),household=activeHouseholdId;
+ const rows=transactionsForMonthKey(key).filter(t=>t.type===type&&t.category===id);
+ const planned=moneyToCents(c.budget),current=moneyToCents(sum(rows.map(t=>Number(t.amount)||0)));
+ const fills=rows.filter(t=>t.adjustment&&t.rc2QuickFill===true&&!t.recurringOccurrence&&t.scope!=="forward");
+ return {id,type,key,household,c,planned,current,fills,signature:JSON.stringify(rows)};
+}
+function closeQuickCategory(){
+ rc2QuickJob=null;rc2QuickBackdrop.classList.remove("open");rc2QuickBackdrop.setAttribute("aria-hidden","true");
+}
+function showQuickCategory(ctx,mode){
+ rc2QuickJob={...ctx,mode};const reset=mode==="reset";
+ document.getElementById("rc2QuickTitle").textContent=reset?"Réinitialiser le réel ?":"Aligner le réel sur le prévu ?";
+ document.getElementById("rc2QuickKind").textContent=ctx.c.name+" · "+state.selectedMonth;
+ document.getElementById("rc2QuickCopy").textContent=reset?"Le budget prévu de "+euro(ctx.planned/100)+" reste inchangé. Annuler le remplissage retire uniquement les corrections automatiques de ce mois. Vider le réel ajoute une correction à zéro et conserve toutes les opérations de l’historique.":"Réel : "+euro(ctx.current/100)+" · Prévu : "+euro(ctx.planned/100)+". Un ajustement de "+euro((ctx.planned-ctx.current)/100)+" sera enregistré sans supprimer les opérations existantes.";
+ document.getElementById("rc2QuickRemoveFill").hidden=!reset||!ctx.fills.length;
+ document.getElementById("rc2QuickZero").hidden=!reset;
+ document.getElementById("rc2QuickAlign").hidden=reset;
+ rc2QuickBackdrop.classList.add("open");rc2QuickBackdrop.setAttribute("aria-hidden","false");document.getElementById("rc2QuickCancel").focus();
+}
+function quickCategoryAction(id,type){
+ const ctx=quickCategoryContext(id,type);if(!ctx||ctx.planned<=0)return;
+ if(ctx.current===ctx.planned)showQuickCategory(ctx,"reset");
+ else if(ctx.current>ctx.planned)showQuickCategory(ctx,"align");
+ else commitQuickCategory(ctx,"align");
+}
+function commitQuickCategory(job,action){
+ const ctx=quickCategoryContext(job.id,job.type);
+ if(!ctx||ctx.household!==job.household||ctx.key!==job.key||ctx.planned!==job.planned||ctx.signature!==job.signature){closeQuickCategory();showUndoToast("Le budget a changé. Réessaie.");return false}
+ if(action==="remove"&&ctx.fills.length){
+  const removed=cloneData(ctx.fills),ids=new Set(removed.map(t=>t.id));
+  state.transactions=state.transactions.filter(t=>!ids.has(t.id));
+  saveState();render();
+  showUndoToast("Remplissage automatique annulé",()=>{if(activeHouseholdId!==ctx.household)return;const existing=new Set(state.transactions.map(t=>t.id));for(const t of removed)if(!existing.has(t.id))state.transactions.push(cloneData(t));saveState();render()});
+ }else if(action==="align"||action==="zero"){
+  const target=action==="zero"?0:ctx.planned/100;
+  const before=new Set(state.transactions.map(t=>t.id));
+  if(!setCategoryActual(ctx.id,target,ctx.type,action==="zero"?"Remise à zéro du réel":"Réel aligné au prévu",action==="align"?{rc2QuickFill:true}:{})){closeQuickCategory();return false}
+  const added=state.transactions.find(t=>!before.has(t.id));const signature=JSON.stringify(added);
+  saveState();render();
+  showUndoToast(action==="zero"?"Réel remis à zéro":ctx.c.name+" renseigné à "+euro(target),()=>{if(activeHouseholdId!==ctx.household)return;const current=state.transactions.find(t=>t.id===added.id);if(JSON.stringify(current)!==signature){showUndoToast("L’opération a changé ; annulation impossible");return}state.transactions=state.transactions.filter(t=>t.id!==added.id);saveState();render()});
+ }else{return false}
+ closeQuickCategory();[...categoryGrid.querySelectorAll(".rc2-quick")].find(b=>b.dataset.fillCategory===ctx.id&&b.dataset.categoryType===ctx.type)?.focus({preventScroll:true});return true;
+}
+document.getElementById("rc2QuickClose").addEventListener("click",closeQuickCategory);
+document.getElementById("rc2QuickCancel").addEventListener("click",closeQuickCategory);
+rc2QuickBackdrop.addEventListener("click",e=>{if(e.target===rc2QuickBackdrop)closeQuickCategory()});
+for(const [id,action] of [["rc2QuickRemoveFill","remove"],["rc2QuickZero","zero"],["rc2QuickAlign","align"]])document.getElementById(id).addEventListener("click",()=>{if(rc2QuickJob)commitQuickCategory(rc2QuickJob,action)});
+
 function setSectionActual(type,section,mode){
  const cats=type==="income"?visibleIncomeCategories():section==="__savings__"?visibleSavingCategories():visibleExpenseCategories().filter(c=>c.section===section);
  const totals=totalsByCategory(type),snapshot=categoryTransactionSnapshot(),groupName=type==="income"?"Revenus":section==="__savings__"?"Épargne":section,groupId=`bulk-${uid()}`;
@@ -169,7 +224,7 @@ categoryGrid.addEventListener("click",e=>{
  const bulk=e.target.closest("[data-bulk-action]");
  if(bulk){closeCategoryMenus();setSectionActual(bulk.dataset.categoryType||"expense",bulk.dataset.section||"",bulk.dataset.bulkAction);return}
  const fill=e.target.closest("[data-fill-category]");
- if(fill){closeCategoryMenus();fillCategoryActualFromPlan(fill.dataset.fillCategory,fill.dataset.categoryType||"expense");return}
+ if(fill){closeCategoryMenus();quickCategoryAction(fill.dataset.fillCategory,fill.dataset.categoryType||"expense");return}
  const actual=e.target.closest("[data-edit-actual]");
  if(actual){closeCategoryMenus();openCategoryEditor(actual.dataset.editActual,null,"actual",actual.dataset.categoryType||"expense");return}
  const planned=e.target.closest("[data-edit-planned]");

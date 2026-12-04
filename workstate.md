@@ -181,3 +181,8 @@ La publication en production demeure déconseillée. Le lien de démonstration p
 - Catégories repliables avec crayon uniquement dans les détails, formulaire complet et édition directe d’une opération, identifiant conservé ; récurrence modifiée uniquement pour le mois sélectionné.
 - Formulaires rentrée/dépense : montant central, boutons moins/plus latéraux, surfaces et sélecteurs harmonisés, annulation explicite.
 - Qualification technique connectée distincte ; publication exclusivement RC2 isolée après tests. Production V3.0.2 inchangée.
+
+
+### RC2 — remplissage rapide et réinitialisation validés
+
+Coche à gauche du crayon, alignement immédiat lorsque le réel est inférieur au prévu, confirmation lorsque le réel dépasse le prévu. Au montant exact, la flèche de réinitialisation ouvre deux choix : retirer les ajustements automatiques identifiés par `rc2QuickFill` (si présents), ou ramener le réel du mois à zéro par ajustement comptable sans supprimer l’historique. Annulation ciblée sur les opérations concernées, contrôle du foyer et du mois. La validation statique est désormais exécutée avant publication isolée.

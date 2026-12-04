@@ -174,6 +174,22 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  await rent.locator(".rc2-pencil").click();await frame.locator("#categoryEditBackdrop.open").waitFor();assert.equal(await frame.locator("#categoryEditTitle").textContent(),"Modifier la catégorie");await frame.locator("#cancelCategoryEdit").click();
  await inner.evaluate(s=>{state.transactions=JSON.parse(s);saveState();render()},beforeInline.all);
  await inner.evaluate(()=>{
+ const key=monthKey(state.selectedMonth),saved=cloneData(state.transactions),ctx=quickCategoryContext("rent","expense");
+ if(ctx.planned<=0)throw Error("Missing rent budget");
+ // Synthetic fixture: 40% actual with an existing transaction and a recurrence outside the selected month.
+ state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"));
+ const manual={id:"rc2-quick-manual",type:"expense",category:"rent",amount:Math.round(ctx.planned*.4)/100,owner:"common",date:key+"-01"};
+ state.transactions.push(manual);const before=JSON.stringify(manual);
+ const partial=quickCategoryContext("rent","expense");
+ if(!commitQuickCategory(partial,"align"))throw Error("Quick fill failed");
+ const matched=quickCategoryContext("rent","expense");
+ if(matched.current!==matched.planned||matched.fills.length!==1||JSON.stringify(state.transactions.find(t=>t.id===manual.id))!==before)throw Error("Quick fill altered manual entry");
+ if(!commitQuickCategory(matched,"remove")||quickCategoryContext("rent","expense").current!==partial.current)throw Error("Reset removed manual entry");
+ if(!commitQuickCategory(quickCategoryContext("rent","expense"),"align"))throw Error("Second quick fill failed");
+ if(!commitQuickCategory(quickCategoryContext("rent","expense"),"zero")||quickCategoryContext("rent","expense").current!==0||JSON.stringify(state.transactions.find(t=>t.id===manual.id))!==before)throw Error("Non-destructive zero failed");
+ state.transactions=saved;saveState();render();
+ });
+ await inner.evaluate(()=>{
  const key=monthKey(state.selectedMonth),root={id:"rc2-test-series",type:"expense",category:"rent",amount:50,date:key+"-01",owner:"common",scope:"forward",seriesId:"rc2-test-series",overrides:{},excludedMonths:[]};state.transactions.push(root);
  const t=transactionsForMonthKey(key).find(x=>x.sourceId===root.id);
  if(!applyInlineAmount(t.id,key,4501,JSON.stringify(t))||root.amount!==50||root.overrides[key].amount!==45.01||root.id!=="rc2-test-series")throw Error("Recurring amount isolation failed");
