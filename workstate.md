@@ -206,3 +206,22 @@ Deux choix visibles seulement : Annuler / Réinitialiser. Réinitialiser retire 
 ### RC2 — requalification de l’état de survol
 
 Le commit a685520 passe les contrôles d’intégrité, Lighthouse et Supabase. Les trois navigateurs atteignent la vérification des deux boutons du reset, puis échouent sur la nuance exacte du fond de croix à 390 px (fond normal 240/241/238 plutôt que 244/245/241, texte sombre correct). Règles explicites hover/active/focus-visible sans transition, test de contraste minimum 4,5:1 en tous états, déplacement réel du pointeur et attente de l’état hover et des couleurs exactes sur desktop. Captures avant/après survol dans les deux thèmes ; maintien des tests de reset ciblé. Aucune modification du moteur financier.
+
+
+## V3.1 — Finalisation technique (04/12/2026)
+
+- Branche `work/v3.1-finalisation` issue exactement de `75f2a9028173e35e5919aecf0313878021fd0cea` ; RC2 visuelle figée sur `work/v3.1-polish`.
+- Base vérifiée : six workflows réussis : 47363006883, 47363021029, 47363021005, 47363020976, 47363020951, 47363020992. Ces preuves ne qualifient pas les changements futurs.
+- Cadrage et audit documentaire initial effectués ; aucun correctif applicatif ni migration exécutés. Assistant local sans fournisseur Gemma configuré ; idempotence distante et écarts de permissions encore ouverts selon le dossier RC1. La restauration jetable ne valide pas à elle seule une reprise réelle.
+- Ne modifier ni main, ni develop, ni gh-pages, ni le backend hébergé. Données fictives exclusivement, aucun secret versionné, aucun frais, aucune refonte. Pas de publication production sans autorisation explicite.
+
+### Portes de validation
+
+- [ ] T1 Synchronisation : auditer stockage, cloud-save.js, cloud-sync-v25.js, cloud-realtime.js ; tester deux appareils, modifications concurrentes, suppressions, déconnexion/reconnexion, changement de foyer, coupure avant/après accusé serveur, retries et récurrences. Aucun écrasement silencieux ni doublon.
+- [ ] T2 Supabase : comparer les seules métadonnées du schéma stable aux migrations jetables : RLS, droits par colonne, RPC, contraintes, rôles, Realtime et six triggers historiques. Tester anon, membre, invité, autre foyer, client obsolète. Valider migrations et rollback exclusivement sur base jetable, coexistence V3.0.2/V3.1.
+- [ ] T3 Sauvegardes : vérifier sauvegardes internes des huit tables et exports hors site chiffrés ; restauration fictive intégrale en instance distincte, empreintes, centimes, IDs, archives et relations. Import invalide, interruption, sauvegarde préalable, rapprochement des écritures postérieures. Pas de restauration globale automatique ni clé privée dans GitHub.
+- [ ] T4 Gemma : sélectionner un fournisseur gratuit compatible confidentialité, sans activation payante. Modèle limité à une intention structurée, jamais SQL ou mutation directe. Aucune clé serveur côté client, aucun historique complet ni identifiant réel transmis. Authentification et contrôle du foyer, schéma strict, liste autorisée d'opérations, centimes entiers, dates/catégories validées, confirmation par les formulaires RC2. Idempotence distante, timeout, limitation de débit, refus des sorties invalides, fallback local. Simuler fournisseur en CI ; test réel uniquement sur données fictives.
+- [ ] T5 Non-régression : comparer CSS/HTML/icônes à RC2, captures 390/1440 px clair/sombre, Chromium/WebKit, clavier, focus, zoom, Lighthouse et parcours métier. PWA et dictée sur environnement connecté isolé ; distinguer émulation et appareil physique.
+- [ ] T6 Livraison : vérifier références de rollback V3.0.2 (docs/V3_0_2_ROLLBACK.md), procédure de promotion et retour arrière avec écritures postérieures, preuves CI du dernier SHA. Aucune promotion sans autorisation.
+
+Prochaine action : T1, analyse du code et tests reproductibles sur données fictives. Ne déclarer aucun lot achevé avant preuves d'exécution. La branche visuelle et la démo RC2 restent intactes.
