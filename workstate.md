@@ -201,3 +201,8 @@ Deux choix visibles seulement : Annuler / Réinitialiser. Réinitialiser retire 
 ### RC2 — requalification de la remise à zéro locale
 
 09487b0 : validation statique, Lighthouse et Supabase isolé réussis ; les trois workflows navigateurs/publication ont échoué sur le contrôle combiné couleur/notification avant le test du pop-up. Renforcement des sélecteurs, masquage immédiat de la notification pendant les modales, comparaison directe au token de couleur (élément visible), assertions distinctes avec valeurs diagnostiques. Contrôles de deux boutons et contraste au survol dans les deux thèmes à 390/1440 px, annulation sans mutation, reset du dernier remplissage seulement et préservation de sentinelles d’autres mois/catégories. CI du correctif requise.
+
+
+### RC2 — requalification de l’état de survol
+
+Le commit a685520 passe les contrôles d’intégrité, Lighthouse et Supabase. Les trois navigateurs atteignent la vérification des deux boutons du reset, puis échouent sur la nuance exacte du fond de croix à 390 px (fond normal 240/241/238 plutôt que 244/245/241, texte sombre correct). Règles explicites hover/active/focus-visible sans transition, test de contraste minimum 4,5:1 en tous états, déplacement réel du pointeur et attente de l’état hover et des couleurs exactes sur desktop. Captures avant/après survol dans les deux thèmes ; maintien des tests de reset ciblé. Aucune modification du moteur financier.

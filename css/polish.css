@@ -806,5 +806,11 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 #rc2QuickBackdrop #rc2QuickRemoveFill{background:#b42318;border-color:#b42318;color:#fff}
 #categoryGrid .rc2-quick.is-done{color:var(--income);opacity:1}
 :root[data-budget-theme] .modal-backdrop .modal-head .close{min-width:44px;min-height:44px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:.5625rem}
-:root[data-budget-theme] .modal-backdrop .modal-head .close:is(:hover,:active){background:#f4f5f1!important;color:#202124!important;border-color:#d9dcd6!important}
+.modal-backdrop .modal-head .close{transition:none!important}
+.modal-backdrop .modal-head .close:hover,
+.modal-backdrop .modal-head .close:active,
+.modal-backdrop .modal-head .close:focus-visible,
+#rc2QuickClose:hover,
+#rc2QuickClose:active,
+#rc2QuickClose:focus-visible{background:#f4f5f1!important;color:#202124!important;border-color:#d9dcd6!important}
 :root[data-budget-theme] .modal-backdrop .modal-head .close:focus-visible{outline:2px solid var(--accent-ink,var(--accent));outline-offset:2px}

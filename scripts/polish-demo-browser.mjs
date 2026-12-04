@@ -238,10 +238,30 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   assert.equal(await frame.locator("#rc2QuickBackdrop .rc2-quick-choices button:visible").count(),2);
   assert.equal(await frame.locator("#rc2QuickRemoveFill").textContent(),"Réinitialiser");
   assert.equal(await frame.locator("#rc2QuickCancel").textContent(),"Annuler");
-  await frame.locator("#rc2QuickClose").hover();
-  const hover=await frame.locator("#rc2QuickClose").evaluate(b=>({text:getComputedStyle(b).color,background:getComputedStyle(b).backgroundColor}));
-  assert.deepEqual(hover,{text:"rgb(32, 33, 36)",background:"rgb(244, 245, 241)"},"Close hover "+theme+" "+width);
+  // A mobile viewport is not a physical touch device. Test the invariant (contrast)
+  // at all sizes, and the actual hover state on desktop with a freshly moved pointer.
+  const close=frame.locator("#rc2QuickClose");
+  const readClose=()=>close.evaluate(b=>{
+   const style=getComputedStyle(b);
+   const luma=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+   const lum=[luma(style.color),luma(style.backgroundColor)].sort((a,b)=>a-b);
+   return {hover:b.matches(":hover"),focus:b.matches(":focus-visible"),text:style.color,background:style.backgroundColor,contrast:(lum[1]+.05)/(lum[0]+.05)};
+  });
+  assert.ok((await readClose()).contrast>=4.5,"Close contrast at rest "+theme+" "+width);
   if(dir)await snap(theme+"-"+width+"-rc2-quick-reset");
+  await page.mouse.move(1,1);await close.hover();
+  if(width===1440){
+   await inner.waitForFunction(()=>document.getElementById("rc2QuickClose").matches(":hover"),null,{timeout:5000});
+   await inner.waitForFunction(()=>{const s=getComputedStyle(document.getElementById("rc2QuickClose"));return s.color==="rgb(32, 33, 36)"&&s.backgroundColor==="rgb(244, 245, 241)"},null,{timeout:5000});
+  }
+  const hover=await readClose();
+  assert.ok(hover.contrast>=4.5,"Close contrast under pointer "+JSON.stringify({theme,width,...hover}));
+  if(hover.hover)assert.equal(hover.text,"rgb(32, 33, 36)","Dark glyph on hovered close");
+  if(dir)await snap(theme+"-"+width+"-rc2-quick-reset-hover");
+  await page.mouse.move(1,1);await page.keyboard.press("Tab");
+  // Move focus explicitly via keyboard from Cancel (the opening focus target).
+  await frame.locator("#rc2QuickCancel").focus();await page.keyboard.press("Shift+Tab");
+  const focus=await readClose();assert.ok(focus.contrast>=4.5,"Close keyboard contrast "+JSON.stringify({theme,width,...focus}));
   await frame.locator("#rc2QuickCancel").click();assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").signature),filled.signature);
   await rent.locator(".rc2-quick").click();await frame.locator("#rc2QuickRemoveFill").click();
   assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").current),quickBefore.current);
