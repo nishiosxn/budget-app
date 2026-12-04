@@ -186,3 +186,8 @@ La publication en production demeure déconseillée. Le lien de démonstration p
 ### RC2 — remplissage rapide et réinitialisation validés
 
 Coche à gauche du crayon, alignement immédiat lorsque le réel est inférieur au prévu, confirmation lorsque le réel dépasse le prévu. Au montant exact, la flèche de réinitialisation ouvre deux choix : retirer les ajustements automatiques identifiés par `rc2QuickFill` (si présents), ou ramener le réel du mois à zéro par ajustement comptable sans supprimer l’historique. Annulation ciblée sur les opérations concernées, contrôle du foyer et du mois. La validation statique est désormais exécutée avant publication isolée.
+
+
+### RC2 — vérification visuelle finale
+
+Le commit 7f5cfb9 a six workflows verts et sa provenance est vérifiée sur gh-pages. Inspection des huit captures Chromium des catégories ouvertes et de l’éditeur (390/1440 px, clair/sombre) : boutons contenus dans la catégorie, aucune collision entre crayon et réinitialisation. Deux corrections ciblées en découlent : bouton principal violet en clair également, notification d’annulation non superposée à une modale. Le test du remplissage/remise à zéro utilise désormais une catégorie vide fictive déterministe pour exercer systématiquement la confirmation. Recette du nouveau commit requise avant publication de ce correctif, production inchangée.

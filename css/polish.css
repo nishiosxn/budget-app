@@ -795,3 +795,7 @@ html{scrollbar-gutter:stable}
 #rc2QuickBackdrop .rc2-quick-choices{display:grid;gap:.5rem}
 #rc2QuickBackdrop .rc2-quick-choices .btn{width:100%;min-height:44px;white-space:normal;margin:0}
 #rc2QuickBackdrop [hidden]{display:none!important}
+
+/* Final RC2 visual review: primary action consistent in both themes; keep notifications outside dialog interaction. */
+:is(#modalBackdrop,#categoryEditBackdrop) .rc2-modal-footer .btn-income,#rc2QuickBackdrop .btn-income{background:var(--accent);color:#fff;border-color:var(--accent)}
+body:has(.modal-backdrop.open) #undoToast{visibility:hidden;pointer-events:none}

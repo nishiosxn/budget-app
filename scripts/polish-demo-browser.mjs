@@ -203,15 +203,18 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   assert.ok(await rent.locator(".rc2-detail-tools").evaluate(el=>[...el.children].every(b=>{const r=b.getBoundingClientRect(),p=el.closest(".cat-details").getBoundingClientRect();return r.width>=43.99&&r.height>=43.99&&r.right<=p.right+1&&r.left>=p.left-1})));
   if(dir)await rent.screenshot({path:path.join(dir,theme+"-"+width+"-rc2-category-expanded.png"),animations:"disabled"});
   await rent.locator(".rc2-pencil").click();await frame.locator("#categoryEditBackdrop.open").waitFor();
+  assert.ok(await inner.evaluate(()=>{const save=document.getElementById("saveCategoryEdit"),probe=document.getElementById("amountUp");return getComputedStyle(save).backgroundColor===getComputedStyle(probe).backgroundColor&&getComputedStyle(save).color==="rgb(255, 255, 255)"&&getComputedStyle(document.getElementById("undoToast")).visibility==="hidden"}),"Violet primary action and no toast overlapping the dialog");
   if(dir)await snap(theme+"-"+width+"-rc2-category-editor");
   await frame.locator("#cancelCategoryEdit").click();
  }
  const originalQuick=await inner.evaluate(()=>cloneData(state.transactions));
- await inner.evaluate(()=>{const key=monthKey(state.selectedMonth);state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"&&String(t.date||"").slice(0,7)===key&&t.scope!=="forward"));render()});
+ await inner.evaluate(()=>{state.transactions=state.transactions.filter(t=>!(t.type==="expense"&&t.category==="rent"));render()});
  const quickBefore=await inner.evaluate(()=>quickCategoryContext("rent","expense"));
- if(quickBefore.current<quickBefore.planned){
+ assert.equal(quickBefore.current,0);assert.ok(quickBefore.planned>0);
+ {
   await rent.locator(".rc2-quick").click();assert.ok(await rent.locator(".rc2-quick").evaluate(b=>b.classList.contains("is-reset")));
   await rent.locator(".rc2-quick").click();await frame.locator("#rc2QuickBackdrop.open").waitFor();
+  assert.equal(await frame.locator("#rc2QuickRemoveFill").isVisible(),true);assert.equal(await frame.locator("#rc2QuickZero").isVisible(),true);
   if(dir)await snap("dark-1440-rc2-quick-reset");
   await frame.locator("#rc2QuickRemoveFill").click();
   assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").current),quickBefore.current);
