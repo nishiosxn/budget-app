@@ -795,3 +795,22 @@ html{scrollbar-gutter:stable}
 #rc2QuickBackdrop .rc2-quick-choices{display:grid;gap:.5rem}
 #rc2QuickBackdrop .rc2-quick-choices .btn{width:100%;min-height:44px;white-space:normal;margin:0}
 #rc2QuickBackdrop [hidden]{display:none!important}
+
+/* Final RC2 visual review: primary action consistent in both themes; keep notifications outside dialog interaction. */
+#modalBackdrop #saveTransaction.btn-income,#categoryEditBackdrop #saveCategoryEdit.btn-income,#rc2QuickBackdrop #rc2QuickAlign{background-color:var(--accent);color:#fff;border-color:var(--accent)}
+body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidden!important;pointer-events:none;transition:none!important}
+
+/* RC2: two-choice local reset and legible modal close controls. */
+#rc2QuickBackdrop .rc2-quick-choices{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#rc2QuickBackdrop .rc2-quick-choices [hidden]{display:none!important}
+#rc2QuickBackdrop #rc2QuickRemoveFill{background:#b42318;border-color:#b42318;color:#fff}
+#categoryGrid .rc2-quick.is-done{color:var(--income);opacity:1}
+:root[data-budget-theme] .modal-backdrop .modal-head .close{min-width:44px;min-height:44px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:.5625rem}
+.modal-backdrop .modal-head .close{transition:none!important}
+.modal-backdrop .modal-head .close:hover,
+.modal-backdrop .modal-head .close:active,
+.modal-backdrop .modal-head .close:focus-visible,
+#rc2QuickClose:hover,
+#rc2QuickClose:active,
+#rc2QuickClose:focus-visible{background:#f4f5f1!important;color:#202124!important;border-color:#d9dcd6!important}
+:root[data-budget-theme] .modal-backdrop .modal-head .close:focus-visible{outline:2px solid var(--accent-ink,var(--accent));outline-offset:2px}
