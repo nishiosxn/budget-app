@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/motion.css?v=rc2-motion" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
 <link rel="stylesheet" href="css/category-distribution.css?v=polish3" />
-<link rel="stylesheet" href="css/polish.css?v=rc2-visual-final" />
+<link rel="stylesheet" href="css/polish.css?v=rc2-local-reset" />
 </head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
@@ -286,7 +286,7 @@
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rc2QuickTitle">
   <div class="modal-head"><div><h3 id="rc2QuickTitle">Réinitialiser le réel</h3><div id="rc2QuickKind" class="modal-kind"></div></div><button id="rc2QuickClose" type="button" class="close" aria-label="Fermer">×</button></div>
   <p id="rc2QuickCopy" class="rc2-quick-copy"></p>
-  <div class="rc2-quick-choices"><button id="rc2QuickRemoveFill" type="button" class="btn btn-ghost">Annuler le remplissage automatique</button><button id="rc2QuickZero" type="button" class="btn btn-delete-all">Vider le réel de ce mois</button><button id="rc2QuickAlign" type="button" class="btn btn-income">Confirmer l’ajustement</button><button id="rc2QuickCancel" type="button" class="btn btn-ghost">Annuler</button></div>
+  <div class="rc2-quick-choices"><button id="rc2QuickCancel" type="button" class="btn btn-ghost">Annuler</button><button id="rc2QuickRemoveFill" type="button" class="btn btn-delete-all">Réinitialiser</button><button id="rc2QuickAlign" type="button" class="btn btn-income" hidden>Confirmer</button></div>
  </div>
 </div>
 
@@ -405,9 +405,9 @@
 <script src="js/storage.js" defer></script>
 <script src="js/appearance.js?v=polish-rc1" defer></script>
 <script src="js/calculations.js?v=polish-rc1" defer></script>
-<script src="js/ui.js?v=rc2-quick-reset-2" defer></script>
+<script src="js/ui.js?v=rc2-local-reset" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
-<script src="js/categories.js?v=rc2-quick-reset" defer></script>
+<script src="js/categories.js?v=rc2-local-reset" defer></script>
 <script src="js/transactions.js?v=rc2-forms-final" defer></script>
 <script src="js/settings.js?v=20261006-v27c" defer></script>
 <script src="js/tracking.js?v=polish-rc1" defer></script>

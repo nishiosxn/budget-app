@@ -50,7 +50,8 @@ function quickCategoryContext(id,type){
  const rows=transactionsForMonthKey(key).filter(t=>t.type===type&&t.category===id);
  const planned=moneyToCents(c.budget),current=moneyToCents(sum(rows.map(t=>Number(t.amount)||0)));
  const fills=rows.filter(t=>t.adjustment&&t.rc2QuickFill===true&&!t.recurringOccurrence&&t.scope!=="forward");
- return {id,type,key,household,c,planned,current,fills,signature:JSON.stringify(rows)};
+ const fill=fills.at(-1)||null;
+ return {id,type,key,household,c,planned,current,fills,fill,signature:JSON.stringify(rows)};
 }
 function closeQuickCategory(){
  rc2QuickJob=null;rc2QuickBackdrop.classList.remove("open");rc2QuickBackdrop.setAttribute("aria-hidden","true");
@@ -59,40 +60,39 @@ function showQuickCategory(ctx,mode){
  rc2QuickJob={...ctx,mode};const reset=mode==="reset";
  document.getElementById("rc2QuickTitle").textContent=reset?"Réinitialiser le réel ?":"Aligner le réel sur le prévu ?";
  document.getElementById("rc2QuickKind").textContent=ctx.c.name+" · "+state.selectedMonth;
- document.getElementById("rc2QuickCopy").textContent=reset?"Le budget prévu de "+euro(ctx.planned/100)+" reste inchangé. Annuler le remplissage retire uniquement les corrections automatiques de ce mois. Vider le réel ajoute une correction à zéro et conserve toutes les opérations de l’historique.":"Réel : "+euro(ctx.current/100)+" · Prévu : "+euro(ctx.planned/100)+". Un ajustement de "+euro((ctx.planned-ctx.current)/100)+" sera enregistré sans supprimer les opérations existantes.";
- document.getElementById("rc2QuickRemoveFill").hidden=!reset||!ctx.fills.length;
- document.getElementById("rc2QuickZero").hidden=!reset;
+ document.getElementById("rc2QuickCopy").textContent=reset?"Le remplissage automatique de "+euro(ctx.fill.amount)+" sera retiré de cette catégorie pour ce mois uniquement. Nouveau réel : "+euro((ctx.current-moneyToCents(ctx.fill.amount))/100)+". Le prévu et les autres opérations restent inchangés.":"Réel : "+euro(ctx.current/100)+" · Prévu : "+euro(ctx.planned/100)+". Un ajustement de "+euro((ctx.planned-ctx.current)/100)+" sera enregistré sans supprimer les opérations existantes.";
+ document.getElementById("rc2QuickRemoveFill").hidden=!reset;
  document.getElementById("rc2QuickAlign").hidden=reset;
  rc2QuickBackdrop.classList.add("open");rc2QuickBackdrop.setAttribute("aria-hidden","false");document.getElementById("rc2QuickCancel").focus();
 }
 function quickCategoryAction(id,type){
  const ctx=quickCategoryContext(id,type);if(!ctx||ctx.planned<=0)return;
- if(ctx.current===ctx.planned)showQuickCategory(ctx,"reset");
+ if(ctx.current===ctx.planned){if(ctx.fill)showQuickCategory(ctx,"reset");return}
  else if(ctx.current>ctx.planned)showQuickCategory(ctx,"align");
  else commitQuickCategory(ctx,"align");
 }
 function commitQuickCategory(job,action){
  const ctx=quickCategoryContext(job.id,job.type);
  if(!ctx||ctx.household!==job.household||ctx.key!==job.key||ctx.planned!==job.planned||ctx.signature!==job.signature){closeQuickCategory();showUndoToast("Le budget a changé. Réessaie.");return false}
- if(action==="remove"&&ctx.fills.length){
-  const removed=cloneData(ctx.fills),ids=new Set(removed.map(t=>t.id));
+ if(action==="remove"&&ctx.fill){
+  const removed=[cloneData(ctx.fill)],ids=new Set(removed.map(t=>t.id));
   state.transactions=state.transactions.filter(t=>!ids.has(t.id));
   saveState();render();
   showUndoToast("Remplissage automatique annulé",()=>{if(activeHouseholdId!==ctx.household)return;const existing=new Set(state.transactions.map(t=>t.id));for(const t of removed)if(!existing.has(t.id))state.transactions.push(cloneData(t));saveState();render()});
- }else if(action==="align"||action==="zero"){
-  const target=action==="zero"?0:ctx.planned/100;
+ }else if(action==="align"){
+  const target=ctx.planned/100;
   const before=new Set(state.transactions.map(t=>t.id));
-  if(!setCategoryActual(ctx.id,target,ctx.type,action==="zero"?"Remise à zéro du réel":"Réel aligné au prévu",action==="align"?{rc2QuickFill:true}:{})){closeQuickCategory();return false}
+  if(!setCategoryActual(ctx.id,target,ctx.type,"Réel aligné au prévu",{rc2QuickFill:true})){closeQuickCategory();return false}
   const added=state.transactions.find(t=>!before.has(t.id));const signature=JSON.stringify(added);
   saveState();render();
-  showUndoToast(action==="zero"?"Réel remis à zéro":ctx.c.name+" renseigné à "+euro(target),()=>{if(activeHouseholdId!==ctx.household)return;const current=state.transactions.find(t=>t.id===added.id);if(JSON.stringify(current)!==signature){showUndoToast("L’opération a changé ; annulation impossible");return}state.transactions=state.transactions.filter(t=>t.id!==added.id);saveState();render()});
+  showUndoToast(ctx.c.name+" renseigné à "+euro(target),()=>{if(activeHouseholdId!==ctx.household)return;const current=state.transactions.find(t=>t.id===added.id);if(JSON.stringify(current)!==signature){showUndoToast("L’opération a changé ; annulation impossible");return}state.transactions=state.transactions.filter(t=>t.id!==added.id);saveState();render()});
  }else{return false}
  closeQuickCategory();[...categoryGrid.querySelectorAll(".rc2-quick")].find(b=>b.dataset.fillCategory===ctx.id&&b.dataset.categoryType===ctx.type)?.focus({preventScroll:true});return true;
 }
 document.getElementById("rc2QuickClose").addEventListener("click",closeQuickCategory);
 document.getElementById("rc2QuickCancel").addEventListener("click",closeQuickCategory);
 rc2QuickBackdrop.addEventListener("click",e=>{if(e.target===rc2QuickBackdrop)closeQuickCategory()});
-for(const [id,action] of [["rc2QuickRemoveFill","remove"],["rc2QuickZero","zero"],["rc2QuickAlign","align"]])document.getElementById(id).addEventListener("click",()=>{if(rc2QuickJob)commitQuickCategory(rc2QuickJob,action)});
+for(const [id,action] of [["rc2QuickRemoveFill","remove"],["rc2QuickAlign","align"]])document.getElementById(id).addEventListener("click",()=>{if(rc2QuickJob)commitQuickCategory(rc2QuickJob,action)});
 
 function setSectionActual(type,section,mode){
  const cats=type==="income"?visibleIncomeCategories():section==="__savings__"?visibleSavingCategories():visibleExpenseCategories().filter(c=>c.section===section);

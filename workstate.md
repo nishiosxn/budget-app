@@ -191,3 +191,8 @@ Coche à gauche du crayon, alignement immédiat lorsque le réel est inférieur 
 ### RC2 — vérification visuelle finale
 
 Le commit 7f5cfb9 a six workflows verts et sa provenance est vérifiée sur gh-pages. Inspection des huit captures Chromium des catégories ouvertes et de l’éditeur (390/1440 px, clair/sombre) : boutons contenus dans la catégorie, aucune collision entre crayon et réinitialisation. Deux corrections ciblées en découlent : bouton principal violet en clair également, notification d’annulation non superposée à une modale. Le test du remplissage/remise à zéro utilise désormais une catégorie vide fictive déterministe pour exercer systématiquement la confirmation. Recette du nouveau commit requise avant publication de ce correctif, production inchangée.
+
+
+### RC2 — correction du périmètre de réinitialisation
+
+Deux choix visibles seulement : Annuler / Réinitialiser. Réinitialiser retire uniquement le dernier remplissage automatique de la catégorie du mois affiché, en conservant les opérations manuelles et les autres ajustements, ainsi que le prévu. Si aucun remplissage automatique n’existe, la coche est inactive à 100 %. Pas de remise à zéro globale depuis cette action. Contraste de la croix corrigé au survol. CI et publication isolée à requalifier.

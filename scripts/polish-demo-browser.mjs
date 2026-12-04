@@ -186,7 +186,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  if(matched.current!==matched.planned||matched.fills.length!==1||JSON.stringify(state.transactions.find(t=>t.id===manual.id))!==before)throw Error("Quick fill altered manual entry");
  if(!commitQuickCategory(matched,"remove")||quickCategoryContext("rent","expense").current!==partial.current)throw Error("Reset removed manual entry");
  if(!commitQuickCategory(quickCategoryContext("rent","expense"),"align"))throw Error("Second quick fill failed");
- if(!commitQuickCategory(quickCategoryContext("rent","expense"),"zero")||quickCategoryContext("rent","expense").current!==0||JSON.stringify(state.transactions.find(t=>t.id===manual.id))!==before)throw Error("Non-destructive zero failed");
+ if(!commitQuickCategory(quickCategoryContext("rent","expense"),"remove")||quickCategoryContext("rent","expense").current!==partial.current||JSON.stringify(state.transactions.find(t=>t.id===manual.id))!==before)throw Error("Local reset failed");
  state.transactions=saved;saveState();render();
  });
  await inner.evaluate(()=>{
@@ -214,7 +214,8 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  {
   await rent.locator(".rc2-quick").click();assert.ok(await rent.locator(".rc2-quick").evaluate(b=>b.classList.contains("is-reset")));
   await rent.locator(".rc2-quick").click();await frame.locator("#rc2QuickBackdrop.open").waitFor();
-  assert.equal(await frame.locator("#rc2QuickRemoveFill").isVisible(),true);assert.equal(await frame.locator("#rc2QuickZero").isVisible(),true);
+  assert.equal(await frame.locator("#rc2QuickRemoveFill").isVisible(),true);assert.equal(await frame.locator("#rc2QuickBackdrop .rc2-quick-choices button:visible").count(),2);assert.equal(await frame.locator("#rc2QuickRemoveFill").textContent(),"Réinitialiser");
+  await frame.locator("#rc2QuickClose").hover();assert.equal(await frame.locator("#rc2QuickClose").evaluate(b=>getComputedStyle(b).color),"rgb(32, 33, 36)");
   if(dir)await snap("dark-1440-rc2-quick-reset");
   await frame.locator("#rc2QuickRemoveFill").click();
   assert.equal(await inner.evaluate(()=>quickCategoryContext("rent","expense").current),quickBefore.current);
