@@ -886,3 +886,59 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 #tracking .section-head h2{
  font-weight:var(--sb-weight-actual);
 }
+
+
+/* Approved final overview: scoped tokens, no global theme or layout changes. */
+:root{--sb-overview-green:#18723d;--sb-overview-orange:#a45212;--sb-overview-red:#b42318;--sb-overview-link:#5c29d6;--sb-overview-tile:#eee8fa}
+:root[data-budget-theme=dark]{--sb-overview-green:#6ddd99;--sb-overview-orange:#f2b77f;--sb-overview-red:#ff9b91;--sb-overview-link:#c6a9ff;--sb-overview-tile:#3b2b55}
+#overview .balance-card :is(.balance-summary,.sb-balance-plan,.sb-allocation-label,.sb-allocation-legend,.sb-allocation-empty){color:#fff;font-size:.8125rem;font-weight:400;line-height:1.45;overflow-wrap:anywhere}
+#overview .balance-card .sb-balance-plan{margin-top:.375rem}
+#overview .sb-actual-allocation{margin-top:1rem;min-width:0}
+#overview .sb-allocation-rail{display:flex;overflow:hidden;height:.625rem;border-radius:999px;background:#ffffff25;margin-top:.5rem}
+#overview .sb-allocation-rail i{display:block;flex-shrink:0;height:100%}
+#overview .sb-allocation-rail .expense,#overview .sb-allocation-legend .expense{background:#b99af8}
+#overview .sb-allocation-rail .saving,#overview .sb-allocation-legend .saving{background:#e0d0ff}
+#overview .sb-allocation-rail .rest,#overview .sb-allocation-legend .rest{background:#fff}
+#overview .sb-allocation-legend{display:flex;flex-wrap:wrap;gap:.25rem .625rem;margin-top:.5rem}
+#overview .sb-allocation-legend span{display:inline-flex;align-items:center;gap:.25rem}
+#overview .sb-allocation-legend i{width:.5rem;height:.5rem;border-radius:.125rem;flex:none}
+#overview .sb-allocation-empty{margin:0}
+#overview .kpi{color:var(--text);min-width:0}
+#overview .kpi .kpi-value{color:var(--text)}
+#overview .kpi .kpi-label,#overview .kpi .kpi-sub{color:var(--muted)}
+#overview .sb-kpi-progress{min-width:0;margin-top:.375rem}
+#overview .sb-kpi-gauge{display:flex;align-items:center;gap:.375rem;min-width:0;margin:.375rem 0}
+#overview .sb-kpi-rail{flex:1;min-width:0;height:.375rem;border-radius:999px;overflow:hidden;background:var(--line)}
+#overview .sb-kpi-rail i{display:block;height:100%;border-radius:999px}
+#overview .sb-kpi-rail .income{background:var(--sb-overview-green)}
+#overview .sb-kpi-rail .expense{background:var(--sb-overview-orange)}
+#overview .sb-kpi-rail .saving{background:var(--accent-chart,var(--accent))}
+#overview .sb-kpi-rail .over{background:var(--sb-overview-red)}
+#overview .sb-kpi-percent{font-weight:600;font-size:.75rem;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+#overview .sb-kpi-foot{font-size:.75rem;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+#overview .sb-overview-group{display:block;text-align:start;color:var(--text);width:100%;cursor:pointer}
+#overview .sb-overview-group h3{display:flex;align-items:center;gap:.5rem;min-width:0}
+#overview .sb-overview-group .row-value.exp{color:var(--sb-overview-red)}
+#overview .sb-overview-icon{display:inline-grid;place-items:center;flex:none;width:1.75rem;height:1.75rem;border-radius:.5rem;background:var(--sb-overview-tile);color:var(--sb-overview-link)}
+#overview .sb-overview-icon svg,#overview .sb-list-head svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#overview .sb-overview-icon.health{color:var(--sb-overview-red)}
+#overview .sb-overview-icon.fuel,#overview .sb-overview-icon.basket{color:var(--sb-overview-orange)}
+#overview .two-col.section{margin-top:1.75rem;align-items:start}
+#overview .sb-list-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-bottom:1px solid var(--line);padding-bottom:.625rem;margin-bottom:.75rem}
+#overview .sb-list-head h2{display:flex;align-items:center;gap:.5rem;margin:0;font-size:clamp(.875rem,1.3vw,1.0625rem);line-height:1.3;font-weight:700;min-width:0;color:var(--text)}
+#overview .sb-list-head h2 svg{color:var(--sb-overview-link)}
+#overview .sb-list-head:has([data-sb-overview-tab=categories]) h2 svg{color:var(--sb-overview-orange)}
+#overview .sb-list-link{display:inline-flex;align-items:center;gap:.25rem;flex:none;min-height:44px;background:transparent;border:0;border-radius:.5rem;padding:0 .25rem;font:inherit;font-size:.8125rem;font-weight:600;color:var(--sb-overview-link)}
+#overview .sb-list-link svg{width:.875rem;height:.875rem}
+#overview #topCategories .sb-watch-button,#overview #recentTransactions .sb-recent-button{width:100%;background:transparent;color:var(--text);text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;font:inherit}
+#overview #topCategories .sb-watch-button:last-child,#overview #recentTransactions .sb-recent-button:last-child{border-bottom:0}
+#overview #topCategories .polish-alert-title strong{display:flex;align-items:center;gap:.5rem;min-width:0}
+#overview #recentTransactions .row-main{display:flex;align-items:center;gap:.5rem;min-width:0}
+#overview #recentTransactions .row-main>div{min-width:0}
+#overview #recentTransactions .row-value.inc{color:var(--sb-overview-green)}
+#overview #recentTransactions .row-value.saving{color:var(--sb-overview-link)}
+#overview :is(.sb-list-link,.sb-overview-group,.sb-watch-button,.sb-recent-button):focus-visible{outline:2px solid var(--sb-overview-link);outline-offset:2px}
+@media(hover:hover){#overview :is(.sb-list-link,.sb-watch-button,.sb-recent-button):hover{background:var(--panel-2)}#overview .sb-overview-group:hover{border-color:var(--sb-overview-link)}}
+@media(max-width:40rem){#overview .two-col.section{margin-top:1.25rem}#overview .sb-list-head{gap:.25rem}#overview .sb-list-link{font-size:.75rem}#overview .sb-allocation-legend{font-size:.75rem}#overview .sb-kpi-foot{font-size:.6875rem}}
+@media(max-width:22rem){#overview .sb-list-head h2{font-size:.8125rem;gap:.25rem}#overview .sb-list-head h2 svg{width:.875rem}#overview .sb-overview-icon{width:1.5rem;height:1.5rem}}
+@media(prefers-reduced-motion:reduce){#overview .sb-kpi-rail i,#overview .sb-allocation-rail i{transition:none}}
