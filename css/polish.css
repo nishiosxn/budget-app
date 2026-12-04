@@ -832,7 +832,8 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
  --sb-hero-inset:rgba(0,0,0,.19);
  --sb-hero-line:rgba(255,255,255,.25);
 }
-#overview :is(.kpi,.person,.budget-card,.list-card),
+#overview :is(.kpi,.person,.budget-card,.two-col.section .list-card),
+#overview .list-card,
 #categories #categoryDistribution,
 #categories #categoryGrid .category-cards .cat-section,
 #history,
