@@ -28,7 +28,9 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  if([390,1440].includes(width)){
   const depth=await inner.evaluate(id=>{
    const visible=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
-   const styles=(selector,property)=>visible(selector).map(e=>getComputedStyle(e)[property]);
+   // Monthly desktop columns are intentionally hidden on mobile; their computed style
+   // remains testable without overriding the responsive layout.
+   const styles=(selector,property)=>(selector.includes(".tracking-month-row .money")?[...document.querySelectorAll(selector)]:visible(selector)).map(e=>getComputedStyle(e)[property]);
    const cardSelectors={
     overview:["#overview .balance-card","#overview .kpi","#overview .person","#overview .budget-card","#overview .list-card"],
     categories:["#categoryDistribution","#categoryGrid .cat-section"],
@@ -52,7 +54,17 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
    const gradient=heroes?styles(heroes,"backgroundImage"):null;
    const heroColors=heroes?styles(heroes,"color"):null;
    const people=id==="overview"?visible("#overview .balance-person").map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].map(parseFloat),radius:parseFloat(s.borderTopLeftRadius),shadow:s.boxShadow}}):null;
-   return {theme:document.documentElement.dataset.budgetTheme,shadows:bySelector(cardSelectors[id],"boxShadow"),actual:bySelector(actualSelectors[id],"fontWeight"),planned:bySelector(plannedSelectors[id],"fontWeight"),gradient,heroColors,people,heroWeight:id==="overview"?styles("#overview .balance-card .balance","fontWeight"):null};
+   const actual=bySelector(actualSelectors[id],"fontWeight"),planned=bySelector(plannedSelectors[id],"fontWeight");
+   if(id==="tracking"){
+    // December has no future months in the selected year. Render a future year on
+    // the fictitious demo, then restore the selected year even if inspection fails.
+    const selector="#tracking .tracking-month-row .money.planned-value";
+    const originalYear=trackingYear;
+    try{
+     if(!planned[selector].length){trackingYear=new Date().getFullYear()+1;renderTracking();planned[selector]=styles(selector,"fontWeight")}
+    }finally{if(trackingYear!==originalYear){trackingYear=originalYear;renderTracking()}}
+   }
+   return {theme:document.documentElement.dataset.budgetTheme,shadows:bySelector(cardSelectors[id],"boxShadow"),actual,planned,gradient,heroColors,people,heroWeight:id==="overview"?styles("#overview .balance-card .balance","fontWeight"):null};
   },id);
   const context=JSON.stringify({width,theme,id,depth});
   assert.equal(depth.theme,theme,context);
