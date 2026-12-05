@@ -100,12 +100,24 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
      [3000,1320,360,true],[0,20,0,false],[100,120,0,false],[100,-20,0,false],[100,0,0,true]
     ].every(([income,expense,saving,valid])=>{const a=overviewActualAllocation({income,expense,saving,plannedIncome:1,plannedExpense:999999});return a.valid===valid&&a.rest===cents(income-expense-saving)&&(!valid||Math.abs(a.segments.reduce((s,v)=>s+v.share,0)-100)<.00001)});
     const raw=overviewActualAllocation({...m,plannedIncome:1,plannedExpense:1,plannedSaving:1,plannedBalance:1});
+    const items=[...host.querySelectorAll(".sb-allocation-item")],actualAmounts=[expense,saving,rest],names=["Dépenses","Épargne","Reste"];
+    const displayed=items.map(e=>parseInt(e.querySelector(".sb-allocation-percent").textContent,10));
+    const fit=e=>e.scrollWidth<=e.clientWidth+1;
+    const gradientColors=getComputedStyle(document.querySelector(".balance-card")).backgroundImage.match(/rgba?\([^)]+\)/g)||[];
+    const legendOK=items.length===3&&items.every((e,i)=>{
+     const name=e.querySelector(".sb-allocation-name"),percent=e.querySelector(".sb-allocation-percent"),amount=e.querySelector(".sb-allocation-amount"),nr=name.getBoundingClientRect(),pr=percent.getBoundingClientRect(),ar=amount.getBoundingClientRect();
+     return name.textContent===names[i]&&!!name.querySelector("i."+["expense","saving","rest"][i])&&amount.textContent===euro(actualAmounts[i]/100)&&nr.bottom<=pr.top+1&&pr.bottom<=ar.top+1&&parseFloat(getComputedStyle(percent).fontSize)>parseFloat(getComputedStyle(amount).fontSize)&&[name,percent,amount].every(n=>gradientColors.every(bg=>contrast(getComputedStyle(n).color,bg)>=4.5))&&fit(e)&&fit(amount);
+    })&&(valid?displayed.reduce((a,b)=>a+b,0)===100&&displayed.every((v,i)=>Math.abs(v-expected[i])<1.001):items.every(e=>e.querySelector(".sb-allocation-percent").textContent==="—"));
+    const avatars=[...document.querySelectorAll(".balance-person .sb-balance-avatar")].filter(e=>e.getClientRects().length);
+    const avatarsOK=avatars.length===2&&avatars.every(e=>e.textContent===(personName(e.dataset.personAvatar).trim()[0]||"?").toUpperCase()&&gradientColors.every(bg=>contrast(getComputedStyle(e).color,bg)>=4.5));
+    const rail=host.querySelector(".sb-allocation-rail"),railOK=!valid||parseFloat(getComputedStyle(rail).columnGap)>0&&fit(rail);
+
     const eligible=visibleExpenseCategories().find(c=>c.budget>=.04);
     const fallback=eligible?overviewWatchItems({...m,expMap:{[eligible.id]:.01}}):[];
     const fallbackOK=!!eligible&&fallback.length===1&&fallback[0].id===eligible.id&&overviewWatchItems({...m,expMap:{}}).length===0;
-    return {allocation:widths.length===expected.length&&widths.every((v,i)=>Math.abs(v-expected[i])<.0001)&&raw.segments.every((v,i)=>Math.abs(v.share-expected[i])<.0001),gauges,heads,kpiContrast,edgeCases,fallbackOK,recent:document.querySelectorAll("#recentTransactions .row").length};
+    return {legendOK,avatarsOK,railOK,allocation:widths.length===expected.length&&widths.every((v,i)=>Math.abs(v-expected[i])<.0001)&&raw.segments.every((v,i)=>Math.abs(v.share-expected[i])<.0001),gauges,heads,kpiContrast,edgeCases,fallbackOK,recent:document.querySelectorAll("#recentTransactions .row").length};
    });
-   assert.ok(overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.fallbackOK&&overview.recent<=6,JSON.stringify({width,theme,overview}));
+   assert.ok(overview.legendOK&&overview.avatarsOK&&overview.railOK&&overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.fallbackOK&&overview.recent<=6,JSON.stringify({width,theme,overview}));
   }
   if(depth.people){
    assert.ok(depth.people.length===2&&depth.people.every(p=>p.borders.every(v=>v>0)&&p.radius>0&&p.shadow!=="none"&&p.background!=="rgba(0, 0, 0, 0)"),"Individual account frames "+context);
