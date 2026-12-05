@@ -2,6 +2,8 @@
 
 Application web personnelle de suivi de budget mensuel pour un foyer à deux.
 
+La branche de stabilisation V3.1 rassemble la [checklist RC1 et les preuves](docs/audit/V3_1_POLISH_RC1.md). La recette d'installation par rapport à V3.0.2 et l'exercice de restauration intégrale restent des critères de publication.
+
 ## Accès
 
 - **Production V3.0** : https://nishiosxn.github.io/budget-app/
@@ -21,10 +23,14 @@ Application web personnelle de suivi de budget mensuel pour un foyer à deux.
 
 Le dépôt est public. Aucun historique de transactions personnelles ne doit être inscrit dans le code. En V2.4, les opérations sont conservées dans un cache local puis synchronisées avec le foyer Supabase de l'utilisateur authentifié ; elles ne sont jamais envoyées sur GitHub.
 
+## V3.1 RC1 — stabilisation Polish
+
+La branche `work/v3.1-polish` prépare RC1 à partir de `60a519b`. Le journal et la checklist suivent la validation, la portée locale de Smart Assistant et les contrôles de publication. [Journal](workstate.md) · [Dossier RC1](docs/audit/V3_1_POLISH_RC1.md)
+
 ## État actuel
 
 - **Production du code** : V3.0 sur `main`.
-- Version du code : `V3.0`
+- Version du code : `V3.1`
 - **Branche de développement de référence** : `develop`.
 - **Version stable publiée** : V3.0 à la racine ; V2.8.1 conservée sous `/v2.8.1/` et toutes les préversions historiques préservées.
 - **État de release** : V3.0 validée visuellement par l'utilisateur le 17 novembre 2026 ; intégrée à `develop` via PR #40, puis promue vers `main` via PR de release distincte.
