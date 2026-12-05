@@ -942,3 +942,36 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 @media(max-width:40rem){#overview .two-col.section{margin-top:1.25rem}#overview .sb-list-head{gap:.25rem}#overview .sb-list-link{font-size:.75rem}#overview .sb-allocation-legend{font-size:.75rem}#overview .sb-kpi-foot{font-size:.6875rem}}
 @media(max-width:22rem){#overview .sb-list-head h2{font-size:.8125rem;gap:.25rem}#overview .sb-list-head h2 svg{width:.875rem}#overview .sb-overview-icon{width:1.5rem;height:1.5rem}}
 @media(prefers-reduced-motion:reduce){#overview .sb-kpi-rail i,#overview .sb-allocation-rail i{transition:none}}
+
+
+/* RC2 final balance card: three readable real-amount columns and individual initials. */
+#overview .balance-card .sb-balance-plan{color:#fff;font-size:.875rem;line-height:1.4;margin-top:.625rem}
+#overview .balance-card .balance-summary{color:#eee6ff;font-size:.75rem;line-height:1.4;margin-top:.875rem}
+#overview .sb-actual-allocation{margin-top:.5rem}
+#overview .sb-allocation-rail{gap:.1875rem;height:.6875rem;background:rgba(255,255,255,.14);margin-top:0;border-radius:999px}
+#overview .sb-allocation-rail i{flex-shrink:1;min-width:0;border-radius:.125rem}
+#overview .sb-allocation-rail i[hidden]{display:none}
+#overview .sb-allocation-rail i:first-of-type{border-start-start-radius:999px;border-end-start-radius:999px}
+#overview .sb-allocation-rail i:last-of-type{border-start-end-radius:999px;border-end-end-radius:999px}
+#overview .balance-card .sb-allocation-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:.625rem;margin-top:.75rem}
+#overview .sb-allocation-item{display:flex;flex-direction:column;align-items:flex-start;gap:.125rem;min-width:0}
+#overview .sb-allocation-item .sb-allocation-name{display:flex;align-items:center;gap:.25rem;font-size:clamp(.6875rem,.64rem + .16vw,.8125rem);color:#eee6ff;line-height:1.4;overflow-wrap:anywhere}
+#overview .sb-allocation-name i{width:.4375rem;height:.4375rem;border-radius:.125rem;flex:none}
+#overview .sb-allocation-item .sb-allocation-percent{font-weight:750;font-size:clamp(1.0625rem,.95rem + .35vw,1.375rem);line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}
+#overview .sb-allocation-item .sb-allocation-amount{display:block;color:#eee6ff;font-size:clamp(.6875rem,.64rem + .15vw,.8125rem);font-weight:500;line-height:1.35;overflow-wrap:anywhere;max-width:100%;font-variant-numeric:tabular-nums}
+#overview .balance-card .balance-person{padding:clamp(.875rem,1.4vw,1.5rem);justify-content:center;align-content:center;gap:.375rem}
+#overview .sb-balance-person-heading{display:flex;align-items:center;gap:.5rem;min-width:0}
+#overview .sb-balance-avatar{display:grid;place-items:center;flex:none;width:1.875rem;height:1.875rem;border-radius:.5rem;background:rgba(255,255,255,.16);color:#fff;font-size:.875rem;font-weight:650}
+#overview .balance-card .balance-person-name{font-size:.9375rem;color:#fff;font-weight:600;line-height:1.3}
+#overview .balance-card .balance-person strong{font-size:clamp(1.375rem,2.1vw,2rem);line-height:1.15;color:#fff;margin-top:.25rem;text-align:start}
+@media(max-width:40rem){
+ #overview .balance-card .balance-person{padding:.75rem;gap:.25rem}
+ #overview .balance-card .balance-person strong{font-size:clamp(1.125rem,5.6vw,1.5rem)}
+ #overview .balance-card .balance-person-name{font-size:.875rem}
+ #overview .sb-balance-avatar{width:1.625rem;height:1.625rem;font-size:.75rem}
+ #overview .balance-card .sb-allocation-legend{gap:.375rem}
+}
+@media(max-width:23.75rem){
+ #overview .balance-card .balance-person{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+ #overview .balance-card .balance-person strong{text-align:end;margin:0}
+}

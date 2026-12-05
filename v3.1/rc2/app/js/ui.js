@@ -3,7 +3,7 @@ function render(){
  syncHouseholdUi();
  const m=metrics();
  document.getElementById("balanceValue").innerHTML=`${euro(m.balance).replace("€","")}<small>€</small>`;
- document.getElementById("balanceSummary").textContent=`${euro(m.income)} de revenus · ${euro(m.expense+m.saving)} de sorties`;
+ document.getElementById("balanceSummary").textContent=`Revenus reçus : ${euro(m.income)}`;
  document.getElementById("balanceRestB").textContent=euro(m.restB);
  document.getElementById("balanceRestA").textContent=euro(m.restA);
  document.getElementById("incomeTotal").textContent=euro(m.income);document.getElementById("incomePlanned").textContent=`Prévu ${euro(m.plannedIncome)}`;
@@ -44,7 +44,17 @@ function renderOverviewIndicators(m){
  document.getElementById("sbBalancePlan").textContent="Reste prévu : "+euro(m.plannedBalance);
  const labels=["Dépenses","Épargne","Reste"],tones=["expense","saving","rest"];
  const host=document.getElementById("sbActualAllocation");
- host.innerHTML=a.valid?'<div class="sb-allocation-label">Répartition des revenus reçus</div><div class="sb-allocation-rail" aria-hidden="true">'+a.segments.map((v,i)=>'<i class="'+tones[i]+'" style="width:'+v.share+'%"></i>').join("")+'</div><div class="sb-allocation-legend">'+a.segments.map((v,i)=>'<span><i class="'+tones[i]+'" aria-hidden="true"></i>'+labels[i]+' '+Math.round(v.share)+' %</span>').join("")+'</div>':'<p class="sb-allocation-empty">'+(a.income<=0?"Aucun revenu positif reçu : répartition indisponible.":a.rest<0?"Les sorties dépassent les revenus reçus.":"Ajustements négatifs : répartition indisponible.")+'</p>';
+ const amounts=[a.expense,a.saving,a.rest];
+ // The proportional rail stays exact. Round the displayed shares by largest
+ // remainders so the three whole percentages add to 100.
+ const shares=a.valid?a.segments.map(v=>Math.floor(v.share)):[];
+ if(a.valid){
+  const ranked=a.segments.map((v,i)=>({i,fraction:v.share-shares[i]})).sort((x,y)=>y.fraction-x.fraction||x.i-y.i);
+  const missing=100-shares.reduce((s,v)=>s+v,0);
+  for(let i=0;i<missing;i++)shares[ranked[i].i]++;
+ }
+ const rail=a.valid?'<div class="sb-allocation-rail" aria-hidden="true">'+a.segments.map((v,i)=>'<i class="'+tones[i]+'" style="width:'+v.share+'%"'+(v.cents===0?' hidden':'')+'></i>').join("")+'</div>':'<p class="sb-allocation-empty">'+(a.income<=0?"Aucun revenu positif reçu : répartition indisponible.":a.rest<0?"Les sorties dépassent les revenus reçus.":"Ajustements négatifs : répartition indisponible.")+'</p>';
+ host.innerHTML=rail+'<div class="sb-allocation-legend">'+amounts.map((v,i)=>'<div class="sb-allocation-item"><span class="sb-allocation-name"><i class="'+tones[i]+'" aria-hidden="true"></i>'+labels[i]+'</span><strong class="sb-allocation-percent">'+(a.valid?shares[i]+' %':'—')+'</strong><span class="sb-allocation-amount">'+euro(v/100)+'</span></div>').join("")+'</div>';
  const set=(id,actual,planned,kind,foot)=>{document.getElementById(id).innerHTML=overviewProgress(actual,planned,kind)+(foot?'<div class="sb-kpi-foot">'+escapeHtml(foot)+'</div>':"")};
  set("sbKpiIncome",m.income,m.plannedIncome,"income",m.plannedIncome<=0?"Aucun revenu prévu":m.income<=m.plannedIncome?euro(m.plannedIncome-m.income)+" à recevoir":euro(m.income-m.plannedIncome)+" au-dessus du prévu");
  set("sbKpiExpense",m.expense,m.plannedExpense,"expense",m.plannedExpense<=0?"Aucun budget prévu":m.expense<=m.plannedExpense?euro(m.plannedExpense-m.expense)+" restants":euro(m.expense-m.plannedExpense)+" dépassés");
