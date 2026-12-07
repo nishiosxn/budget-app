@@ -36,8 +36,7 @@ function overviewProgress(actual,planned,kind){
  return '<div class="sb-kpi-gauge"><div class="sb-kpi-rail" aria-hidden="true"><i class="'+tone+'" style="width:'+width+'%"></i></div><span class="sb-kpi-percent">'+(ratio===null?"—":Math.round(ratio)+" %")+'</span></div>';
 }
 function overviewSavingPlan(slot){
- const id=slot==="B"?"saving-b":"saving-a";
- return visibleSavingCategories().find(c=>c.id===id)?.budget||0;
+ return savingCategoryGroups().find(g=>g.slot===slot)?.planned||0;
 }
 function renderOverviewIndicators(m){
  const a=overviewActualAllocation(m);
@@ -53,8 +52,15 @@ function renderOverviewIndicators(m){
   const missing=100-shares.reduce((s,v)=>s+v,0);
   for(let i=0;i<missing;i++)shares[ranked[i].i]++;
  }
- const rail=a.valid?'<div class="sb-allocation-rail" aria-hidden="true">'+a.segments.map((v,i)=>'<i class="'+tones[i]+'" style="width:'+v.share+'%"'+(v.cents===0?' hidden':'')+'></i>').join("")+'</div>':'<p class="sb-allocation-empty">'+(a.income<=0?"Aucun revenu positif reçu : répartition indisponible.":a.rest<0?"Les sorties dépassent les revenus reçus.":"Ajustements négatifs : répartition indisponible.")+'</p>';
+ const rail=a.valid?'<div class="sb-allocation-rail sb-segmented-track" aria-hidden="true">'+a.segments.map((v,i)=>'<i class="sb-segmented-piece '+tones[i]+'" style="width:'+v.share+'%"'+(v.cents===0?' hidden':'')+'></i>').join("")+'</div>':'<p class="sb-allocation-empty">'+(a.income<=0?"Aucun revenu positif reçu : répartition indisponible.":a.rest<0?"Les sorties dépassent les revenus reçus.":"Ajustements négatifs : répartition indisponible.")+'</p>';
  host.innerHTML=rail+'<div class="sb-allocation-legend">'+amounts.map((v,i)=>'<div class="sb-allocation-item"><span class="sb-allocation-name"><i class="'+tones[i]+'" aria-hidden="true"></i>'+labels[i]+'</span><strong class="sb-allocation-percent">'+(a.valid?shares[i]+' %':'—')+'</strong><span class="sb-allocation-amount">'+euro(v/100)+'</span></div>').join("")+'</div>';
+ const shared=m.savingGroups?.find(g=>g.slot==="common");
+ const sharedCumulative=m.savingCumulative?.common||0;
+ const sharedNote=document.getElementById("sbSharedSavingNote");
+ if(sharedNote){
+  sharedNote.hidden=!shared&&!sharedCumulative;
+  sharedNote.textContent="Épargne commune : "+euro(shared?.actual||0)+" · objectif "+euro(shared?.planned||0)+" · cumul enregistré "+euro(sharedCumulative);
+ }
  const set=(id,actual,planned,kind,foot)=>{document.getElementById(id).innerHTML=overviewProgress(actual,planned,kind)+(foot?'<div class="sb-kpi-foot">'+escapeHtml(foot)+'</div>':"")};
  set("sbKpiIncome",m.income,m.plannedIncome,"income",m.plannedIncome<=0?"Aucun revenu prévu":m.income<=m.plannedIncome?euro(m.plannedIncome-m.income)+" à recevoir":euro(m.income-m.plannedIncome)+" au-dessus du prévu");
  set("sbKpiExpense",m.expense,m.plannedExpense,"expense",m.plannedExpense<=0?"Aucun budget prévu":m.expense<=m.plannedExpense?euro(m.plannedExpense-m.expense)+" restants":euro(m.expense-m.plannedExpense)+" dépassés");
@@ -68,6 +74,7 @@ function overviewIcon(c,type="expense"){
 }
 function overviewNavigate(tab,match){
  if(tab==="categories")globalThis.SmartBudgetCategoryDistribution?.clear();
+ if(tab==="history"&&match)document.getElementById("historyResetFilters")?.click();
  const target=document.querySelector('.tab[data-tab="'+tab+'"]');
  if(!target)return;
  target.click();
