@@ -39,7 +39,8 @@ jobs:
           db_url=$(node -e '
             const a=require("node:assert/strict");
             const s=JSON.parse(require("node:fs").readFileSync(process.env.SB_T2_STACK,"utf8"));
-            a.equal(s.DB_URL,"postgresql://postgres:postgres@127.0.0.1:54322/postgres");
+            const u=new URL(s.DB_URL);
+            a.deepEqual([u.protocol,u.host,u.pathname,u.username,u.password,u.search,u.hash],["postgresql:","127.0.0.1:54322","/postgres","postgres","postgres","",""]);
             a.equal(s.API_URL,"http://127.0.0.1:54321");
             process.stdout.write(s.DB_URL);
           ')

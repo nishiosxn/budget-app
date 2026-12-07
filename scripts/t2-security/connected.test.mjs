@@ -7,7 +7,10 @@ import test from "node:test";
 const stack=JSON.parse(readFileSync(process.env.SB_T2_STACK,"utf8"));
 const origin="http://127.0.0.1:54321";
 assert.equal(stack.API_URL,origin);
-assert.equal(stack.DB_URL,"postgresql://postgres:postgres@127.0.0.1:54322/postgres");
+const dbUrl=new URL(stack.DB_URL);
+sameLoopback(dbUrl);
+function sameLoopback(url){assert.deepEqual([url.protocol,url.host,url.pathname,url.username,url.password,url.search,url.hash],["postgresql:","127.0.0.1:54322","/postgres","postgres","postgres","",""])}
+
 assert.ok(stack.ANON_KEY&&stack.SERVICE_ROLE_KEY&&stack.ANON_KEY!==stack.SERVICE_ROLE_KEY);
 const fixture=JSON.parse(readFileSync(new URL("./catalog.json",import.meta.url),"utf8"));
 const stable="e2072063b30712ffcd1a27dc1f6adffce0d27965";
@@ -36,7 +39,7 @@ async function user(){
   const session=await ok(req("/auth/v1/token?grant_type=password",{method:"POST",body:credentials}),"login");
   assert.equal(session.user.id,account.id);
   const call=(path,options)=>req(path,{...options,token:session.access_token});
-  return {id:account.id,login,call,table:(t,query="",options)=>call("/rest/v1/"+t+query,options),rpc:(n,body)=>call("/rest/v1/rpc/"+n,{method:"POST",body})};
+  return {id:account.id,accessToken:session.access_token,login,call,table:(t,query="",options)=>call("/rest/v1/"+t+query,options),rpc:(n,body)=>call("/rest/v1/rpc/"+n,{method:"POST",body})};
  }
  return login();
 }
@@ -172,6 +175,34 @@ test("T2 real REST: roles, invitations, isolation, version guards and uniqueness
  console.log("T2 finding reproduced: stable recurrence FK admits foreign recurrence reference; candidate rejects it. No hosted change.");
 });
 
+test("T2 candidate hardening: least privilege and immutable opening-balance identity",async()=>{
+ const owner=await user(),h=await provision(owner),other=await user(),h2=await provision(other);
+ const [row]=await ok(insert(owner,"account_opening_balances",opening(h)));
+ const before=sql("select count(*) from public.account_opening_balances");
+ assert.equal(sql("select has_table_privilege('authenticated','public.account_opening_balances','TRUNCATE')"),"t");
+ // The real catalog grants TRUNCATE; confirm the SQL role can use it in a rollback.
+ assert.equal(sql("begin; set local role authenticated; truncate public.account_opening_balances; reset role; select count(*) from public.account_opening_balances; rollback"),"0");
+ assert.equal(sql("select count(*) from public.account_opening_balances"),before);
+ const invite=await ok(other.rpc("create_household_invite",{p_household_id:h2,p_slot:"A"}));
+ assert.equal(await ok(owner.rpc("accept_household_invite",{p_token:invite,p_display_name:"Membre de deux foyers"})),h2);
+ const query=byH(h)+"&month=eq.2026-11-01&owner_slot=eq.B";
+ // Baseline allows the member of both households to relocate a balance.
+ const [moved]=await ok(patch(owner,"account_opening_balances",query,{household_id:h2}));
+ assert.equal(moved.household_id,h2);
+ await ok(patch(owner,"account_opening_balances",byH(h2)+"&month=eq.2026-11-01&owner_slot=eq.B",{household_id:h}));
+ execFileSync("psql",[stack.DB_URL,"-X","-v","ON_ERROR_STOP=1","-f",new URL("./candidate-hardening.sql",import.meta.url).pathname],{encoding:"utf8"});
+ for(const privilege of ["TRUNCATE","REFERENCES","TRIGGER"])assert.equal(sql("select has_table_privilege('authenticated','public.account_opening_balances',"+lit(privilege)+")"),"f");
+ assert.throws(()=>sql("begin; set local role authenticated; truncate public.account_opening_balances; rollback"),/permission denied/i);
+ await denied(patch(owner,"account_opening_balances",query,{household_id:h2}),"23514");
+ await denied(patch(owner,"account_opening_balances",query,{month:"2026-12-01"}),"23514");
+ assert.equal((await ok(patch(owner,"account_opening_balances",query,{amount:row.amount+1}))).length,1);
+ const [c1]=await ok(insert(owner,"categories",category(h,"candidate")));
+ const [c2]=await ok(insert(other,"categories",category(h2,"candidate")));
+ const [foreign]=await ok(insert(other,"recurrences",recurrence(h2,c2.id,"candidate")));
+ await denied(insert(owner,"transactions",{...payload(h,c1.id,"candidate-foreign"),recurrence_id:foreign.id}),"23503");
+ console.log("T2 hardening candidate: validated FK, restricted SQL grants and unchanged opening key; disposable only.");
+});
+
 function clientSource(ref,name){
  return ref?execFileSync("git",["show",ref+":js/"+name+".js"],{encoding:"utf8"}):readFileSync(new URL("../../js/"+name+".js",import.meta.url),"utf8");
 }
@@ -222,7 +253,7 @@ function actualClient(ref,session,household){
 }
 const operation=(id,amount)=>({id,type:"expense",category:"food",owner:"B",amount,date:"2026-11-08",label:"Fictif"});
 
-test("T2 coexistence: pinned V3.0.2 and candidate V3.1 actual sync engines over disposable PostgREST",async()=>{
+test("T2 coexistence: pinned V3.0.2 and candidate V3.1 actual sync engines over disposable PostgREST with hardening candidate",async()=>{
  const owner=await user(),h=await provision(owner),other=await owner.login();
  const [cat]=await ok(insert(owner,"categories",category(h,"food")));await ok(insert(owner,"budgets",budget(h,cat.id)));
  const a=actualClient(stable,owner,h),b=actualClient(null,other,h);
@@ -248,4 +279,45 @@ test("T2 coexistence: pinned V3.0.2 and candidate V3.1 actual sync engines over 
  await a.api.load();assert.equal(ids(a).includes("candidate"),false);
  a.api.edit(s=>s.transactions.push(operation("after-candidate",7.89)));await a.api.push();await b.api.load();
  same(ids(a),ids(b));assert.equal(ids(b).includes("after-candidate"),true);
+ // Confirm actual PostgREST pagination rather than the T1 in-memory simulator.
+ for(let start=0;start<1202;start+=400){
+  const body=Array.from({length:Math.min(400,1202-start)},(_,i)=>payload(h,cat.id,"bulk-"+(start+i),1.01));
+  await ok(owner.table("transactions","",{method:"POST",body,headers:{Prefer:"return=minimal"}}));
+ }
+ const exact=await owner.table("transactions",byH(h)+"&archived_at=is.null",{headers:{Prefer:"count=exact",Range:"0-0"}});
+ assert.ok(exact.ok&&Number.isSafeInteger(exact.count));
+ await b.api.load();const tx=b.api.state.transactions.filter(t=>t.scope!=="forward");
+ assert.equal(tx.length,exact.count);assert.equal(new Set(tx.map(t=>t.id)).size,tx.length);
+ assert.equal(tx.filter(t=>t.id.startsWith("bulk-")).length,1202);
+ await a.api.load();
+ console.log("T2 large-household read: stable active transactions "+a.api.state.transactions.filter(t=>t.scope!=="forward").length+"; candidate "+tx.length+"; expected "+exact.count+". No stable writes attempted after large read.");
+});
+
+
+test("T2 realtime: independent household subscriptions receive only their own rows", {timeout:30000}, async()=>{
+ const [a,b]=await Promise.all([user(),user()]);
+ const [h1,h2]=await Promise.all([provision(a),provision(b)]);
+ const [[c1],[c2]]=await Promise.all([ok(insert(a,"categories",category(h1,"realtime"))),ok(insert(b,"categories",category(h2,"realtime")))]);
+ const connect=session=>new Promise((resolve,reject)=>{
+  const ws=new WebSocket("ws://127.0.0.1:54321/realtime/v1/websocket?apikey="+encodeURIComponent(stack.ANON_KEY)+"&vsn=1.0.0");
+  const topic="realtime:t2-"+randomUUID(),events=[];
+  const timer=setTimeout(()=>{ws.close();reject(Error("Realtime subscription timeout"))},12000);
+  ws.addEventListener("open",()=>ws.send(JSON.stringify({topic,event:"phx_join",ref:"1",payload:{config:{broadcast:{self:false,ack:false},presence:{key:""},postgres_changes:[{event:"INSERT",schema:"public",table:"transactions"}]},access_token:session.accessToken}})));
+  ws.addEventListener("error",()=>{clearTimeout(timer);ws.close();reject(Error("Realtime connection failed"))});
+  ws.addEventListener("message",e=>{
+   const m=JSON.parse(e.data);
+   if(m.event==="phx_reply"&&m.ref==="1"&&m.payload?.status!=="ok"){clearTimeout(timer);ws.close();reject(Error("Realtime join denied"))}
+   if(m.event==="system"&&m.payload?.extension==="postgres_changes"&&m.payload?.status==="ok"){clearTimeout(timer);resolve({ws,events})}
+   if(m.event==="postgres_changes"){const row=m.payload?.data?.record;if(row)events.push(row)}
+  });
+ });
+ const connected=await Promise.all([connect(a),connect(b)]);
+ try{
+  for(const [u,h,c,id] of [[a,h1,c1,"a-1"],[b,h2,c2,"b-1"],[a,h1,c1,"a-end"],[b,h2,c2,"b-end"]])await ok(insert(u,"transactions",payload(h,c.id,id)));
+  const until=Date.now()+10000;
+  while(Date.now()<until&&!connected.every((s,i)=>s.events.some(row=>row.legacy_id===(i?"b-end":"a-end"))))await new Promise(r=>setTimeout(r,50));
+  same(connected[0].events.map(r=>r.legacy_id).sort(),["a-1","a-end"]);
+  same(connected[1].events.map(r=>r.legacy_id).sort(),["b-1","b-end"]);
+  assert.ok(connected[0].events.every(r=>r.household_id===h1)&&connected[1].events.every(r=>r.household_id===h2));
+ }finally{for(const s of connected)s.ws.close()}
 });
