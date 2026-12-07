@@ -91,3 +91,21 @@ Consigner appareil/OS/navigateur, SHA, scénario, résultat et preuve anonymisé
 - Préparation T6 enregistrée ; **publication non autorisée, NO GO**.
 - Conditions bloquantes : nouveaux workflows T6 et non-régression à confirmer, rapprochement réel du ledger et catalogue, sauvegarde/clé/Auth, appareils physiques, décision de reset suspendu et plan de maintenance/rollback validé, autorisation explicite.
 - Production et Supabase hébergé non modifiés, aucun déploiement/merge/tag. Prochaine action : vérification des CI T6, puis préflight lecture seule et recette physique autorisés séparément ; présenter GO/NO GO final avec SHA et demander l'autorisation de publication seulement lorsque les preuves sont complètes.
+
+
+## Addendum — qualifications T6
+
+Le test de reconstruction réelle des arbres via index Git jetable et le comparateur de ledger sont confirmés : 5/5, validateur général réussi ([CI 47904897858](https://github.com/nishiosxn/budget-app/actions/runs/47904897858)). Racine avant/après SHA-256 : c906e89bc206904d2f58c6a80e1cc9baf5bb873a4f3b7a86a9c2a4905abf3651, 46 fichiers stables, 57 candidats, 703 chemins non applicatifs préservés, aucune ref déplacée.
+
+Première recette SQL combinée 47904897836 : T5 transition passée, échec ENOBUFS du snapshot intégral de huit tables ; le test calcule désormais comptage + SHA-256 de toutes les lignes et colonnes triées dans PostgreSQL. Seconde CI 47905498170 : T5 et les refus des six tables passent, assertion service_role corrigée de P0001 vers 42501 conformément aux ACL du catalogue (aucun UPDATE sur transactions), sans relâcher les protections. Le test du refus du rôle postgres via trigger reste distinct. Le gel des six tables concerne les événements INSERT/UPDATE/DELETE ; TRUNCATE, DDL, autres tables et services exigent quiescence administrative séparée. Ne jamais prétendre que le gel suffit à interdire toute intervention privilégiée.
+
+Relevé des workflows du commit technique b92a287b8725a0eeaf8f4559aec9f0be6f692da3 :
+- [T5 — Recette visuelle et PWA](https://github.com/nishiosxn/budget-app/actions/runs/47906017877) : in_progress
+- [T3 — Restauration jetable](https://github.com/nishiosxn/budget-app/actions/runs/47906017972) : in_progress
+- [T6 — Retour arrière isolé](https://github.com/nishiosxn/budget-app/actions/runs/47906018067) : réussi
+- [T2 — Supabase jetable](https://github.com/nishiosxn/budget-app/actions/runs/47906017952) : in_progress
+- [T5 — Lighthouse isolé](https://github.com/nishiosxn/budget-app/actions/runs/47906017931) : réussi
+- [T1 — Synchronisation isolée](https://github.com/nishiosxn/budget-app/actions/runs/47906017856) : réussi
+- [T4 — Assistant isolé](https://github.com/nishiosxn/budget-app/actions/runs/47906018036) : réussi
+
+Les tests non terminés au relevé restent à confirmer. Aucun changement de code applicatif, ni de migration historique, ni d'accès aux données hébergées. Production main, gh-pages et RC2 contrôlées inchangées. NO GO jusqu'à la clôture CI et aux portes préflight/recette physique.
