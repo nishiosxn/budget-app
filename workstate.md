@@ -309,3 +309,10 @@ Prochaine étape : confirmer la CI T1, puis T2 (métadonnées et schéma exacts,
 #### Actualisation T6
 
 - CI 47904897858 : 5/5, reconstruction Git exacte et audit général réussis. CI SQL 47904897836 et 47905498170 : transition T5 réussie ; corrections de test ENOBUFS et code ACL service_role 42501. Aucune modification du backend ni assouplissement des droits. Dernier code de recette b92a287b8725a0eeaf8f4559aec9f0be6f692da3 ; résultats et liens au dossier T6, nouvelle [CI SQL](https://github.com/nishiosxn/budget-app/actions/runs/47906017952). Tous les résultats non terminés restent bloquants. NO GO publication.
+
+
+#### Clôture recette T6
+
+- Base c3054cf : six CI réussies, T2 47906017952 refusé par CAS de solde devenu périmé dans l'adaptateur de test. Quatre lignes ajoutées au seul test connecté pour recharger le solde acquitté ; commit 54edfda4c441e60ffdce604093833fe19f323c99.
+- Rollback SQL 47918701409 : 6/6, six guards, huit tables intactes pendant gel, legacy bloqué, reprise V3.1 et 1 205 transactions actives sans doublon. Rollback Git 47918701201 : 5/5. Dernière non-régression globale à confirmer dans les journaux ; T6 rollback validé. [Preuves et portes](docs/V3_1_RELEASE_RUNBOOK.md).
+- NO GO production : préconditions A–F maintenues, aucune intervention hébergée ni publication. Prochaine action : accord explicite pour préflight lecture seule et recette physique, puis décision de publication distincte une fois toutes portes satisfaites.

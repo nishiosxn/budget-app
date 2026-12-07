@@ -109,3 +109,25 @@ Relevé des workflows du commit technique b92a287b8725a0eeaf8f4559aec9f0be6f692d
 - [T4 — Assistant isolé](https://github.com/nishiosxn/budget-app/actions/runs/47906018036) : réussi
 
 Les tests non terminés au relevé restent à confirmer. Aucun changement de code applicatif, ni de migration historique, ni d'accès aux données hébergées. Production main, gh-pages et RC2 contrôlées inchangées. NO GO jusqu'à la clôture CI et aux portes préflight/recette physique.
+
+
+## Clôture de la recette T6 — 07/12/2026
+
+Vérification du commit b92a287 : six workflows réussis sur sept, seul T2 échoue (47906017952). L'adaptateur de test appelait le writer bas niveau de solde sans actualiser son CAS, contrairement à saveAccountOpeningBalance côté UI. Le conflit CLOUD_OPENING_CONFLICT était donc légitime. Correctif au commit 54edfda4c441e60ffdce604093833fe19f323c99 : rechargement du solde acquitté avant le gel, quatre lignes ajoutées au seul test connecté. Aucune modification du code applicatif, du SQL ou des permissions.
+
+**Rollback SQL qualifié :** [47918701409](https://github.com/nishiosxn/budget-app/actions/runs/47918701409), six groupes sur six, zéro échec. La transition conserve les six triggers historiques, le nouveau client lit les 1 203 transactions initiales ; pendant le gel les écritures testées sont refusées, les empreintes et comptages des huit tables restent identiques. Les ACL refusent service_role et le trigger refuse l'UPDATE postgres testé. Après deux applications du gate compatible, l'ancien client reste bloqué, V3.1 conserve ses écritures acquittées et ajoute une transaction de 7,89 € une seule fois ; 1 205 transactions actives. Durée de la recette gel/reprise 971 ms (pas un RTO de production). Le gel n'est pas une garantie contre TRUNCATE/DDL ou d'autres services : quiescence administrative requise.
+
+**Rollback Git qualifié :** [47918701201](https://github.com/nishiosxn/budget-app/actions/runs/47918701201), 5/5, 46 fichiers stables, 57 candidats, 703 chemins non applicatifs préservés, SHA-256 racine restaurée identique, références inchangées.
+
+Relevé de la non-régression sur 54edfda4c441e60ffdce604093833fe19f323c99 :
+- [T5 — Recette visuelle et PWA](https://github.com/nishiosxn/budget-app/actions/runs/47918701190) : in_progress
+- [T1 — Synchronisation isolée](https://github.com/nishiosxn/budget-app/actions/runs/47918701181) : réussi
+- [T4 — Assistant isolé](https://github.com/nishiosxn/budget-app/actions/runs/47918701195) : réussi
+- [T6 — Retour arrière isolé](https://github.com/nishiosxn/budget-app/actions/runs/47918701201) : réussi
+- [T5 — Lighthouse isolé](https://github.com/nishiosxn/budget-app/actions/runs/47918701481) : réussi
+- [T2 — Supabase jetable](https://github.com/nishiosxn/budget-app/actions/runs/47918701409) : réussi
+- [T3 — Restauration jetable](https://github.com/nishiosxn/budget-app/actions/runs/47918701153) : réussi
+
+T6 : les deux scénarios de rollback sont validés. La non-régression globale du nouveau commit n'est pas encore entièrement terminée au relevé ; le parcours T5 Chromium/WebKit/PWA du commit b92a287 était vert et le code applicatif est strictement identique. Toute CI encore en cours doit être confirmée avant promotion.
+
+La qualification technique n'est pas une autorisation de production. NO GO : préflight catalogue/ledger en lecture seule séparément autorisé, sauvegarde récente et déchiffrement privé confirmé, récupération Auth et dépendances, recette physique sur environnement fictif approuvé, décision explicite reset cloud suspendu / Gemma désactivé, fenêtre de maintenance, scripts de production ciblés revus et autorisation explicite de mise en production avec SHA. Ne pas rejouer les migrations historiques, ne pas réactiver les écritures V3.0.2 après transition. Aucun accès aux données hébergées, aucune fusion, aucun déploiement. Main, gh-pages et RC2 inchangées, comparées aux SHA de départ.
