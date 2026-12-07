@@ -130,6 +130,29 @@ try{
  compare(live(source),after);assert.deepEqual(meta(psql),expectedMeta);
  assert.equal(psql("set role authenticated; set request.jwt.claim.sub='10000000-0000-4000-8000-000000000003'; select count(*) from public.transactions where household_id='20000000-0000-4000-8000-000000000001'; reset role;"),"0");
  console.log("PASS reconciliation: additions, edits, deletion, archives, centimes, no duplicate retry, pre_restore, rollback, stale baseline, RLS intact");
+ // T5: qualify the atomic alternative to the unsafe application reset, only on the target.
+ const target="20000000-0000-4000-8000-000000000001",resetAt="2026-12-07T18:00:00+00:00";
+ const beforeReset=capture(psql,"pre_restore");compare(saved(psql,beforeReset),after);
+ const reset=structuredClone(after);
+ for(const table of ["categories","budgets","transactions","recurrences"]){
+  for(const row of reset[table])if(row.household_id===target&&row.archived_at===null){row.archived_at=resetAt;row.updated_at=resetAt}
+ }
+ reset.account_opening_balances=reset.account_opening_balances.filter(row=>row.household_id!==target);
+ assert.throws(()=>psql(planRecovery(after,reset,catalog,{interrupt:true})),/division by zero/);
+ compare(live(psql),after);
+ psql(planRecovery(after,reset,catalog));
+ const resetActual=live(psql);
+ compare(resetActual,reset);
+ for(const table of tables){
+  const foreign=rows=>rows.filter(r=>(table==="households"?r.id:r.household_id)!==target).map(r=>JSON.stringify(r)).sort();
+  assert.deepEqual(foreign(resetActual[table]),foreign(after[table]),"Other household altered: "+table);
+ }
+ for(const table of ["households","household_members","household_invites"])assert.equal(manifest(resetActual,catalog)[table].sha256,manifest(after,catalog)[table].sha256);
+ assert.equal(resetActual.account_opening_balances.filter(r=>r.household_id===target).length,0);
+ assert.ok(["categories","budgets","transactions","recurrences"].every(t=>resetActual[t].filter(r=>r.household_id===target).every(r=>r.archived_at!==null)));
+ psql(planRecovery(reset,after,catalog));compare(live(psql),after);compare(saved(psql,beforeReset),after);
+ compare(live(source),after);assert.deepEqual(meta(psql),expectedMeta);
+ console.log("PASS T5 atomic administrative reset: pre-reset backup, rollback, scoped archives, opening balances, identities, other household preserved and full recovery");
  console.log(JSON.stringify({restoredTables:8,initial:baseManifest,final:manifest(after,catalog),changes:{added:2,missing:1,changed:4},archiveBytes:ciphertext.length,sourceAndTargetExact:true,distinctInstance:true}));
 }finally{
  if(created)docker(["rm","-f",dest],{stdio:"ignore"});
