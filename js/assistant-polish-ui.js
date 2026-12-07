@@ -13,7 +13,7 @@
  const invalidate=()=>{generation++;provider?.cancel();result.hidden=true;result.replaceChildren()};
  function current(snapshot){return globalThis.SmartBudgetAssistantSafety?.sessionOK(snapshot,session())===true}
  function safety(){return globalThis.SmartBudgetAssistantSafety}
- function ensureGate(){return gate??=safety().createGate({read:session,makeId:()=>uid()})}
+ function ensureGate(){return gate??=safety().createGate({read:session,makeId:()=>globalThis.crypto?.randomUUID?.()||uid()})}
  function rejectEditor(kind){gate?.clear();if(kind==="transaction")closeModal();else closeCategoryEditor();message("Le foyer ou les données ont changé. Relance la demande.");}
  globalThis.SmartBudgetAssistantEditor=Object.freeze({
   clear(kind){if(gate?.has(kind))gate.clear()},
@@ -91,6 +91,7 @@
   return true;
  }
  function prepare(draft,snapshot){
+  if(gate?.has("transaction")||gate?.has("category"))return message("Ferme ou valide d’abord le formulaire en cours.");
   if(!current(snapshot))return message("Le foyer ou les données ont changé. Relance la demande.");
   const currentContext=context(),core=globalThis.SmartBudgetAssistantCore;
   const validated=safety().safeDraft(draft,currentContext,core);
@@ -172,7 +173,7 @@
     message("Budget · "+cat.name+" · "+euro(amounts.beforeCents/100)+" → "+euro(amounts.afterCents/100)+" · "+op.date.slice(0,7));
    }else if(op){
     const type={expense:"Dépense",income:"Revenu",saving:"Épargne"}[op.kind];
-    message([type,euro(op.amountCents/100),op.label,(cat?.name||"Catégorie à choisir")+(gemmaUsed?" (suggestion Gemma)":""),op.date,ownerLabel(op.owner),op.frequency==="monthly"?"Chaque mois":""].filter(Boolean).join(" · "));
+    message([type,euro(op.amountCents/100),op.label,(cat?.name||"Catégorie à choisir")+(gemmaUsed?" (suggestion Gemma)":task?" (moteur local)":"") ,op.date,ownerLabel(op.owner),op.frequency==="monthly"?"Chaque mois":""].filter(Boolean).join(" · "));
    }else message("Créer la catégorie « "+draft.name+" » · Budget "+euro((draft.budgetCents||0)/100)+" · "+draft.month);
    const review=document.createElement("button"),cancel=document.createElement("button");
    review.type=cancel.type="button";review.className="btn btn-income";cancel.className="btn btn-ghost";
@@ -200,7 +201,7 @@
    if(snapshot.epoch!==after.epoch||snapshot.user!==after.user||snapshot.household!==after.household||!after.ready){mic.disabled=false;return}
    voice=globalThis.SmartBudgetAssistantVoice.bind({
     input,button:mic,status:voiceStatus,
-    authorize:()=>window.confirm("Autoriser la dictée ? Le service de reconnaissance du navigateur peut traiter l’audio."),
+    authorize:()=>session().ready&&!!activeHouseholdId&&window.confirm("Autoriser la dictée ? Le service de reconnaissance du navigateur peut traiter l’audio."),
     onTextChange:invalidate
    });
    mic.removeEventListener("click",initializeVoice);mic.disabled=false;mic.click();
