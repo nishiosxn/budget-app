@@ -27,7 +27,12 @@ jobs:
       matrix:
         browser: [chromium, webkit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,9 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install --no-save --ignore-scripts playwright@1.55.0
-          npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm install --no-save --ignore-scripts playwright@1.55.0
       - name: Run actual assistant editors on isolated demo
         env:
           BROWSER: ${{ matrix.browser }}
