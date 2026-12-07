@@ -368,6 +368,10 @@ test("T5 transition: old clients remain readable but cannot write after controll
  const freezeSQL=new URL("../t6-release/freeze-candidate.sql",import.meta.url).pathname;
  const apply=file=>execFileSync("psql",[stack.DB_URL,"-X","-v","ON_ERROR_STOP=1","-f",file],{encoding:"utf8"});
  const [rec]=await ok(owner.table("recurrences","",{method:"POST",body:recurrence(h,cat.id,"rollback-series"),headers:currentHeaders}));
+ // The adapter invokes the low-level writer, unlike saveAccountOpeningBalance which
+ // refreshes the UI's stored amount and CAS version on acknowledgement.
+ // Reload the authoritative row so this tests maintenance rather than a stale edit.
+ await next.api.load();
  const committed=allRows(),started=Date.now();
  apply(freezeSQL);
  assert.equal(sql("select count(*) from pg_trigger where tgname='incident_20261116_maintenance_lock' and tgenabled='O'"),"6");
