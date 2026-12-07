@@ -43,7 +43,19 @@ jobs:
             assert.ok(source.includes(guard));
             const profile='location.hostname==="127.0.0.1" && location.pathname==="/demo/app/profile.html"';
             writeFileSync(dir+"profile-isolation.js",source.replace(guard,'if(!('+profile+')&&(self===top||window.origin!=="null")){'));
-            writeFileSync(dir+"profile.html",html.replace('src="demo-isolation.js"','src="profile-isolation.js"'));
+            // The profile is served by a dedicated loopback origin containing only the
+            // sanitized fixture. CSP remains fail-closed for every external connection.
+            const base="http://127.0.0.1:"+(version==="before"?8767:8768)+"/demo/app/";
+            const local=html.replaceAll(base,"'self'");
+            assert.ok(local.includes("script-src 'self'")&&local.includes("connect-src 'none'"));
+            writeFileSync(dir+"profile-proof.js",[
+              'const verify=()=>{',
+              'const title=document.getElementById("householdTitle"),hero=document.querySelector(".balance-card");',
+              'if(title?.textContent==="Foyer fictif"&&hero&&getComputedStyle(hero).backgroundImage.startsWith("linear-gradient(")&&typeof metrics==="function"&&metrics().income>0){',
+              'performance.mark("sb-t5-rendered");return}',
+              'requestAnimationFrame(verify)};requestAnimationFrame(verify);'
+            ].join("\n"));
+            writeFileSync(dir+"profile.html",local.replace('src="demo-isolation.js"','src="profile-isolation.js"').replace("</body>",'<script src="profile-proof.js" defer></script></body>'));
           }
           JS
           npm install --prefix "$work" --no-save lighthouse@12.8.2
@@ -75,6 +87,11 @@ jobs:
             for(const report of samples){
               assert.equal(report.runtimeError,undefined);
               assert.equal(report.categories.performance.score>0,true);
+              const requests=report.audits["network-requests"].details.items;
+              const assets=requests.filter(r=>r.resourceType==="Script"||r.resourceType==="Stylesheet");
+              assert.ok(assets.length>=20&&assets.every(r=>r.statusCode===200&&r.resourceSize>0),"Profile assets not loaded");
+              assert.ok(requests.every(r=>r.url.startsWith("http://127.0.0.1:")||r.url.startsWith("data:")),"External profile request");
+              assert.ok(report.audits["user-timings"].details.items.some(r=>r.name==="sb-t5-rendered"),"Actual rendered financial fixture not measured");
             }
             const metric=(get)=>samples.map(get).sort((a,b)=>a-b)[1];
             summary[version]={
@@ -82,9 +99,10 @@ jobs:
               accessibility:metric(r=>r.categories.accessibility.score),
               lcpMs:metric(r=>r.audits["largest-contentful-paint"].numericValue),
               cls:metric(r=>r.audits["cumulative-layout-shift"].numericValue),
-              tbtMs:metric(r=>r.audits["total-blocking-time"].numericValue)
+              tbtMs:metric(r=>r.audits["total-blocking-time"].numericValue),
+              accessibilityFailures:samples[1].categories.accessibility.auditRefs.map(x=>samples[1].audits[x.id]).filter(a=>a.score!==null&&a.score<1).map(a=>({id:a.id,selectors:a.details?.items?.map(x=>x.node?.selector).filter(Boolean).slice(0,12)||[]}))
             };
-            for(const value of Object.values(summary[version]))assert.ok(Number.isFinite(value));
+            for(const [key,value] of Object.entries(summary[version]))if(key!=="accessibilityFailures")assert.ok(Number.isFinite(value));
           }
           console.log(JSON.stringify(summary,null,2));
           assert.ok(summary.after.score>=summary.before.score-.10,'Performance regression >10 points');
