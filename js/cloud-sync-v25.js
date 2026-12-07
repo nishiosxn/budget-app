@@ -153,6 +153,7 @@ function cloudBuildRemoteSnapshot(rows){
  const categoryLocalToUuid=new Map();
  for(const row of rows.categories||[]){
   const localId=row.legacy_id||row.id;
+  if(!localId||categoryLocalToUuid.has(localId))throw new Error("Identifiant de catégorie distant dupliqué.");
   categoryUuidToLocal.set(row.id,localId);
   categoryLocalToUuid.set(localId,row.id);
   const payload=row.archived_at?null:{
@@ -169,7 +170,7 @@ function cloudBuildRemoteSnapshot(rows){
   tables.categories.set(localId,cloudRemoteEntry(row,payload));
  }
  for(const row of rows.budgets||[]){
-  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)continue;
+  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)throw new Error("Référence de catégorie distante manquante.");
   const month=String(row.month||"").slice(0,10);
   const payload=row.archived_at?null:{
    category_local_id:localId,
@@ -178,10 +179,11 @@ function cloudBuildRemoteSnapshot(rows){
    scope:row.scope==="month"?"month":"forward",
    owner_slot:row.owner_slot||null
   };
+  if(tables.budgets.has(localId+"|"+month))throw new Error("Budget distant dupliqué.");
   tables.budgets.set(localId+"|"+month,cloudRemoteEntry(row,payload));
  }
  for(const row of rows.transactions||[]){
-  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)continue;
+  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)throw new Error("Référence de catégorie distante manquante.");
   const metadata=row.metadata&&typeof row.metadata==="object"&&!Array.isArray(row.metadata)?cloneData(row.metadata):{};
   const payload=row.archived_at?null:{
    category_local_id:localId,
@@ -194,10 +196,11 @@ function cloudBuildRemoteSnapshot(rows){
    adjustment_label:row.adjustment_label||null,
    metadata
   };
+  if(tables.transactions.has(row.legacy_id||row.id))throw new Error("Identifiant distant dupliqué : transactions");
   tables.transactions.set(row.legacy_id||row.id,cloudRemoteEntry(row,payload));
  }
  for(const row of rows.recurrences||[]){
-  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)continue;
+  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)throw new Error("Référence de catégorie distante manquante.");
   const metadata=row.metadata&&typeof row.metadata==="object"&&!Array.isArray(row.metadata)?cloneData(row.metadata):{};
   const payload=row.archived_at?null:{
    category_local_id:localId,
@@ -211,6 +214,7 @@ function cloudBuildRemoteSnapshot(rows){
    overrides:row.overrides&&typeof row.overrides==="object"&&!Array.isArray(row.overrides)?cloneData(row.overrides):{},
    metadata
   };
+  if(tables.recurrences.has(row.legacy_id||row.id))throw new Error("Identifiant distant dupliqué : recurrences");
   tables.recurrences.set(row.legacy_id||row.id,cloudRemoteEntry(row,payload));
  }
  return {tables,categoryUuidToLocal,categoryLocalToUuid};
@@ -229,9 +233,9 @@ async function cloudFetchRemoteSyncSnapshot(ctx=cloudContext()){
 }
 
 function cloudBaselineFromRemote(remote){
- const tables={};
+ const tables=Object.create(null);
  for(const table of CLOUD_SYNC_TABLES){
-  tables[table]={};
+  tables[table]=Object.create(null);
   for(const [key,entry] of remote.tables[table])tables[table][key]={
    id:entry.id,
    updatedAt:entry.updatedAt,
@@ -350,8 +354,13 @@ function cloudRaceError(table,key){
  error.key=key;
  return error;
 }
-function cloudSetConflict(conflicts){
- cloudSyncConflict={conflicts:conflicts||[],at:new Date().toISOString()};
+function cloudConflictReview(local,remote,conflicts){
+ const sorted=[...conflicts].sort((a,b)=>(a.table+"|"+a.key+"|"+a.field).localeCompare(b.table+"|"+b.key+"|"+b.field));
+ const entries=sorted.map(({table,key,field})=>({table,key,field,local:cloudPayload(local.tables[table]?.get(key)),remote:cloudPayload(remote.tables[table]?.get(key)),version:remote.tables[table]?.get(key)?.updatedAt||null}));
+ return JSON.stringify(cloudStableValue(entries));
+}
+function cloudSetConflict(conflicts,review=null){
+ cloudSyncConflict={conflicts:conflicts||[],review,at:new Date().toISOString()};
  cloudUnsyncedSession=true;
  setCloudStatus("Conflit de synchronisation","error");
  cloudRenderConflictUi();
@@ -573,10 +582,14 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
    }
   }
 
-  const plan=cloudBuildSyncPlan(local,remote,baseline,conflictPreference);
-  if(plan.conflicts.length&&!conflictPreference){
-   cloudSetConflict(plan.conflicts);
-   throw cloudConflictError(plan.conflicts);
+  let plan=cloudBuildSyncPlan(local,remote,baseline);
+  if(plan.conflicts.length){
+   const review=cloudConflictReview(local,remote,plan.conflicts);
+   if(!conflictPreference||cloudSyncConflict?.review!==review||cloudSyncDigest()!==digest){
+    cloudSetConflict(plan.conflicts,review);
+    throw cloudConflictError(plan.conflicts);
+   }
+   plan=cloudBuildSyncPlan(local,remote,baseline,conflictPreference);
   }
 
   // Incident 16 novembre : empêcher qu'un état local incomplet archive massivement le cloud.
