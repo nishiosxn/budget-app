@@ -362,7 +362,8 @@ test("T5 transition: old clients remain readable but cannot write after controll
  console.log("PASS transition: 1203 complete rows, legacy write and upsert blocked, candidate writes, six historical triggers retained.");
  // T6 rollback exercise: preserve every committed row, fail closed for stale and current clients.
  const tablesToProtect=["households","household_members","household_invites","categories","budgets","transactions","recurrences","account_opening_balances"];
- const allRows=()=>sql("select jsonb_build_object("+tablesToProtect.map(t=>lit(t)+",(select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text),'[]'::jsonb) from public."+t+" x)").join(",")+")");
+ // Compare every row and column in canonical JSON order without exporting large test payloads.
+ const allRows=()=>sql("select jsonb_build_object("+tablesToProtect.map(t=>lit(t)+",(select jsonb_build_object('count',count(*),'sha256',encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text),'[]'::jsonb)::text,'UTF8')),'hex')) from public."+t+" x)").join(",")+")");
  const candidateSQL=new URL("../t5-recipe/transition-candidate.sql",import.meta.url).pathname;
  const freezeSQL=new URL("../t6-release/freeze-candidate.sql",import.meta.url).pathname;
  const apply=file=>execFileSync("psql",[stack.DB_URL,"-X","-v","ON_ERROR_STOP=1","-f",file],{encoding:"utf8"});
