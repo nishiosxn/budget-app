@@ -9,15 +9,15 @@ function stopCloudRealtime(){
  cloudRealtimeChannel=null;
 }
 function scheduleCloudRealtimeReload(){
- if(Date.now()<cloudIgnoreRealtimeUntil||cloudPushInProgress)return;
- if(typeof cloudSyncConflict!=="undefined"&&cloudSyncConflict){
-  setCloudStatus("Conflit de synchronisation · action requise","error");
-  return;
- }
+ const ctx=cloudContext();
+ if(!cloudContextCurrent(ctx))return;
  clearTimeout(cloudRealtimeTimer);
  cloudRealtimeTimer=setTimeout(async()=>{
-  if(!cloudSession||!activeHouseholdId||cloudPushInProgress)return;
-  if(typeof cloudSyncDigest==="function"&&cloudSyncDigest()!==cloudLastSyncedDigest){
+  cloudRealtimeTimer=null;
+  if(!cloudContextCurrent(ctx)||!cloudSyncReady||!navigator.onLine)return;
+  if(cloudPushInProgress||typeof cloudOpeningWriteInProgress!=="undefined"&&cloudOpeningWriteInProgress){scheduleCloudRealtimeReload();return}
+  if(cloudSyncConflict){setCloudStatus("Conflit de synchronisation · action requise","error");return}
+  if(cloudHasPendingChanges()){
    setCloudStatus("Modification locale prioritaire…","syncing");
    queueCloudSync();
    return;
@@ -26,6 +26,7 @@ function scheduleCloudRealtimeReload(){
    setCloudStatus("Mise à jour reçue…","syncing");
    await cloudLoadState();
   }catch(error){
+   if(!cloudContextCurrent(ctx))return;
    console.error("Cloud realtime reload",error);
    setCloudStatus("Erreur Realtime · réessayer","error");
   }
@@ -34,20 +35,23 @@ function scheduleCloudRealtimeReload(){
 function startCloudRealtime(){
  stopCloudRealtime();
  if(!cloudClient||!activeHouseholdId)return;
+ const ctx=cloudContext();
+ const reload=()=>{if(cloudContextCurrent(ctx))scheduleCloudRealtimeReload()};
  const householdFilter=`id=eq.${activeHouseholdId}`;
  const memberFilter=`household_id=eq.${activeHouseholdId}`;
  cloudRealtimeChannel=cloudClient.channel(`household-${activeHouseholdId}`)
-  .on("postgres_changes",{event:"*",schema:"public",table:"households",filter:householdFilter},scheduleCloudRealtimeReload)
-  .on("postgres_changes",{event:"*",schema:"public",table:"household_members",filter:memberFilter},scheduleCloudRealtimeReload)
-  .on("postgres_changes",{event:"*",schema:"public",table:"categories",filter:memberFilter},scheduleCloudRealtimeReload)
-  .on("postgres_changes",{event:"*",schema:"public",table:"budgets",filter:memberFilter},scheduleCloudRealtimeReload)
-  .on("postgres_changes",{event:"*",schema:"public",table:"transactions",filter:memberFilter},scheduleCloudRealtimeReload)
-  .on("postgres_changes",{event:"*",schema:"public",table:"recurrences",filter:memberFilter},scheduleCloudRealtimeReload)
-  .on("postgres_changes",{event:"*",schema:"public",table:"account_opening_balances",filter:memberFilter},scheduleCloudRealtimeReload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"households",filter:householdFilter},reload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"household_members",filter:memberFilter},reload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"categories",filter:memberFilter},reload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"budgets",filter:memberFilter},reload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"transactions",filter:memberFilter},reload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"recurrences",filter:memberFilter},reload)
+  .on("postgres_changes",{event:"*",schema:"public",table:"account_opening_balances",filter:memberFilter},reload)
   .subscribe(status=>{
+   if(!cloudContextCurrent(ctx))return;
    if(status==="SUBSCRIBED"){
     if(typeof cloudSyncConflict!=="undefined"&&cloudSyncConflict)setCloudStatus("Conflit de synchronisation · action requise","error");
-    else setCloudStatus("Synchronisé","ok");
+    else if(cloudSyncReady)scheduleCloudRealtimeReload();
    }else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
     setCloudStatus("Realtime interrompu · réessayer","error");
    }
@@ -56,13 +60,6 @@ function startCloudRealtime(){
 
 
 window.addEventListener("focus",()=>{
- if(!cloudSession||!activeHouseholdId||!cloudSyncReady||!navigator.onLine||cloudPushInProgress)return;
- if(typeof cloudUnsyncedSession!=="undefined"&&cloudUnsyncedSession){
-  queueCloudSync();
-  return;
- }
- cloudLoadState().catch(error=>{
-  console.error("Cloud focus refresh",error);
-  setCloudStatus("Erreur de synchronisation · réessayer","error");
- });
+ if(!cloudSession||!activeHouseholdId||!cloudSyncReady||!navigator.onLine)return;
+ scheduleCloudRealtimeReload();
 });
