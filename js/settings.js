@@ -87,8 +87,7 @@ function openSettings(){
  fillAppearanceSettings();
  if(typeof updateCloudAccountUi==="function")updateCloudAccountUi();
  if(typeof updateCloudHouseholdUi==="function")updateCloudHouseholdUi();
- settingsBackdrop.classList.add("open");
- settingsBackdrop.setAttribute("aria-hidden","false");
+ window.SmartBudgetPolish?.openSettings();
 }
 function closeSettings(){
  if(typeof cancelAppearanceCustomPicker==="function")cancelAppearanceCustomPicker(settingsAppearancePicker);
@@ -96,12 +95,11 @@ function closeSettings(){
  settingsAppearanceDraft=null;
  settingsAppearanceOriginal=null;
  settingsAppearanceSaved=true;
- settingsBackdrop.classList.remove("open");
- settingsBackdrop.setAttribute("aria-hidden","true");
+ window.SmartBudgetPolish?.closeSettings();
 }
 document.getElementById("settingsBtn").addEventListener("click",openSettings);
 document.getElementById("closeSettings").addEventListener("click",closeSettings);
-settingsBackdrop.addEventListener("click",e=>{if(e.target===settingsBackdrop)closeSettings()});
+
 
 function reloadUiFromState(){
  applyCategoryState();ensureMonthAvailable(state.selectedMonth);

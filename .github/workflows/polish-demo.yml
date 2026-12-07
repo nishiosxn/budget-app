@@ -1,0 +1,46 @@
+name: Smart Budget polish — isolated visual recipe
+on:
+  push:
+    branches: [work/v3.1-polish]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check js/polish.js
+          node --check js/ui.js
+          node --check js/settings.js
+          node --check js/tracking.js
+          npm install --no-save --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Browser isolation and visual checks
+        env:
+          BROWSER: ${{ matrix.browser }}
+          VISUAL_OUT: ${{ runner.temp }}/polish-visual
+        run: node --test scripts/polish-demo-browser.mjs
+      - name: Build isolated package
+        if: matrix.browser == 'chromium'
+        run: node scripts/prepare-polish-demo.mjs "$RUNNER_TEMP/smart-budget-polish"
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chromium'
+        with:
+          name: smart-budget-polish
+          path: ${{ runner.temp }}/smart-budget-polish/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: polish-visual-${{ matrix.browser }}
+          path: ${{ runner.temp }}/polish-visual/
+          if-no-files-found: warn

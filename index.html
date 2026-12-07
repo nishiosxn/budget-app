@@ -17,31 +17,34 @@
   <link rel="stylesheet" href="css/mobile-ui.css?v=20261116-v28a" />
   <link rel="stylesheet" href="css/history-filters.css?v=20261117-ios-focus" />
   <link rel="stylesheet" href="css/subscriptions-overview.css?v=20261116-v29b" />
-  <link rel="stylesheet" href="css/motion.css?v=20261117-v30c" />
+  <link rel="stylesheet" href="css/motion.css?v=rc2-motion" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
+<link rel="stylesheet" href="css/category-distribution.css?v=polish3" />
+<link rel="stylesheet" href="css/polish.css?v=rc2-unslop-final-1" />
 </head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
 <div class="app">
   <main class="shell">
-    <header class="topbar">
+    <header class="topbar nav-row dashboard-header">
       <div class="brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div class="brand-copy"><h1 id="householdTitle">Budget foyer</h1><p>Simple, partagé, sans prise de tête.</p></div></div>
+      <nav class="tabs" aria-label="Navigation principale">
+        <button class="tab active" data-tab="overview" aria-controls="overview" aria-current="page">Vue d'ensemble</button>
+        <button class="tab" data-tab="categories" aria-controls="categories">Catégories</button>
+        <button class="tab" data-tab="history" aria-controls="history">Historique</button>
+        <button class="tab" data-tab="tracking" aria-controls="tracking">Suivi</button>
+      </nav>
       <div class="nav-cloud-tools topbar-cloud-tools">
         <span id="cloudSyncStatus" class="cloud-sync-status" data-state="idle" role="status" aria-live="polite">Connexion…</span>
         <button id="cloudForceSyncBtn" class="cloud-force-sync" type="button" aria-label="Forcer l’envoi de cette session" title="Forcer l’envoi de toutes les données de cette session" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>
         </button>
-        <button id="settingsBtn" class="settings-trigger" type="button" aria-label="Paramètres et données" title="Paramètres et données"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.36a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.64 8.94a1.7 1.7 0 0 0-.34-1.88L4.24 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.06 4.64a1.7 1.7 0 0 0 1.88-.34L17 4.24 19.83 7l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
+        <button id="quickThemeBtn" class="settings-trigger" type="button" aria-label="Changer le thème" title="Changer le thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg></button><button id="settingsBtn" class="settings-trigger" type="button" aria-label="Paramètres et données" title="Paramètres et données"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.36a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.64 8.94a1.7 1.7 0 0 0-.34-1.88L4.24 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.06 4.64a1.7 1.7 0 0 0 1.88-.34L17 4.24 19.83 7l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
       </div>
     </header>
 
-    <div class="nav-row">
-      <div class="tabs">
-        <button class="tab active" data-tab="overview">Vue d'ensemble</button>
-        <button class="tab" data-tab="categories">Catégories</button>
-        <button class="tab" data-tab="history">Historique</button>
-        <button class="tab" data-tab="tracking">Suivi</button>
-      </div>
+    <div class="dashboard-toolbar" data-view="overview">
+      <div class="dashboard-title-group"><h2 class="dashboard-page-title" id="dashboardPageTitle" tabindex="-1">Vue d’ensemble</h2><span class="dashboard-settings-version" data-app-version></span></div>
       <div class="top-actions nav-primary-actions">
         <div class="month-nav" aria-label="Navigation entre les mois">
           <button id="prevMonth" class="month-arrow" type="button" aria-label="Mois précédent" title="Mois précédent">
@@ -57,44 +60,44 @@
       </div>
     </div>
 
-    <section id="overview" class="view active">
+    <section id="overview" class="view active"><section class="polish-assistant" aria-label="Smart Assistant"><form id="polishAssistantForm"><span class="polish-assistant-mark" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z"/></svg></span><label class="polish-sr" for="polishAssistantInput">Smart Assistant</label><input id="polishAssistantInput" placeholder="Smart Assistant — Que souhaites-tu faire ?" autocomplete="off" maxlength="1600"><button id="polishMic" type="button" aria-label="Dicter" title="Dicter"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button><button type="submit" class="polish-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><p id="polishVoiceStatus" class="polish-sr" role="status"></p><div id="polishAssistantResult" aria-live="polite" hidden></div></section>
       <div class="hero-grid">
         <article class="card balance-card">
           <div class="balance-main">
-            <div class="eyebrow">Reste disponible ce mois</div>
+            <div class="eyebrow">Reste réel du mois</div>
             <div class="balance" id="balanceValue">0,00 <small>€</small></div>
-            <div class="balance-summary" id="balanceSummary">0 € de revenus · 0 € de sorties</div>
+            <div class="sb-balance-plan" id="sbBalancePlan"></div><div class="balance-summary" id="balanceSummary">Revenus reçus : 0 €</div><div class="sb-actual-allocation" id="sbActualAllocation"></div><div class="sb-shared-saving-note" id="sbSharedSavingNote" hidden></div>
           </div>
           <div class="balance-people" aria-label="Reste réel par personne">
             <div class="balance-person">
-              <span class="balance-person-name" data-person-label="B">Personne 1</span>
+              <div class="sb-balance-person-heading"><span class="sb-balance-avatar" data-person-avatar="B" aria-hidden="true">B</span><span class="balance-person-name" data-person-label="B">Personne 1</span></div>
               <strong id="balanceRestB">0 €</strong>
-              <small>reste réel</small>
+              
             </div>
             <div class="balance-person" data-household-person="A">
-              <span class="balance-person-name" data-person-label="A">Personne 2</span>
+              <div class="sb-balance-person-heading"><span class="sb-balance-avatar" data-person-avatar="A" aria-hidden="true">A</span><span class="balance-person-name" data-person-label="A">Personne 2</span></div>
               <strong id="balanceRestA">0 €</strong>
-              <small>reste réel</small>
+              
             </div>
           </div>
         </article>
         <div class="kpi-stack">
-          <article class="card kpi"><div class="kpi-label"><span class="dot in"></span>Revenus</div><div class="kpi-value" id="incomeTotal">0 €</div><div class="kpi-sub" id="incomePlanned">Prévu 0 €</div></article>
-          <article class="card kpi"><div class="kpi-label"><span class="dot out"></span>Dépenses</div><div class="kpi-value" id="expenseTotal">0 €</div><div class="kpi-sub" id="expensePlanned">Budget 0 €</div></article>
-          <article class="card kpi"><div class="kpi-label">Épargne <span data-person-label="B">Personne 1</span></div><div class="kpi-value" id="saveB">0 €</div><div class="kpi-sub savings-sub"><span>Cumul</span><strong id="saveBCumulative">0 €</strong></div></article>
-          <article class="card kpi" data-household-person="A"><div class="kpi-label">Épargne <span data-person-label="A">Personne 2</span></div><div class="kpi-value" id="saveA">0 €</div><div class="kpi-sub savings-sub"><span>Cumul</span><strong id="saveACumulative">0 €</strong></div></article>
+          <article class="card kpi"><div class="kpi-label"><span class="dot in"></span>Revenus</div><div class="kpi-value" id="incomeTotal">0 €</div><div class="kpi-sub" id="incomePlanned">Prévu 0 €</div><div id="sbKpiIncome" class="sb-kpi-progress"></div></article>
+          <article class="card kpi"><div class="kpi-label"><span class="dot out"></span>Dépenses</div><div class="kpi-value" id="expenseTotal">0 €</div><div class="kpi-sub" id="expensePlanned">Budget 0 €</div><div id="sbKpiExpense" class="sb-kpi-progress"></div></article>
+          <article class="card kpi"><div class="kpi-label">Épargne <span data-person-label="B">Personne 1</span></div><div class="kpi-value" id="saveB">0 €</div><div id="sbKpiSavingB" class="sb-kpi-progress"></div><div class="kpi-sub savings-sub"><span>Cumul enregistré</span><strong id="saveBCumulative">0 €</strong></div></article>
+          <article class="card kpi" data-household-person="A"><div class="kpi-label">Épargne <span data-person-label="A">Personne 2</span></div><div class="kpi-value" id="saveA">0 €</div><div id="sbKpiSavingA" class="sb-kpi-progress"></div><div class="kpi-sub savings-sub"><span>Cumul enregistré</span><strong id="saveACumulative">0 €</strong></div></article>
         </div>
       </div>
 
-      <div class="section-head"><h2>Répartition du mois</h2><span>Solde après répartition des montants réels</span></div>
+      <div class="section-head"><h2>Comptes individuels</h2><span>Solde bancaire estimé</span></div>
       <div class="people">
         <article class="card person">
-          <div class="person-top"><div><div class="person-name" data-person-label="B">Personne 1</div><button class="person-opening" type="button" data-edit-opening-balance="B">Solde initial <strong id="openingBValue">—</strong></button></div><div class="avatar" data-person-avatar="B">1</div></div>
-          <div class="person-rest" id="accountBalanceB">—</div><div class="person-balance-label">Solde du compte</div><div class="person-caption" id="personBDetail">Renseigne le solde initial pour calculer ce montant.</div>
+          <div class="person-top budget-card-head"><span class="person-balance-label">Compte courant</span><div class="polish-person"><span class="person-name" data-person-label="B">Personne 1</span><div class="avatar" data-person-avatar="B">1</div></div></div>
+          <div class="person-rest" id="accountBalanceB">—</div><button class="person-opening" type="button" data-edit-opening-balance="B">Solde initial <strong id="openingBValue">—</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><div class="person-caption" id="personBDetail">Renseigne le solde initial pour calculer ce montant.</div>
         </article>
         <article class="card person" data-household-person="A">
-          <div class="person-top"><div><div class="person-name" data-person-label="A">Personne 2</div><button class="person-opening" type="button" data-edit-opening-balance="A">Solde initial <strong id="openingAValue">—</strong></button></div><div class="avatar" data-person-avatar="A">2</div></div>
-          <div class="person-rest" id="accountBalanceA">—</div><div class="person-balance-label">Solde du compte</div><div class="person-caption" id="personADetail">Renseigne le solde initial pour calculer ce montant.</div>
+          <div class="person-top budget-card-head"><span class="person-balance-label">Compte courant</span><div class="polish-person"><span class="person-name" data-person-label="A">Personne 2</span><div class="avatar" data-person-avatar="A">2</div></div></div>
+          <div class="person-rest" id="accountBalanceA">—</div><button class="person-opening" type="button" data-edit-opening-balance="A">Solde initial <strong id="openingAValue">—</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><div class="person-caption" id="personADetail">Renseigne le solde initial pour calculer ce montant.</div>
         </article>
       </div>
 
@@ -102,23 +105,23 @@
       <div class="budget-sections" id="sectionCards"></div>
 
       <div class="two-col section">
-        <div><div class="section-head"><h2>À surveiller</h2><span>Budgets proches ou dépassés</span></div><article class="card list-card" id="topCategories"></article></div>
-        <div><div class="section-head"><h2>Derniers mouvements</h2><span id="transactionCount">0 opération</span></div><article class="card list-card" id="recentTransactions"></article></div>
+        <div><article class="card list-card"><header class="sb-list-head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 18H2zM12 9v5m0 3h.01"/></svg>À surveiller</h2><button class="sb-list-link" type="button" data-sb-overview-tab="categories">Catégories <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header><div id="topCategories"></div></article></div>
+        <div><article class="card list-card"><header class="sb-list-head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Derniers mouvements</h2><button class="sb-list-link" type="button" data-sb-overview-tab="history">Tout voir <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header><span id="transactionCount" hidden></span><div id="recentTransactions"></div></article></div>
       </div>
     </section>
 
-    <section id="categories" class="view"><section class="card subscriptions-panel" id="subscriptionsOverview" aria-label="Abonnements et récurrences du mois"></section><div class="category-layout" id="categoryGrid"></div></section>
+    <section id="categories" class="view"><section id="categoryDistribution" class="card budget-distribution" aria-label="Répartition des budgets"></section><div id="polishCategoryFilter"></div><div class="category-layout" id="categoryGrid"></div></section>
     <section id="history" class="view">
       <div class="card history-toolbar" role="search" aria-label="Recherche et filtres d'historique">
         <div class="history-toolbar-title">
-          <h2>Historique des opérations</h2>
+          <h2>Historique</h2><button id="polishFilterToggle" type="button" aria-label="Filtres et tri" aria-expanded="false" title="Filtres et tri"><svg viewBox="0 0 24 24"><path d="M4 6h16M8 3v6M4 12h16M16 9v6M4 18h16M10 15v6"/></svg></button>
           <span id="historyResultsCount" aria-live="polite">0 opération</span>
         </div>
         <label class="history-filter-field history-search-field" for="historySearch">
-          <span>Rechercher</span>
-          <input id="historySearch" type="search" placeholder="Libellé, catégorie, bénéficiaire…" autocomplete="off" />
+          <span class="polish-sr">Rechercher</span>
+          <input id="historySearch" type="search" placeholder="Rechercher une opération" autocomplete="off" />
         </label>
-        <div class="history-filter-fields">
+        <div class="history-filter-fields" id="polishHistoryFilters" hidden>
           <label class="history-filter-field" for="historyTypeFilter">
             <span>Type</span>
             <select id="historyTypeFilter"><option value="all">Tous les types</option><option value="expense">Dépenses</option><option value="income">Revenus</option><option value="saving">Épargne</option></select>
@@ -138,7 +141,7 @@
         </div>
         <button id="historyResetFilters" type="button" class="history-reset-filters" hidden>Effacer les filtres</button>
       </div>
-      <article class="card history-card" id="historyList"></article>
+      <article class="history-card" id="historyList"></article>
     </section>
 
     <section id="tracking" class="view">
@@ -179,6 +182,58 @@
         <div id="trackingMonths" class="tracking-months"></div>
       </article>
     </section>
+<section id="settingsBackdrop" class="view polish-settings" aria-labelledby="dashboardPageTitle"><button id="closeSettings" type="button" hidden aria-hidden="true" tabindex="-1">Fermer</button><div class="polish-settings-grid"><nav aria-label="Rubriques des paramètres" class="card polish-settings-nav"><button type="button" data-polish-settings="account" aria-current="page">Compte et accès<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="household" aria-current="false">Foyer<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="appearance" aria-current="false">Apparence<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="assistant" aria-current="false">Smart Assistant<span aria-hidden="true">›</span></button><button type="button" data-polish-settings="backup" aria-current="false">Sauvegarde des données<span aria-hidden="true">›</span></button></nav><div class="polish-settings-content"><section class="card polish-setting-panel" data-polish-panel="account"><h3>Compte et accès</h3>
+      <div class="cloud-account-card">
+        <div><span>FOYER PARTAGÉ</span><strong id="cloudActiveHousehold">Aucun foyer</strong></div>
+        <div><span>ACCÈS</span><strong id="cloudAccountEmail">Non connecté</strong></div>
+        <button id="cloudCreateInviteBtn" class="btn btn-income" type="button">Copier un lien d’invitation</button>
+        <a class="btn btn-ghost cloud-admin-link" href="admin/">Administration</a>
+        <button id="cloudSignOutBtn" class="btn btn-ghost" type="button">Se déconnecter</button>
+      </div>
+      </section><section class="card polish-setting-panel" data-polish-panel="household" hidden><h3>Foyer</h3><div class="settings-household">
+        <div class="field">
+          <label>MODE DU FOYER</label>
+          <div class="household-mode-switch" role="group" aria-label="Choisir le mode du foyer">
+            <button id="settingsModeSolo" type="button" data-household-mode="solo">Seul</button>
+            <button id="settingsModeCouple" type="button" data-household-mode="couple">À deux</button>
+          </div>
+        </div>
+        <div class="field"><label for="settingsHouseholdName">NOM DU FOYER</label><input id="settingsHouseholdName" class="category-form-input" type="text" maxlength="60"></div>
+        <div class="settings-name-grid">
+          <div class="field"><label id="settingsPersonBLabel" for="settingsPersonB">PERSONNE 1</label><input id="settingsPersonB" class="category-form-input" type="text" maxlength="40"></div>
+          <div class="field" id="settingsPersonAField"><label for="settingsPersonA">PERSONNE 2</label><input id="settingsPersonA" class="category-form-input" type="text" maxlength="40"></div>
+        </div>
+        <button id="saveHouseholdBtn" class="btn btn-income" type="button">Enregistrer le foyer</button>
+      </div>
+      </section><section class="card polish-setting-panel" data-polish-panel="appearance" hidden><h3>Apparence</h3><div class="polish-theme-row"><label for="budgetTheme">Thème</label><select id="budgetTheme"><option value="light">Clair</option><option value="dark">Sombre</option><option value="system">Système</option></select></div><div class="settings-appearance">
+        <div class="settings-appearance-head">
+          <div><span>APPARENCE</span><strong>Personnaliser mon interface</strong></div>
+          <p>La couleur et la police sont personnelles à ton compte et ne modifient pas l’affichage des autres membres du foyer.</p>
+        </div>
+        <div id="settingsAppearancePicker"></div>
+        <button id="saveAppearanceBtn" class="btn btn-income" type="button">Enregistrer l’apparence</button>
+      </div>
+      </section><section class="card polish-setting-panel" data-polish-panel="assistant" hidden><h3>Smart Assistant</h3><label class="polish-option"><span>Afficher dans la vue d'ensemble</span><input id="polishAssistantEnabled" type="checkbox" checked></label><p>Maquette : commandes locales fictives et validation manuelle. Aucun service IA externe.</p></section><section class="card polish-setting-panel" data-polish-panel="backup" hidden><h3>Sauvegarde des données</h3><p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
+      <div id="cloudConflictCard" class="cloud-conflict-card" hidden>
+        <div>
+          <strong>Conflit de synchronisation</strong>
+          <p id="cloudConflictDetail">Des modifications locales et distantes doivent être réconciliées.</p>
+        </div>
+        <div class="cloud-conflict-actions">
+          <button id="cloudConflictKeepLocal" class="btn btn-income" type="button">Garder mes modifications</button>
+          <button id="cloudConflictKeepRemote" class="btn btn-ghost" type="button">Garder la version cloud</button>
+        </div>
+      </div>
+      <div class="settings-actions">
+        <button id="migrateLocalBtn" class="btn btn-ghost" type="button">Migrer une ancienne version locale</button>
+        <button id="exportBtn" class="btn btn-ghost" type="button">Exporter une sauvegarde</button>
+        <button id="importBtn" class="btn btn-ghost" type="button">Importer une sauvegarde</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
+      <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
+      <div class="settings-version">V3.1 <span>RC2 · Synchronisation cloud directe</span></div>
+</section></div></div></section>
   </main>
 
   <nav class="mobile-bottom-nav" aria-label="Navigation principale mobile">
@@ -204,16 +259,14 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head"><div><h3 id="modalTitle">Ajouter</h3><div id="modalKind" class="modal-kind"></div></div><button class="close" id="closeModal" aria-label="Fermer">×</button></div>
     <div class="amount-wrap">
-      <div class="amount-stepper" aria-label="Ajuster le montant"><button type="button" class="amount-step" id="amountUp" aria-label="Augmenter le montant">+</button><button type="button" class="amount-step" id="amountDown" aria-label="Diminuer le montant">−</button></div>
-      <input id="amountInput" class="amount-input" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00">
-      <span class="euro">€</span>
+      <button type="button" class="amount-step" id="amountDown" aria-label="Diminuer le montant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><div class="rc2-amount-center"><input id="amountInput" class="amount-input" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" aria-label="Montant en euros"><span class="euro">€</span></div><button type="button" class="amount-step" id="amountUp" aria-label="Augmenter le montant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
     </div>
     <div class="field"><label for="transactionLabel">LIBELLÉ <span style="font-weight:600">(FACULTATIF)</span></label><input id="transactionLabel" class="category-form-input transaction-label" type="text" maxlength="70" placeholder="Ex. Courses Lidl, salaire, restaurant…"></div>
     <div class="field"><label for="transactionDateInput">DATE DE L’OPÉRATION</label><input id="transactionDateInput" class="category-form-input" type="date" required></div>
     <div class="field"><label id="ownerSwitchLabel">QUI A PAYÉ ?</label><div id="ownerSwitch" class="owner-switch" role="group" aria-label="Attribuer l'opération"><button type="button" class="owner-option active" data-owner="common">À deux</button><button type="button" class="owner-option" data-owner="B" data-person-label="B">Personne 1</button><button type="button" class="owner-option" data-owner="A" data-person-label="A">Personne 2</button></div></div>
     <div class="field"><label for="categorySelect">CATÉGORIE</label><div class="select-wrap"><select id="categorySelect" class="category-select"></select><div class="custom-select" data-select="categorySelect"><button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false"><span class="custom-select-value">Choisir une catégorie</span><span class="custom-select-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span></button><div class="custom-select-menu" role="listbox"><div class="custom-select-scroll"></div></div></div></div></div>
     <div class="field" id="transactionScopeField"><label>PÉRIODE</label><div class="owner-switch plan-scope-switch" role="group" aria-label="Période de l’opération"><button type="button" class="owner-option active" data-transaction-scope="month">Ce mois seulement</button><button type="button" class="owner-option" data-transaction-scope="forward">À partir de ce mois</button></div><div class="scope-hint" id="transactionScopeHint">Cette opération sera comptée uniquement sur le mois affiché.</div></div>
-    <button id="saveTransaction" class="btn btn-expense save" disabled>Ajouter</button>
+    <div class="rc2-modal-footer"><button id="cancelTransaction" class="btn btn-ghost" type="button">Annuler</button><button id="saveTransaction" class="btn btn-expense save" disabled>Ajouter</button></div>
   </div>
 </div>
 
@@ -225,8 +278,16 @@
     <div class="field" id="categoryOwnerField" style="display:none"><label id="categoryOwnerLabel">ATTRIBUTION</label><div id="categoryOwnerSwitch" class="owner-switch" role="group" aria-label="Attribuer ce champ"><button type="button" class="owner-option active" data-category-owner="common">À deux</button><button type="button" class="owner-option" data-category-owner="B" data-person-label="B">Personne 1</button><button type="button" class="owner-option" data-category-owner="A" data-person-label="A">Personne 2</button></div></div>
     <div class="field"><label id="categoryAmountLabel" for="categoryBudgetInput">MONTANT PRÉVU</label><div class="budget-input-wrap"><input id="categoryBudgetInput" class="category-form-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"><span class="currency-suffix">€</span></div></div>
     <div class="field" id="categoryPlanScopeField" style="display:none"><label>APPLIQUER CE PRÉVU</label><div class="owner-switch plan-scope-switch" role="group" aria-label="Période du budget prévu"><button type="button" class="owner-option" data-plan-scope="month">Ce mois seulement</button><button type="button" class="owner-option active" data-plan-scope="forward">À partir de ce mois</button></div><div class="scope-hint" id="categoryPlanScopeHint">Les mois précédents restent inchangés.</div></div>
-    <button id="saveCategoryEdit" class="btn btn-income save">Enregistrer</button>
+    <div id="rc2CategoryActions" class="rc2-editor-actions" hidden><button type="button" data-rc2-category-action="actual"><span>Modifier le réel</span><span aria-hidden="true">›</span></button><button type="button" data-rc2-category-action="align" id="rc2AlignActual"><span>Mettre le réel au prévu</span><span aria-hidden="true">›</span></button><button type="button" data-rc2-category-action="delete" class="danger"><span>Supprimer la catégorie</span><span aria-hidden="true">›</span></button></div><div class="rc2-modal-footer"><button id="cancelCategoryEdit" type="button" class="btn btn-ghost">Annuler</button><button id="saveCategoryEdit" class="btn btn-income save">Enregistrer</button></div>
   </div>
+</div>
+
+<div id="rc2QuickBackdrop" class="modal-backdrop" aria-hidden="true">
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rc2QuickTitle">
+  <div class="modal-head"><div><h3 id="rc2QuickTitle">Réinitialiser le réel</h3><div id="rc2QuickKind" class="modal-kind"></div></div><button id="rc2QuickClose" type="button" class="close" aria-label="Fermer">×</button></div>
+  <p id="rc2QuickCopy" class="rc2-quick-copy"></p>
+  <div class="rc2-quick-choices"><button id="rc2QuickCancel" type="button" class="btn btn-ghost">Annuler</button><button id="rc2QuickRemoveFill" type="button" class="btn btn-delete-all">Réinitialiser</button><button id="rc2QuickAlign" type="button" class="btn btn-income" hidden>Confirmer</button></div>
+ </div>
 </div>
 
 <div id="categoryDeleteBackdrop" class="modal-backdrop" aria-hidden="true">
@@ -275,67 +336,10 @@
   </div>
 </div>
 
-<div id="settingsBackdrop" class="modal-backdrop" aria-hidden="true">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-head"><div><h3 id="settingsTitle">Paramètres & données</h3><div class="modal-kind">Budget foyer · V3.0</div></div><button class="close" id="closeSettings" aria-label="Fermer">×</button></div>
-    <div class="settings-modal-body">
-      <div class="cloud-account-card">
-        <div><span>FOYER PARTAGÉ</span><strong id="cloudActiveHousehold">Aucun foyer</strong></div>
-        <div><span>ACCÈS</span><strong id="cloudAccountEmail">Non connecté</strong></div>
-        <button id="cloudCreateInviteBtn" class="btn btn-income" type="button">Copier un lien d’invitation</button>
-        <a class="btn btn-ghost cloud-admin-link" href="admin/">Administration</a>
-        <button id="cloudSignOutBtn" class="btn btn-ghost" type="button">Se déconnecter</button>
-      </div>
-      <div class="settings-household">
-        <div class="field">
-          <label>MODE DU FOYER</label>
-          <div class="household-mode-switch" role="group" aria-label="Choisir le mode du foyer">
-            <button id="settingsModeSolo" type="button" data-household-mode="solo">Seul</button>
-            <button id="settingsModeCouple" type="button" data-household-mode="couple">À deux</button>
-          </div>
-        </div>
-        <div class="field"><label for="settingsHouseholdName">NOM DU FOYER</label><input id="settingsHouseholdName" class="category-form-input" type="text" maxlength="60"></div>
-        <div class="settings-name-grid">
-          <div class="field"><label id="settingsPersonBLabel" for="settingsPersonB">PERSONNE 1</label><input id="settingsPersonB" class="category-form-input" type="text" maxlength="40"></div>
-          <div class="field" id="settingsPersonAField"><label for="settingsPersonA">PERSONNE 2</label><input id="settingsPersonA" class="category-form-input" type="text" maxlength="40"></div>
-        </div>
-        <button id="saveHouseholdBtn" class="btn btn-income" type="button">Enregistrer le foyer</button>
-      </div>
-      <div class="settings-appearance">
-        <div class="settings-appearance-head">
-          <div><span>APPARENCE</span><strong>Personnaliser mon interface</strong></div>
-          <p>La couleur et la police sont personnelles à ton compte et ne modifient pas l’affichage des autres membres du foyer.</p>
-        </div>
-        <div id="settingsAppearancePicker"></div>
-        <button id="saveAppearanceBtn" class="btn btn-income" type="button">Enregistrer l’apparence</button>
-      </div>
-      <p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
-      <div id="cloudConflictCard" class="cloud-conflict-card" hidden>
-        <div>
-          <strong>Conflit de synchronisation</strong>
-          <p id="cloudConflictDetail">Des modifications locales et distantes doivent être réconciliées.</p>
-        </div>
-        <div class="cloud-conflict-actions">
-          <button id="cloudConflictKeepLocal" class="btn btn-income" type="button">Garder mes modifications</button>
-          <button id="cloudConflictKeepRemote" class="btn btn-ghost" type="button">Garder la version cloud</button>
-        </div>
-      </div>
-      <div class="settings-actions">
-        <button id="migrateLocalBtn" class="btn btn-ghost" type="button">Migrer une ancienne version locale</button>
-        <button id="exportBtn" class="btn btn-ghost" type="button">Exporter une sauvegarde</button>
-        <button id="importBtn" class="btn btn-ghost" type="button">Importer une sauvegarde</button>
-        <input id="importFile" type="file" accept="application/json,.json" hidden>
-      </div>
-      <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
-      <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
-      <div class="settings-version">V3.0 (préversion) · synchronisation cloud directe · Supabase</div>
-    </div>
-  </div>
-</div>
 
 <div id="onboardingBackdrop" class="onboarding-backdrop" aria-hidden="true">
   <section class="onboarding-panel" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
-    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · V3.0</div><h2 id="onboardingTitle">Importer une ancienne version</h2></div></div>
+    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · <span data-app-version></span></div><h2 id="onboardingTitle">Importer une ancienne version</h2></div></div>
     <p class="onboarding-intro">Retrouve ici une ancienne version locale ou importe une sauvegarde compatible. La création d’un nouveau budget passe désormais uniquement par le builder V2.8.</p>
     <div class="onboarding-card">
       <h3>Migration et sauvegardes</h3>
@@ -350,7 +354,7 @@
 
 <div id="cloudGate" class="cloud-gate" aria-hidden="true">
   <section class="cloud-gate-panel" role="dialog" aria-modal="true" aria-labelledby="cloudGateTitle">
-    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · V3.0</div><h2 id="cloudGateTitle">Budget partagé</h2></div></div>
+    <div class="onboarding-brand"><div class="logo"><svg class="theme-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="currentColor"/><path d="M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z" fill="#F4F5F1"/></svg></div><div><div class="eyebrow">Budget foyer · <span data-app-version></span></div><h2 id="cloudGateTitle">Budget partagé</h2></div></div>
     <div id="cloudLoginView" class="cloud-gate-view" hidden>
       <div class="cloud-auth-tabs" role="tablist" aria-label="Authentification">
         <button id="cloudLoginModeBtn" class="cloud-auth-tab active" type="button" role="tab" aria-selected="true">Connexion</button>
@@ -396,23 +400,22 @@
   </section>
 </div>
 
-<script src="js/config.js" defer></script>
+<script src="js/config.js?v=polish-rc1" defer></script>
 <script src="js/data.js" defer></script>
 <script src="js/storage.js" defer></script>
-<script src="js/appearance.js?v=20261006-v27c" defer></script>
-<script src="js/calculations.js" defer></script>
-<script src="js/ui.js?v=20261116-v29a" defer></script>
+<script src="js/appearance.js?v=polish-rc1" defer></script>
+<script src="js/calculations.js?v=rc2-unslop-final-1" defer></script>
+<script src="js/ui.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
-<script src="js/categories.js" defer></script>
-<script src="js/transactions.js?v=20261116-v29a" defer></script>
-<script src="js/subscriptions-overview.js?v=20261116-v29b" defer></script>
+<script src="js/categories.js?v=rc2-local-reset" defer></script>
+<script src="js/transactions.js?v=rc2-forms-final" defer></script>
 <script src="js/settings.js?v=20261006-v27c" defer></script>
-<script src="js/tracking.js" defer></script>
+<script src="js/tracking.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>
 <script src="js/supabase-client.js?v=20261116-hf1" defer></script>
-<script src="js/motion.js?v=20261117-v30c" defer></script>
+<script src="js/motion.js?v=rc2-motion" defer></script>
   <script src="js/auth.js?v=20261117-v30c" defer></script>
 <script src="js/cloud-household.js?v=20261006-v27a" defer></script>
 <script src="js/account-balances.js" defer></script>
@@ -423,6 +426,10 @@
 <script src="js/cloud-realtime.js" defer></script>
 <script src="js/setup-builder.js?v=20261006-v27c" defer></script>
 <script src="js/pwa.js" defer></script>
+<script src="js/category-distribution.js?v=rc2-unslop-final-1" defer></script>
+<script src="js/category-pointer.js?v=9" defer></script>
+<script src="js/polish.js?v=rc2-unslop-final-1" defer></script>
+<script src="js/assistant-polish-ui.js?v=polish-rc1" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>
 </body>

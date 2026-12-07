@@ -17,7 +17,8 @@ const LEGACY_STORAGE_SOURCES=[
 ];
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const euro=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2}).format(Number(n)||0);
+const euroFormatter=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2});
+const euro=n=>euroFormatter.format(Number(n)||0);
 const escapeHtml=s=>String(s).replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
 const cloneData=value=>JSON.parse(JSON.stringify(value));
 

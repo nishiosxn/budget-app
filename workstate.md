@@ -1,5 +1,17 @@
 # Workstate — Budget foyer
 
+## Stabilisation V3.1 Polish RC1
+
+- Base auditée `60a519b`, branche `work/v3.1-polish`, PR #58. Références de sauvegarde et procédure décrites dans le dossier RC1.
+- Centimes, contrat Assistant local et finitions ciblées intégrés. Les tests Node et navigateur ajoutés couvrent les reproductions principales.
+- La matrice sur `acbe64d` passe dans Chromium, WebKit et Firefox, y compris à 901 px. Les accents noir et blanc sont couverts par des assertions de contraste sur le Suivi et les Catégories depuis `c3db2ad`.
+- L'Assistant reconnaît les dates avant et après le montant, ainsi que les dates relatives simples. Les instructions contenant des dates concurrentes demandent une précision.
+- Supabase jetable sur GitHub Actions. Le contrat synthétique valide Auth, invitation, isolation de deux foyers, rapprochement d'un instantané privé, écritures concurrentes et reconstruction des transactions dans une table temporaire.
+- Lighthouse sur la démo fictive donne 99/100 avant et après. Le stress Chromium sur 5 000 opérations confirme l'ordre et le reflow à 390 px. Le regroupement et les formateurs ont été optimisés.
+- Les métadonnées du schéma stable identifient les six garde-fous historiques et les différences de permissions avec la recette synthétique. Le workflow jetable reproduit les garde-fous et vérifie le refus d'une écriture sans en-tête compatible.
+- Prochaine action : recréer le schéma stable complet à partir d'un export sans données, puis rejouer les parcours connectés et le retour arrière avec un vrai client V3.0.2. Finir la qualification de l'installation PWA et de Safari sur iPhone.
+- [Critères de publication, preuves et procédure de reprise](docs/audit/V3_1_POLISH_RC1.md).
+
 ## Correctif V3.0.2 — formulaires tactiles
 
 - Source : PR #45 fusionnée dans `develop` (`463ae1b4beafbf96fc47d4fc16972dd434a181ea`).
@@ -30,7 +42,7 @@
 ## État
 
 - Dépôt : `nishiosxn/budget-app`
-- Version du code : `V3.0`
+- Version du code : `V3.1`
 - Branche de développement de référence : `develop`
 - Production du code : `main` → V3.0.
 - Publication : `gh-pages`.
@@ -140,3 +152,57 @@ La branche historique `v2.5.1` sert de source à ce lot de migration. Après int
 ## Prochaine action
 
 Faire passer les tests de la PR des sauvegardes, vérifier les avis de sécurité, et laisser la tâche Cron effectuer son premier lancement automatique. Réévaluer ensuite les exports chiffrés hors projet avant d'ajouter une restauration utilisateur.
+
+
+## RC2 publique — qualification en cours
+
+La [Release Candidate RC2](https://nishiosxn.github.io/budget-app/v3.1/rc2/) est publiée dans un chemin indépendant. L'accueil et les Catégories ont été vérifiés dans le navigateur public. Les commandes locales et formulaires modifient un état fictif temporaire. Authentification et synchronisation sont simulées, la dictée est désactivée. Le réseau applicatif est bloqué par CSP et l'origine opaque empêche l'accès au stockage parent. Aucun manifest ni service worker de démonstration n'est enregistré.
+
+La recette de restauration exporte les schémas applicatifs public, auth, private et smart_budget_backups puis les restaure dans une base jetable distincte. Elle compare chaque ligne des huit tables par compte et empreinte. Les résultats se lisent dans le workflow Supabase du dernier commit. Cet exercice ne qualifie pas encore une instance indépendante ni la coexistence des clients réels sur le schéma stable exact.
+
+### Essais physiques à effectuer
+
+- Sur iPhone, vérifier Safari en portrait/paysage, le zoom à 200 %, les champs et le clavier, les graphiques tactiles et les menus.
+- Sur PC, vérifier les cinq pages en clair/sombre et la navigation au clavier.
+- La démonstration ne propose pas l'installation PWA ni la dictée. Ces essais exigent une préversion connectée isolée avec manifest et microphone autorisé.
+
+### Portes encore ouvertes
+
+- Copie fidèle de toutes les permissions par colonne, RPC et contraintes du schéma stable.
+- Coexistence effective V3.0.2 / V3.1, cycle de promotion et retour arrière avec écritures postérieures.
+- Idempotence distante des confirmations Assistant après coupure réseau.
+- Installation PWA, reprise et dictée sur environnement connecté isolé.
+
+La publication en production demeure déconseillée. Le lien de démonstration permet dès maintenant les essais visuels et les modifications temporaires fictives.
+
+
+## RC2 — maquettes finales validées
+
+- Catégories repliables avec crayon uniquement dans les détails, formulaire complet et édition directe d’une opération, identifiant conservé ; récurrence modifiée uniquement pour le mois sélectionné.
+- Formulaires rentrée/dépense : montant central, boutons moins/plus latéraux, surfaces et sélecteurs harmonisés, annulation explicite.
+- Qualification technique connectée distincte ; publication exclusivement RC2 isolée après tests. Production V3.0.2 inchangée.
+
+
+### RC2 — remplissage rapide et réinitialisation validés
+
+Coche à gauche du crayon, alignement immédiat lorsque le réel est inférieur au prévu, confirmation lorsque le réel dépasse le prévu. Au montant exact, la flèche de réinitialisation ouvre deux choix : retirer les ajustements automatiques identifiés par `rc2QuickFill` (si présents), ou ramener le réel du mois à zéro par ajustement comptable sans supprimer l’historique. Annulation ciblée sur les opérations concernées, contrôle du foyer et du mois. La validation statique est désormais exécutée avant publication isolée.
+
+
+### RC2 — vérification visuelle finale
+
+Le commit 7f5cfb9 a six workflows verts et sa provenance est vérifiée sur gh-pages. Inspection des huit captures Chromium des catégories ouvertes et de l’éditeur (390/1440 px, clair/sombre) : boutons contenus dans la catégorie, aucune collision entre crayon et réinitialisation. Deux corrections ciblées en découlent : bouton principal violet en clair également, notification d’annulation non superposée à une modale. Le test du remplissage/remise à zéro utilise désormais une catégorie vide fictive déterministe pour exercer systématiquement la confirmation. Recette du nouveau commit requise avant publication de ce correctif, production inchangée.
+
+
+### RC2 — correction du périmètre de réinitialisation
+
+Deux choix visibles seulement : Annuler / Réinitialiser. Réinitialiser retire uniquement le dernier remplissage automatique de la catégorie du mois affiché, en conservant les opérations manuelles et les autres ajustements, ainsi que le prévu. Si aucun remplissage automatique n’existe, la coche est inactive à 100 %. Pas de remise à zéro globale depuis cette action. Contraste de la croix corrigé au survol. CI et publication isolée à requalifier.
+
+
+### RC2 — requalification de la remise à zéro locale
+
+09487b0 : validation statique, Lighthouse et Supabase isolé réussis ; les trois workflows navigateurs/publication ont échoué sur le contrôle combiné couleur/notification avant le test du pop-up. Renforcement des sélecteurs, masquage immédiat de la notification pendant les modales, comparaison directe au token de couleur (élément visible), assertions distinctes avec valeurs diagnostiques. Contrôles de deux boutons et contraste au survol dans les deux thèmes à 390/1440 px, annulation sans mutation, reset du dernier remplissage seulement et préservation de sentinelles d’autres mois/catégories. CI du correctif requise.
+
+
+### RC2 — requalification de l’état de survol
+
+Le commit a685520 passe les contrôles d’intégrité, Lighthouse et Supabase. Les trois navigateurs atteignent la vérification des deux boutons du reset, puis échouent sur la nuance exacte du fond de croix à 390 px (fond normal 240/241/238 plutôt que 244/245/241, texte sombre correct). Règles explicites hover/active/focus-visible sans transition, test de contraste minimum 4,5:1 en tous états, déplacement réel du pointeur et attente de l’état hover et des couleurs exactes sur desktop. Captures avant/après survol dans les deux thèmes ; maintien des tests de reset ciblé. Aucune modification du moteur financier.

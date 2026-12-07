@@ -1,5 +1,16 @@
 # Changelog
 
+## V3.1 — RC1 en validation
+
+- Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
+- Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).
+- Logo violet officiel restauré. Contraste du Suivi, focus des Paramètres et cibles de l’Historique ajustés.
+- Tests du Suivi et des cas financiers renforcés sur la branche de stabilisation.
+- L'Assistant reconnaît aussi une date après le libellé et refuse deux dates concurrentes.
+- Les contrastes des graphiques du Suivi et des Catégories sont vérifiés avec des accents personnalisés très clairs et très sombres.
+- Recettes Chromium, WebKit, Firefox, Lighthouse et Supabase jetable disponibles depuis la PR de stabilisation.
+- Réutilisation des formateurs et du classement des groupes dans l'Historique, avec contrôle sur 5 000 opérations fictives.
+
 ### V3.0.2 — prévention du zoom automatique sur les formulaires tactiles (17 novembre 2026)
 
 - Minimum de 16 px pour les champs de saisie natifs sur écrans tactiles et tablettes, y compris transactions, catégories, historique, paramètres et builder.
