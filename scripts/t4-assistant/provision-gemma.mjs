@@ -21,7 +21,7 @@ try{
  for(const file of fs.readdirSync(path.join(npmDir,"package","dist"))){
   if(/\.(?:js|mjs|wasm)$/.test(file))fs.copyFileSync(path.join(npmDir,"package","dist",file),path.join(root,file));
  }
- assert.ok(fs.existsSync(path.join(root,"transformers.web.js")));
+ assert.ok(fs.existsSync(path.join(root,"transformers.min.js")));
  // Immutable commit tree. Check every LFS SHA-256 or Git blob OID as applicable.
  const metadata=await fetch("https://huggingface.co/api/models/"+model+"/tree/"+revision+"?recursive=true&expand=true",{signal:AbortSignal.timeout(60000)});
  assert.ok(metadata.ok,"Model metadata unavailable");

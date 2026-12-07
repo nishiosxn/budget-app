@@ -14,7 +14,7 @@ self.onmessage=async({data})=>{
  try{
   if(!Number.isSafeInteger(id)||typeof request?.label!=="string"||request.label.length>120||!Array.isArray(request.choices)||!request.choices.length||request.choices.length>40||request.choices.some((c,i)=>c.index!==i+1||typeof c.name!=="string"||c.name.length>100))throw Error("invalid request");
   stage="runtime";
-  const {pipeline,env}=await import("../vendor/gemma/transformers.web.js");
+  const {pipeline,env}=await import("../vendor/gemma/transformers.min.js");
   env.allowRemoteModels=false;
   env.allowLocalModels=true;
   env.localModelPath=new URL("models/",assetRoot).href;
