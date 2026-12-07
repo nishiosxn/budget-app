@@ -119,6 +119,21 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
    });
    assert.ok(overview.legendOK&&overview.avatarsOK&&overview.railOK&&overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.fallbackOK&&overview.recent<=6,JSON.stringify({width,theme,overview}));
   }
+  if(id==="tracking"){
+   const consistent=await inner.evaluate(()=>{
+    const a=annualMetrics(trackingYear);
+    const entries=[["yearIncomeDelta","plannedIncome","comparableIncome"],["yearExpenseDelta","plannedExpense","comparableExpense"],["yearSavingDelta","plannedSaving","comparableSaving"]];
+    return entries.every(([id,field,comparison])=>{
+     const node=document.getElementById(id),samePeriod=sumMoney(a.active.map(m=>m[field])),allYear=sumMoney(a.months.map(m=>m[field]));
+     return samePeriod===a[comparison]&&allYear===a[field]&&node.textContent.includes(euro(allYear))&&(!a.active.length||node.textContent.includes(euro(samePeriod)));
+    })&&[...document.querySelectorAll(".tracking-month-row")].every((r,i)=>{
+     const m=a.months[i],previous=a.months[i-1];
+     const t=r.querySelector(".trend").textContent;
+     return monthStatus(m)==="current"?t==="En cours":monthStatus(m)==="future"?t==="Prévision":!hasActualActivity(m)||!previous||!hasActualActivity(previous)?t==="—":t===formatSignedEuro(sumMoney([m.balance,-previous.balance]))||t==="0 €"&&m.balance===previous.balance;
+    });
+   });
+   assert.ok(consistent,"Tracking comparable months and no misleading trend "+context);
+  }
   if(depth.people){
    assert.ok(depth.people.length===2&&depth.people.every(p=>p.borders.every(v=>v>0)&&p.radius>0&&p.shadow!=="none"&&p.background!=="rgba(0, 0, 0, 0)"),"Individual account frames "+context);
    assert.deepEqual(depth.heroWeight,["800"],"Main balance hierarchy "+context);
@@ -141,7 +156,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
     const geometry=[...host.querySelectorAll(".sb-segmented-track")].every(t=>{const s=getComputedStyle(t),hero=getComputedStyle(document.querySelector("#overview .sb-allocation-rail")||t);return s.columnGap===hero.columnGap&&s.height===hero.height&&s.columnGap==="3px"&&s.height==="12px"});
     const plotOK=scope==="saving"||Math.abs(total-plotSum)<.00001;
     const groups=metrics().savingGroups;
-    const savingsOK=scope!=="saving"||[...host.querySelectorAll(".bd-saving-person")].every((e,i)=>{
+    const savingsOK=scope!=="saving"||host.querySelectorAll(".bd-saving-person").length===groups.length&&[...host.querySelectorAll(".bd-saving-person")].every((e,i)=>{
      const g=groups[i],t=e.querySelector(".bd-saving-track"),parts=[...t.querySelectorAll(".bd-segment")],real=parts.find(p=>!p.classList.contains("bd-saving-remainder")),expected=g.planned>0?Math.max(0,Math.min(100,g.actual/g.planned*100)):g.actual>0?100:0;
      return !!g&&Math.abs(Number(real?.style.flexGrow||0)-expected)<.0001&&Math.abs(parts.reduce((s,p)=>s+Number(p.style.flexGrow),0)-100)<.0001&&e.querySelector(".bd-saving-money strong").textContent===euro(g.actual);
     });
