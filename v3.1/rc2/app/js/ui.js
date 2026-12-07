@@ -36,8 +36,7 @@ function overviewProgress(actual,planned,kind){
  return '<div class="sb-kpi-gauge"><div class="sb-kpi-rail" aria-hidden="true"><i class="'+tone+'" style="width:'+width+'%"></i></div><span class="sb-kpi-percent">'+(ratio===null?"—":Math.round(ratio)+" %")+'</span></div>';
 }
 function overviewSavingPlan(slot){
- const id=slot==="B"?"saving-b":"saving-a";
- return visibleSavingCategories().find(c=>c.id===id)?.budget||0;
+ return savingCategoryGroups().find(g=>g.slot===slot)?.planned||0;
 }
 function renderOverviewIndicators(m){
  const a=overviewActualAllocation(m);
@@ -53,8 +52,15 @@ function renderOverviewIndicators(m){
   const missing=100-shares.reduce((s,v)=>s+v,0);
   for(let i=0;i<missing;i++)shares[ranked[i].i]++;
  }
- const rail=a.valid?'<div class="sb-allocation-rail" aria-hidden="true">'+a.segments.map((v,i)=>'<i class="'+tones[i]+'" style="width:'+v.share+'%"'+(v.cents===0?' hidden':'')+'></i>').join("")+'</div>':'<p class="sb-allocation-empty">'+(a.income<=0?"Aucun revenu positif reçu : répartition indisponible.":a.rest<0?"Les sorties dépassent les revenus reçus.":"Ajustements négatifs : répartition indisponible.")+'</p>';
+ const rail=a.valid?'<div class="sb-allocation-rail sb-segmented-track" aria-hidden="true">'+a.segments.map((v,i)=>'<i class="sb-segmented-piece '+tones[i]+'" style="width:'+v.share+'%"'+(v.cents===0?' hidden':'')+'></i>').join("")+'</div>':'<p class="sb-allocation-empty">'+(a.income<=0?"Aucun revenu positif reçu : répartition indisponible.":a.rest<0?"Les sorties dépassent les revenus reçus.":"Ajustements négatifs : répartition indisponible.")+'</p>';
  host.innerHTML=rail+'<div class="sb-allocation-legend">'+amounts.map((v,i)=>'<div class="sb-allocation-item"><span class="sb-allocation-name"><i class="'+tones[i]+'" aria-hidden="true"></i>'+labels[i]+'</span><strong class="sb-allocation-percent">'+(a.valid?shares[i]+' %':'—')+'</strong><span class="sb-allocation-amount">'+euro(v/100)+'</span></div>').join("")+'</div>';
+ const shared=m.savingGroups?.find(g=>g.slot==="common");
+ const sharedCumulative=m.savingCumulative?.common||0;
+ const sharedNote=document.getElementById("sbSharedSavingNote");
+ if(sharedNote){
+  sharedNote.hidden=!shared&&!sharedCumulative;
+  sharedNote.textContent="Épargne commune : "+euro(shared?.actual||0)+" · objectif "+euro(shared?.planned||0)+" · cumul enregistré "+euro(sharedCumulative);
+ }
  const set=(id,actual,planned,kind,foot)=>{document.getElementById(id).innerHTML=overviewProgress(actual,planned,kind)+(foot?'<div class="sb-kpi-foot">'+escapeHtml(foot)+'</div>':"")};
  set("sbKpiIncome",m.income,m.plannedIncome,"income",m.plannedIncome<=0?"Aucun revenu prévu":m.income<=m.plannedIncome?euro(m.plannedIncome-m.income)+" à recevoir":euro(m.income-m.plannedIncome)+" au-dessus du prévu");
  set("sbKpiExpense",m.expense,m.plannedExpense,"expense",m.plannedExpense<=0?"Aucun budget prévu":m.expense<=m.plannedExpense?euro(m.plannedExpense-m.expense)+" restants":euro(m.expense-m.plannedExpense)+" dépassés");
@@ -62,12 +68,17 @@ function renderOverviewIndicators(m){
   document.getElementById("sbKpiSaving"+slot).innerHTML='<div class="kpi-sub">'+(plan>0?"Objectif "+euro(plan):"Aucun objectif prévu")+'</div>'+overviewProgress(actual,plan,"saving");
  }
 }
+function financialCategoryIconKey(c,type="expense"){
+ const id=c?.id||"";
+ return type==="income"||c?.saving?"wallet":/rent|housing/.test(id)?"house":/restaurant/.test(id)?"restaurant":/grocer|home-products/.test(id)?"basket":/internet|phone|subscription/.test(id)?"wifi":/health|pharm/.test(id)?"health":/fuel|car|transport/.test(id)?"fuel":"wallet";
+}
 function overviewIcon(c,type="expense"){
- const id=c?.id||"",kind=type==="income"||c?.saving?"wallet":/rent|housing/.test(id)?"house":/grocer|restaurant|home-products/.test(id)?"basket":/internet|phone|subscription/.test(id)?"wifi":/health|pharm/.test(id)?"health":/fuel|car|transport/.test(id)?"fuel":"wallet";
+ const kind=financialCategoryIconKey(c,type);
  return '<span class="sb-overview-icon '+kind+'" aria-hidden="true">'+categorySvg(kind)+'</span>';
 }
 function overviewNavigate(tab,match){
  if(tab==="categories")globalThis.SmartBudgetCategoryDistribution?.clear();
+ if(tab==="history"&&match)document.getElementById("historyResetFilters")?.click();
  const target=document.querySelector('.tab[data-tab="'+tab+'"]');
  if(!target)return;
  target.click();
@@ -221,10 +232,10 @@ function categoryDetailAmount(t,type){
  if(amount<0)return `−${euro(Math.abs(amount))}`;
  return euro(amount);
 }
-const rc2CategoryIcons={fuel:'<path d="M4 21V4h10v17M6 7h6v5H6m8 1h3v5a2 2 0 0 0 4 0v-7l-4-4M2 21h14"/>',
+const rc2CategoryIcons={restaurant:'<path d="M5 3v7m4-7v7M5 10h4m-2 0v11M17 3c-3 3-3 7 0 9v9"/>',fuel:'<path d="M4 21V4h10v17M6 7h6v5H6m8 1h3v5a2 2 0 0 0 4 0v-7l-4-4M2 21h14"/>',
 house:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',basket:'<path d="M3 10h18l-2 10H5zM7 10l5-7 5 7"/>',wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r=".7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m5 9v-3a6 6 0 0 0-4-5"/>',pencil:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 11h5m-4 3h1"/>',health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',check:'<path d="m5 12 4 4L19 6"/>',reset:'<path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/>',equal:'<path d="M5 9h14M5 15h14"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'};
 function categorySvg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+rc2CategoryIcons[key]+'</svg>'}
-function categoryOperationIcon(c,type){const id=c.id||"";const kind=type==="income"||c.saving?"wallet":/rent|housing/.test(id)?"house":/grocer|restaurant|home-products/.test(id)?"basket":/internet|phone/.test(id)?"wifi":/health/.test(id)?"health":"wallet";return '<span class="rc2-tx-icon '+kind+'">'+categorySvg(kind)+'</span>'}
+function categoryOperationIcon(c,type){const kind=financialCategoryIconKey(c,type);return '<span class="rc2-tx-icon '+kind+'">'+categorySvg(kind)+'</span>'}
 function categoryDetailsMarkup(c,type,m){
  const all=(m?.tx||[]).filter(t=>t.type===type&&t.category===c.id);
  const transactions=all.filter(t=>!t.adjustment).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.id).localeCompare(String(a.id)));
