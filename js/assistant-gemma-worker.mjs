@@ -15,6 +15,6 @@ self.onmessage=async({data})=>{
   const output=await generator([{role:"user",content:prompt}],{max_new_tokens:32,do_sample:false,return_full_text:false});
   const generated=output?.[0]?.generated_text;
   const text=typeof generated==="string"?generated:Array.isArray(generated)?generated.at(-1)?.content:null;
-  self.postMessage({id,text:typeof text==="string"?text.slice(0,80):null});
+  self.postMessage({id,text:typeof text==="string"&&text.length<=80?text:null});
  }catch{self.postMessage({id,text:null})}
 };

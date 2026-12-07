@@ -9,16 +9,45 @@
  let generation=0,voice=null,provider=null,gate=null;
  const gemma=document.getElementById("polishGemmaEnabled");
  const enabled=document.getElementById("polishAssistantEnabled");
- const session=()=>({...cloudContext(),ready:cloudSyncReady&&!cloudSyncConflict,digest:cloudSyncDigest()});
+ const session=()=>({...cloudContext(),ready:cloudSyncReady&&!cloudSyncConflict,digest:cloudSyncDigest(),month:monthKey(state.selectedMonth)});
  const invalidate=()=>{generation++;provider?.cancel();result.hidden=true;result.replaceChildren()};
  function current(snapshot){return globalThis.SmartBudgetAssistantSafety?.sessionOK(snapshot,session())===true}
  function safety(){return globalThis.SmartBudgetAssistantSafety}
  function ensureGate(){return gate??=safety().createGate({read:session,makeId:()=>uid()})}
  function rejectEditor(kind){gate?.clear();if(kind==="transaction")closeModal();else closeCategoryEditor();message("Le foyer ou les données ont changé. Relance la demande.");}
  globalThis.SmartBudgetAssistantEditor=Object.freeze({
-  clear:()=>gate?.clear(),
-  reset(){invalidate();gate?.clear();voice?.stop({discard:true});input.value="";if(gemma)gemma.checked=false;voiceStatus.textContent="";},
-  authorize(kind){if(!gate?.has(kind))return true;if(!gate.check(kind)){rejectEditor(kind);return false}return true},
+  clear(kind){if(gate?.has(kind))gate.clear()},
+  reset(){
+   invalidate();
+   if(gate?.has("transaction"))closeModal();
+   if(gate?.has("category"))closeCategoryEditor();
+   gate?.clear();voice?.stop({discard:true});input.value="";if(gemma)gemma.checked=false;voiceStatus.textContent="";
+  },
+  authorize(kind,values){
+   if(!gate?.has(kind))return true;
+   if(!gate.check(kind)){rejectEditor(kind);return false}
+   const core=globalThis.SmartBudgetAssistantCore,ctx=context();
+   if(kind==="transaction"){
+    const op=values,checked=core.validateResult({kind:"draft",operations:[op]},ctx);
+    if(!checked.ok){message("Vérifie les champs du formulaire avant d’enregistrer.");return false}
+    const type=op.kind==="saving"?"expense":op.kind;
+    if(transactionsForMonthKey(op.date.slice(0,7)).some(t=>t.type===type&&t.category===op.categoryId&&transactionOwner(t)===op.owner&&moneyToCents(t.amount)===op.amountCents&&t.date===op.date)){
+     message("Une opération identique existe déjà. Vérifie l’historique.");return false;
+    }
+   }else{
+    if(!Number.isSafeInteger(values.amountCents)||values.amountCents<0||values.amountCents>100000000||!["A","B","common"].includes(values.owner)||ctx.solo&&values.owner!=="B"||!values.name.trim()||values.name.length>100||/[\u0000-\u001f\u007f]/.test(values.name)){
+     message("Vérifie le nom, l’attribution et le budget.");return false;
+    }
+    const selected=ctx.categories.find(c=>c.id===values.id);
+    if(values.mode==="planned"&&(!selected||!core.availableCategories({kind:"plan",date:ctx.selectedMonth+"-01"},ctx).some(c=>c.id===selected.id))){
+     message("La catégorie n’est plus disponible.");return false;
+    }
+    if(ctx.categories.some(c=>c.id!==values.id&&core.normalizeCategory(c.name)===core.normalizeCategory(values.name))){
+     message("Cette catégorie existe déjà.");return false;
+    }
+   }
+   return true
+  },
   consume(kind){if(!gate?.has(kind))return null;const id=gate.consume(kind);if(!id)rejectEditor(kind);return id||false}
  });
  gemma?.addEventListener("change",()=>{invalidate();if(gemma.checked&&!window.confirm("Activer la suggestion Gemma locale ? Le modèle doit être installé sur cet appareil. Aucun texte n’est envoyé à un service IA."))gemma.checked=false});
@@ -127,7 +156,8 @@
     message("Suggestion locale Gemma…");
     provider??=safety().createProvider({workerFactory:()=>new Worker(new URL("js/assistant-gemma-worker.mjs?v=v31-t4-1",document.baseURI),{type:"module"})});
     const response=await provider.classify(task.request);
-    if(ticket!==generation||command!==input.value.trim()||!current(snapshot))return;
+    if(ticket!==generation||command!==input.value.trim())return;
+    if(!current(snapshot))return message("Les données ont changé. Relance la demande.");
     const enriched=safety().acceptCategory(response,task,draft,currentContext,core);
     if(enriched){draft=enriched;gemmaUsed=true}
    }
@@ -152,7 +182,7 @@
     review.disabled=true;
     if(prepare(draft,snapshot)){invalidate();input.value="";}
    });
-   cancel.addEventListener("click",()=>{generation++;result.hidden=true;input.focus();});
+   cancel.addEventListener("click",()=>{invalidate();input.focus();});
    result.append(review,cancel);
   }catch{if(ticket===generation)message("Analyse locale indisponible. Les formulaires restent accessibles.");}
  });
@@ -160,16 +190,21 @@
  if(window.origin==="null"||!(window.SpeechRecognition||window.webkitSpeechRecognition)){
   mic.disabled=true;mic.title="Utilise la saisie ou la dictée du clavier.";return;
  }
- mic.addEventListener("click",async()=>{
+ async function initializeVoice(){
+  const snapshot=session();
+  if(!snapshot.ready||!snapshot.household)return message("Ouvre un foyer avant de dicter.");
   mic.disabled=true;
   try{
    await loadScript("assistant-voice");
+   const after=session();
+   if(snapshot.epoch!==after.epoch||snapshot.user!==after.user||snapshot.household!==after.household||!after.ready){mic.disabled=false;return}
    voice=globalThis.SmartBudgetAssistantVoice.bind({
     input,button:mic,status:voiceStatus,
     authorize:()=>window.confirm("Autoriser la dictée ? Le service de reconnaissance du navigateur peut traiter l’audio."),
     onTextChange:invalidate
    });
-   mic.disabled=false;mic.click();
+   mic.removeEventListener("click",initializeVoice);mic.disabled=false;mic.click();
   }catch{voiceStatus.textContent="Dictée indisponible. Tu peux saisir ta demande.";mic.disabled=false;}
- },{once:true});
+ }
+ mic.addEventListener("click",initializeVoice);
 })();

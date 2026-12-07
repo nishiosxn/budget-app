@@ -5,7 +5,7 @@
  const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
  const key=s=>JSON.stringify([s.epoch,s.user,s.household]);
  function sessionOK(snapshot,current){
-  return !!snapshot?.user&&!!snapshot.household&&!!current?.ready&&equal(key(snapshot),key(current))&&snapshot.digest===current.digest;
+  return !!snapshot?.user&&!!snapshot.household&&!!current?.ready&&equal(key(snapshot),key(current))&&snapshot.digest===current.digest&&snapshot.month===current.month;
  }
  function createGate({read,now=()=>Date.now(),makeId}){
   let active=null;

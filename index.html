@@ -213,7 +213,7 @@
         <div id="settingsAppearancePicker"></div>
         <button id="saveAppearanceBtn" class="btn btn-income" type="button">Enregistrer l’apparence</button>
       </div>
-      </section><section class="card polish-setting-panel" data-polish-panel="assistant" hidden><h3>Smart Assistant</h3><label class="polish-option"><span>Afficher dans la vue d'ensemble</span><input id="polishAssistantEnabled" type="checkbox" checked></label><p>Maquette : commandes locales fictives et validation manuelle. Aucun service IA externe.</p></section><section class="card polish-setting-panel" data-polish-panel="backup" hidden><h3>Sauvegarde des données</h3><p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
+      </section><section class="card polish-setting-panel" data-polish-panel="assistant" hidden><h3>Smart Assistant</h3><label class="polish-option"><span>Afficher dans la vue d'ensemble</span><input id="polishAssistantEnabled" type="checkbox" checked></label><p>Analyse locale gratuite et validation manuelle obligatoire.</p><label class="polish-option"><span>Suggestions Gemma sur cet appareil (optionnel)</span><input id="polishGemmaEnabled" type="checkbox"></label><p>Le modèle local doit être installé. En cas d’indisponibilité, l’analyse locale reste active. La dictée peut utiliser le service de reconnaissance du navigateur.</p></section><section class="card polish-setting-panel" data-polish-panel="backup" hidden><h3>Sauvegarde des données</h3><p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
       <div id="cloudConflictCard" class="cloud-conflict-card" hidden>
         <div>
           <strong>Conflit de synchronisation</strong>
@@ -407,8 +407,8 @@
 <script src="js/calculations.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/ui.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
-<script src="js/categories.js?v=rc2-local-reset" defer></script>
-<script src="js/transactions.js?v=rc2-forms-final" defer></script>
+<script src="js/categories.js?v=v31-t4-1" defer></script>
+<script src="js/transactions.js?v=v31-t4-1" defer></script>
 <script src="js/settings.js?v=v31-t3-1" defer></script>
 <script src="js/tracking.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/onboarding.js" defer></script>
@@ -417,7 +417,7 @@
 <script src="js/supabase-client.js?v=20261116-hf1" defer></script>
 <script src="js/motion.js?v=rc2-motion" defer></script>
   <script src="js/auth.js?v=v31-t1-1" defer></script>
-<script src="js/cloud-household.js?v=v31-t1-1" defer></script>
+<script src="js/cloud-household.js?v=v31-t4-1" defer></script>
 <script src="js/account-balances.js?v=v31-t3-1" defer></script>
 <script src="js/cloud-state-core.js?v=20261116-v281" defer></script>
 <script src="js/cloud-load.js?v=v31-t1-1" defer></script>
@@ -429,7 +429,7 @@
 <script src="js/category-distribution.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/category-pointer.js?v=9" defer></script>
 <script src="js/polish.js?v=rc2-unslop-final-1" defer></script>
-<script src="js/assistant-polish-ui.js?v=polish-rc1" defer></script>
+<script src="js/assistant-polish-ui.js?v=v31-t4-1" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>
 </body>

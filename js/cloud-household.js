@@ -26,6 +26,7 @@ function cloudHasPendingChanges(){
  return cloudSyncReady&&(cloudPushInProgress||cloudUnsyncedSession||cloudSyncDigest()!==cloudLastSyncedDigest||!!cloudSyncConflict);
 }
 function cloudInvalidateContext(){
+ globalThis.SmartBudgetAssistantEditor?.reset();
  cloudContextEpoch++;cloudLoadSequence++;cloudBoundUserId=null;
  cloudSyncReady=false;
  stopCloudRealtime();clearCloudSyncSchedule();
