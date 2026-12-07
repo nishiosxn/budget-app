@@ -383,7 +383,8 @@ test("T5 transition: old clients remain readable but cannot write after controll
  }
  await denied(owner.table("transactions","",{method:"POST",body:payload(h,cat.id,"new-during-maintenance"),headers:currentHeaders}),"P0001");
  await denied(remove(owner,"transactions",byId(row.id)),"P0001");
- await denied(req("/rest/v1/transactions"+byId(row.id),{method:"PATCH",body:{amount:333.33},token:stack.SERVICE_ROLE_KEY,key:stack.SERVICE_ROLE_KEY,headers:currentHeaders}),"P0001");
+ // service_role lacks UPDATE on transactions in the catalog: the existing ACL rejects before the trigger.
+ await denied(req("/rest/v1/transactions"+byId(row.id),{method:"PATCH",body:{amount:333.33},token:stack.SERVICE_ROLE_KEY,key:stack.SERVICE_ROLE_KEY,headers:currentHeaders}),"42501");
  await assert.rejects(next.api.opening(999),e=>e.code==="P0001");
  assert.throws(()=>sql("update public.transactions set amount=987.65 where id="+lit(row.id)),/maintenance des écritures/);
  assert.equal(allRows(),committed,"Freeze and rejected attempts must preserve all eight tables");
