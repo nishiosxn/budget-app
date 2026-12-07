@@ -9,6 +9,7 @@ let cloudPushInProgress=false;
 let cloudPushTimer=null;
 let cloudIgnoreRealtimeUntil=0;
 let cloudBootstrapPromise=null;
+let cloudBootstrapUser=null;
 let cloudContextEpoch=0;
 let cloudBoundUserId=null;
 let cloudLoadSequence=0;
@@ -98,8 +99,10 @@ async function loadCloudMemberships(){
  return cloudMemberships;
 }
 function requestCloudBootstrap(){
- if(cloudBootstrapPromise)return cloudBootstrapPromise;
- cloudBootstrapPromise=cloudBootstrap().finally(()=>{cloudBootstrapPromise=null});
+ const user=cloudSession?.user?.id;
+ if(cloudBootstrapPromise)return cloudBootstrapUser===user?cloudBootstrapPromise:cloudBootstrapPromise.then(()=>requestCloudBootstrap());
+ cloudBootstrapUser=user;
+ cloudBootstrapPromise=cloudBootstrap().finally(()=>{cloudBootstrapPromise=null;cloudBootstrapUser=null});
  return cloudBootstrapPromise;
 }
 function selectActiveMembership(){
@@ -121,6 +124,7 @@ function selectActiveMembership(){
  updateCloudHouseholdUi();
 }
 async function provisionPersonalHousehold(){
+ const userId=cloudSession?.user?.id;
  const profile=pendingPersonalProfile();
  const householdName=String(profile.householdName||"Mon foyer").trim()||"Mon foyer";
  const displayName=String(profile.displayName||cloudSession?.user?.user_metadata?.display_name||"Personne 1").trim()||"Personne 1";
@@ -130,6 +134,7 @@ async function provisionPersonalHousehold(){
   p_display_name:displayName
  });
  if(error)throw error;
+ if(cloudSession?.user?.id!==userId)throw new Error("Session modifiée pendant la création du foyer.");
 
  localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,data);
  if(typeof markSetupBuilderPending==="function")markSetupBuilderPending(data);
@@ -209,6 +214,7 @@ async function acceptCloudInvite(){
  button.disabled=true;
  setCloudGateStatus("Ajout au foyer…");
  try{
+  if(cloudOpeningWriteInProgress)throw new Error("Attends la confirmation du solde avant de changer de foyer.");
   if(cloudHasPendingChanges()){await cloudFlushPendingSync({wait:true});if(cloudHasPendingChanges())throw new Error("Synchronise les modifications en attente avant de changer de foyer.")}
   const userId=cloudSession?.user?.id;
   const {data,error}=await cloudClient.rpc("accept_household_invite",{p_token:pendingInviteToken,p_display_name:name});

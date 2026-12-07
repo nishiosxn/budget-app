@@ -385,7 +385,7 @@ async function cloudGuardedUpdate(table,entry,values,key){
  if(table!=="households")query=query.eq("household_id",activeHouseholdId);
  const result=await query.select("id,updated_at");
  if(result.error)throw result.error;
- if(!result.data?.length)throw cloudRaceError(table,key);
+ if(result.data?.length!==1)throw cloudRaceError(table,key);
  return result.data[0];
 }
 async function cloudInsertRow(table,row,key){
@@ -556,7 +556,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
     cloudWriteSyncBaseline(remote);
     setCloudSyncedBaseline(digest);
     cloudClearConflict();
-    setCloudStatus("Synchronisé","ok");
+    if(cloudSyncDigest()!==digest){cloudPushRequested=true;setCloudStatus("Modifications en attente…","pending")}else setCloudStatus("Synchronisé","ok");
     return;
    }
    if(cloudActiveCount(remote)===0||conflictPreference==="local"){
@@ -636,7 +636,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
   throw error;
  }finally{
   cloudPushInProgress=false;
-  if(cloudContextCurrent(ctx)&&cloudPushRequested&&!cloudSyncConflict){
+  if(cloudSyncReady&&cloudSession&&cloudPushRequested&&!cloudSyncConflict){
    cloudPushRequested=false;
    queueCloudSync();
   }

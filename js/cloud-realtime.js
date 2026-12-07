@@ -15,6 +15,7 @@ function scheduleCloudRealtimeReload(){
  cloudRealtimeTimer=setTimeout(async()=>{
   cloudRealtimeTimer=null;
   if(!cloudContextCurrent(ctx)||!cloudSyncReady||!navigator.onLine)return;
+  if(!cloudReadSyncBaseline()&&typeof setupBuilderNeedsRun==="function"&&setupBuilderNeedsRun(ctx.household))return;
   if(cloudPushInProgress||typeof cloudOpeningWriteInProgress!=="undefined"&&cloudOpeningWriteInProgress){scheduleCloudRealtimeReload();return}
   if(cloudSyncConflict){setCloudStatus("Conflit de synchronisation · action requise","error");return}
   if(cloudHasPendingChanges()){

@@ -30,11 +30,12 @@ async function waitForCloudPush(timeoutMs=8000){
 async function cloudFlushPendingSync({force=false,wait=false}={}){
  clearCloudSyncSchedule();
  if(!cloudSession||!activeHouseholdId||!cloudSyncReady)return;
+ const ctx=cloudContext();
  if(cloudPushInProgress){
   cloudPushRequested=true;
   if(!wait)return;
   await waitForCloudPush();
-  if(cloudPushInProgress)return;
+  if(!cloudContextCurrent(ctx)||cloudPushInProgress)return;
   clearCloudSyncSchedule();
   cloudPushRequested=false;
  }
@@ -304,7 +305,7 @@ window.addEventListener("offline",()=>{
 
 // Cloud-only design: warn before discarding an unacknowledged in-memory edit.
 window.addEventListener("beforeunload",event=>{
- if(cloudSession&&activeHouseholdId&&(
+ if(cloudClient&&cloudSession&&activeHouseholdId&&(
   cloudHasPendingChanges()||typeof cloudOpeningWriteInProgress!=="undefined"&&cloudOpeningWriteInProgress)){
   event.preventDefault();event.returnValue="";
  }
