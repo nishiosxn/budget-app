@@ -107,14 +107,40 @@ function reloadUiFromState(){
  rebuildCustomSelect(monthSelect);monthSelect.value=state.selectedMonth;syncCustomSelect(monthSelect);
  trackingYear=Number(monthKey(state.selectedMonth).slice(0,4));syncHouseholdUi();updateMonthNav();render()
 }
+function backupCloudConnected(){return !!(typeof cloudClient!=="undefined"&&cloudClient&&typeof cloudSession!=="undefined"&&cloudSession)}
 function installPreparedState(next){
+ if(backupCloudConnected())throw new Error("Restauration cloud : procédure isolée requise. Aucune donnée remplacée.");
  state=normalizeState(cloneData(next));state.onboardingComplete=true;saveState();reloadUiFromState();
 }
 function isPlainObject(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function backupDateValid(value,monthOnly=false){
+ if(typeof value!=="string"||!(monthOnly?/^\d{4}-(0[1-9]|1[0-2])$/:/^\d{4}-\d{2}-\d{2}$/).test(value))return false;
+ const iso=monthOnly?value+"-01":value,date=new Date(iso+"T00:00:00Z");
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso;
+}
+function backupAmountValid(value){
+ if(typeof value!=="number"&&typeof value!=="string"||typeof value==="string"&&!/^-?\d+(?:\.\d{1,2})?$/.test(value))return false;
+ const n=Number(value);
+ return Number.isFinite(n)&&Math.abs(n)<=9999999999.99&&Math.abs(n*100-Math.round(n*100))<.001;
+}
+function backupSafeKeys(value,depth=0){
+ if(depth>40)throw new Error("Sauvegarde trop imbriquée.");
+ if(value&&typeof value==="object")for(const [key,item] of Object.entries(value)){
+  if(["__proto__","prototype","constructor"].includes(key))throw new Error("Clé de sauvegarde interdite.");
+  backupSafeKeys(item,depth+1);
+ }
+}
 function validateTransactions(list){
  if(!Array.isArray(list))return false;
  const ownerOk=o=>o==null||["common","B","A"].includes(o);
- return list.every(t=>isPlainObject(t)&&typeof t.id==="string"&&["income","expense"].includes(t.type)&&typeof t.category==="string"&&Number.isFinite(Number(t.amount))&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||""))&&ownerOk(t.owner)&&(t.scope==null||t.scope==="forward")&&(t.excludedMonths==null||Array.isArray(t.excludedMonths))&&(t.overrides==null||isPlainObject(t.overrides)))
+ const ids=new Set();
+ return list.every(t=>{
+  if(!isPlainObject(t)||typeof t.id!=="string"||!t.id.trim()||ids.has(t.id)||!["income","expense"].includes(t.type)||typeof t.category!=="string"||!t.category.trim()||!backupAmountValid(t.amount)||!backupDateValid(t.date)||!ownerOk(t.owner)||t.scope!=null&&t.scope!=="forward")return false;
+  ids.add(t.id);
+  if(t.excludedMonths!=null&&(!Array.isArray(t.excludedMonths)||!t.excludedMonths.every(m=>backupDateValid(monthKey(m),true))))return false;
+  if(t.overrides!=null&&(!isPlainObject(t.overrides)||!Object.entries(t.overrides).every(([m,v])=>backupDateValid(monthKey(m),true)&&isPlainObject(v)&&(v.amount==null||backupAmountValid(v.amount)))))return false;
+  return true;
+ })
 }
 function validateV5State(candidate){
  return isPlainObject(candidate)&&Number(candidate.schemaVersion)>=5&&typeof candidate.selectedMonth==="string"&&validateTransactions(candidate.transactions)&&Array.isArray(candidate.baseIncomeCategories)&&Array.isArray(candidate.baseExpenseCategories)
@@ -170,10 +196,28 @@ async function prepareImportedState(candidate){
  if(validateLegacyState(candidate)){const profile=await loadLegacyProfile();return buildLegacyV5State(candidate,profile)}
  throw new Error("format")
 }
+function validateBackupBalances(rows){
+ if(rows===undefined)return null; // Legacy export: absence is not a request to erase balances.
+ if(!Array.isArray(rows))throw new Error("Soldes de départ invalides.");
+ const keys=new Set();
+ return rows.map(row=>{
+  if(!isPlainObject(row)||!backupDateValid(row.month,true)||!["A","B"].includes(row.owner_slot)||!backupAmountValid(row.amount))throw new Error("Solde de départ invalide.");
+  const key=row.month+"|"+row.owner_slot;
+  if(keys.has(key))throw new Error("Solde de départ dupliqué.");
+  keys.add(key);return {month:row.month,owner_slot:row.owner_slot,amount:Number(row.amount)};
+ });
+}
 async function readBackupFile(file){
- const parsed=JSON.parse(await file.text()),candidate=parsed?.state||parsed;
+ if(Number(file.size)>32*1024*1024)throw new Error("Sauvegarde trop volumineuse.");
+ const parsed=JSON.parse(await file.text());
+ backupSafeKeys(parsed);
+ const candidate=parsed?.state||parsed;
+ const balances=validateBackupBalances(parsed?.accountOpeningBalances);
  const prepared=await prepareImportedState(candidate);
- return {state:prepared,accountOpeningBalances:Array.isArray(parsed?.accountOpeningBalances)?parsed.accountOpeningBalances:[]};
+ // Never silently normalize away operations or leave a missing category reference.
+ const categories=new Set(["baseIncomeCategories","baseExpenseCategories","customIncomeCategories","customExpenseCategories"].flatMap(k=>(prepared[k]||[]).map(c=>c.id)));
+ if(prepared.transactions.length!==candidate.transactions.length||prepared.transactions.some(t=>!categories.has(t.category)))throw new Error("Références de catégories incohérentes.");
+ return {state:prepared,accountOpeningBalances:balances};
 }
 async function readStateFile(file){
  return (await readBackupFile(file)).state
@@ -212,12 +256,15 @@ importFile.addEventListener("change",async()=>{
  const file=importFile.files?.[0];if(!file)return;
  try{
   const backup=await readBackupFile(file);
-  if(!confirm("Importer cette sauvegarde et remplacer les données actuelles du foyer partagé V2.9 ?"))return;
+  if(backupCloudConnected()){
+   alert("Sauvegarde lisible : "+backup.state.transactions.length+" opérations et "+(backup.accountOpeningBalances?.length??"soldes non inclus")+" soldes de départ. Le foyer cloud n’a pas été modifié. Une restauration isolée et un rapprochement sont nécessaires.");
+   return;
+  }
+  if(!confirm("Importer cette sauvegarde dans la session locale ?"))return;
   installPreparedState(backup.state);
-  if(typeof replaceAccountOpeningBalancesFromBackup==="function")await replaceAccountOpeningBalancesFromBackup(backup.accountOpeningBalances);
-  if(typeof cloudPushLocalState==="function")await cloudPushLocalState({force:true});
-  render();showUndoToast("Sauvegarde V2.9 importée")
- }catch(error){console.error("Backup import",error);alert("Ce fichier n’est pas une sauvegarde compatible de Budget foyer.")}
+  if(backup.accountOpeningBalances!==null&&typeof replaceAccountOpeningBalancesFromBackup==="function")await replaceAccountOpeningBalancesFromBackup(backup.accountOpeningBalances);
+  render();showUndoToast("Sauvegarde importée dans la session locale")
+ }catch(error){console.error("Backup import",error);alert("Import refusé : sauvegarde incompatible ou restauration cloud non autorisée.")}
  finally{importFile.value=""}
 });
 

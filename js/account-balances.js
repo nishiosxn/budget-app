@@ -37,17 +37,9 @@ async function clearAccountOpeningBalances(){
  loadAccountOpeningBalanceRows([]);
 }
 async function replaceAccountOpeningBalancesFromBackup(rows){
- await clearAccountOpeningBalances();
- const normalized=(Array.isArray(rows)?rows:[]).map(row=>({
-  month:String(row?.month||"").slice(0,7),
-  owner_slot:row?.owner_slot,
-  amount:Math.round((Number(row?.amount)||0)*100)/100
- })).filter(row=>/^\d{4}-\d{2}$/.test(row.month)&&["B","A"].includes(row.owner_slot));
- if(!normalized.length)return;
- const payload=normalized.map(row=>({household_id:activeHouseholdId,month:row.month+"-01",owner_slot:row.owner_slot,amount:row.amount}));
- cloudIgnoreRealtimeUntil=Date.now()+3000;
- const result=await cloudClient.from("account_opening_balances").insert(payload);
- if(result.error)throw result.error;
+ if(rows==null)return;
+ if(typeof backupCloudConnected==="function"&&backupCloudConnected()||activeHouseholdId)throw new Error("Restauration des soldes cloud interdite sans procédure isolée.");
+ const normalized=validateBackupBalances(rows);
  loadAccountOpeningBalanceRows(normalized);
 }
 function accountBalancePersonName(slot){
