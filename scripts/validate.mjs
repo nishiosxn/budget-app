@@ -444,6 +444,15 @@ if(modular){
   else ok("Aucun secret Supabase serveur dans le dépôt");
 }
 
+if(modular&&exists("scripts/t1-sync.test.mjs")){
+  try{
+    execFileSync(process.execPath,["--test","scripts/t1-sync.test.mjs"],{stdio:"pipe"});
+    ok("T1 : scénarios isolés de synchronisation et de concurrence réussis");
+  }catch(error){
+    fail("T1 : recette de synchronisation échouée : "+String(error.stdout||error.message));
+  }
+}
+
 const documentationErrors=validateDocumentation(readDocumentationFiles(root),{modular});
 for(const error of documentationErrors) fail(error);
 if(!documentationErrors.length) ok("Documentation, liens locaux et version du code cohérents");

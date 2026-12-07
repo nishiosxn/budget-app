@@ -225,3 +225,15 @@ Le commit a685520 passe les contrôles d’intégrité, Lighthouse et Supabase. 
 - [ ] T6 Livraison : vérifier références de rollback V3.0.2 (docs/V3_0_2_ROLLBACK.md), procédure de promotion et retour arrière avec écritures postérieures, preuves CI du dernier SHA. Aucune promotion sans autorisation.
 
 Prochaine action : T1, analyse du code et tests reproductibles sur données fictives. Ne déclarer aucun lot achevé avant preuves d'exécution. La branche visuelle et la démo RC2 restent intactes.
+
+
+### T1 — sécurisation client de la synchronisation (07/12/2026)
+
+- Base RC2 : 5ef201fe8d3c703b4b99531d6dbab7e09b5b99c6, six workflows verts. Fusion de base 3c161f3243880150f500c37ea8bc6821a6f7600d ; documentation T1–T6 conservée.
+- Risques constatés : écrasement par lecture tardive ou changement de session ; rebasing sur données distantes non intégrées ; interruption d'une séquence de mutations ; lecture tronquée au-delà de la limite serveur ; solde d'ouverture en upsert sans verrou optimiste ; choix de conflit devenu obsolète.
+- Corrections : contexte utilisateur/foyer/époque, vérification après chaque attente, séquence de lecture et empreinte locale, pagination par clé stable et total exact, refus des identifiants incohérents, verrou optimiste et reprise avec ID stable, rebase sur l'intention locale envoyée, validation fraîche du conflit, Realtime différé sans abandon des événements pendant un push, reconnexion et blocage de déconnexion avec modifications en attente, soldes d'ouverture conditionnés à la version et au montant précédent.
+- Tests : `node --test scripts/t1-sync.test.mjs` (22 scénarios), `node scripts/validate.mjs`. Deux sessions JS indépendantes, serveur simulé en mémoire, aucun accès réseau ni aucune donnée réelle. Les 22 scénarios ont été exécutés avec les sources exactes au commit 8b8ba8e1b302ddb41b643aee925e2cbcee0cfa8c et ont réussi dans un harness JS isolé. La CI Node sur le dernier commit est une preuve distincte à relever.
+- Limites : les écritures multiligne ne constituent pas une transaction SQL atomique ; la reprise idempotente et les conflits explicites protègent le client, mais les contraintes uniques, le changement de version serveur et les politiques réelles doivent être qualifiés en T2. Le chargement paginé n'est pas un snapshot SQL atomique. Le mode cloud-only ne persiste pas les données financières non acquittées après fermeture forcée ; l'avertissement navigateur n'est pas une garantie. L'import/restauration destructive et la reprise post-incident restent T3. Les appareils physiques, PWA et tests de parcours complets restent T5.
+- Ne pas déclarer la qualification T1 intégralement acquise avant CI verte et vérification connectée isolée des hypothèses serveur. Aucun déploiement, accès au Supabase hébergé ou modification de RC2 publique.
+
+Prochaine étape : confirmer la CI T1, puis T2 (métadonnées et schéma exacts, contraintes, RLS, versions et coexistence sur environnement jetable). 
