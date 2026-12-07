@@ -98,7 +98,10 @@ function cloudBuildLocalSnapshot(source=state){
 
  const txExcluded=new Set(["id","type","category","owner","amount","date","label","adjustment","adjustmentLabel"]);
  const recurrenceExcluded=new Set(["id","type","category","owner","amount","date","label","scope","seriesId","excludedMonths","overrides","endMonth"]);
+ const seenIds=new Set();
  for(const item of source.transactions||[]){
+  if(!item.id||seenIds.has(item.id)){const error=new Error("Identifiant local absent ou dupliqué.");error.code="CLOUD_SYNC_SAFETY_GUARD";throw error}
+  seenIds.add(item.id);
   if(item.scope==="forward"){
    const key=item.id;
    tables.recurrences.set(key,{payload:{
@@ -213,24 +216,16 @@ function cloudBuildRemoteSnapshot(rows){
  return {tables,categoryUuidToLocal,categoryLocalToUuid};
 }
 
-async function cloudFetchRemoteSyncSnapshot(){
- if(!activeHouseholdId)throw new Error("Aucun foyer actif.");
- const requests=[
-  cloudClient.from("households").select("*").eq("id",activeHouseholdId).single(),
-  cloudClient.from("categories").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("budgets").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("transactions").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("recurrences").select("*").eq("household_id",activeHouseholdId)
- ];
- const results=await Promise.all(requests);
- for(const result of results)if(result.error)throw result.error;
- return cloudBuildRemoteSnapshot({
-  household:results[0].data,
-  categories:results[1].data||[],
-  budgets:results[2].data||[],
-  transactions:results[3].data||[],
-  recurrences:results[4].data||[]
- });
+async function cloudFetchRemoteSyncSnapshot(ctx=cloudContext()){
+ cloudAssertContext(ctx);
+ const [household,categories,budgets,transactions,recurrences]=await Promise.all([
+  cloudClient.from("households").select("*").eq("id",ctx.household).single(),
+  ...["categories","budgets","transactions","recurrences"].map(table=>cloudReadAllRows(table,ctx))
+ ]);
+ cloudAssertContext(ctx);
+ if(household.error)throw household.error;
+ if(household.data?.id!==ctx.household)throw new Error("Foyer cloud incohérent.");
+ return cloudBuildRemoteSnapshot({household:household.data,categories,budgets,transactions,recurrences});
 }
 
 function cloudBaselineFromRemote(remote){
@@ -385,8 +380,9 @@ function cloudRenderConflictUi(){
 }
 
 async function cloudGuardedUpdate(table,entry,values,key){
- let query=cloudClient.from(table).update(values).eq("id",entry.id);
- if(entry.updatedAt)query=query.eq("updated_at",entry.updatedAt);
+ if(!entry?.id||!entry.updatedAt)throw cloudRaceError(table,key);
+ let query=cloudClient.from(table).update(values).eq("id",entry.id).eq("updated_at",entry.updatedAt);
+ if(table!=="households")query=query.eq("household_id",activeHouseholdId);
  const result=await query.select("id,updated_at");
  if(result.error)throw result.error;
  if(!result.data?.length)throw cloudRaceError(table,key);
@@ -398,12 +394,12 @@ async function cloudInsertRow(table,row,key){
   if(result.error.code==="23505")throw cloudRaceError(table,key);
   throw result.error;
  }
- return result.data?.[0]||null;
+ if(result.data?.length!==1)throw new Error("Insertion cloud non confirmée : "+table);
+ return result.data[0];
 }
-async function cloudFetchCategoryUuidMap(){
- const result=await cloudClient.from("categories").select("id,legacy_id").eq("household_id",activeHouseholdId);
- if(result.error)throw result.error;
- return new Map((result.data||[]).map(row=>[row.legacy_id||row.id,row.id]));
+async function cloudFetchCategoryUuidMap(ctx=cloudContext()){
+ const rows=await cloudReadAllRows("categories",ctx);
+ return new Map(rows.map(row=>[row.legacy_id||row.id,row.id]));
 }
 function cloudRequireUuid(categoryMap,localId){
  const id=categoryMap.get(localId);
@@ -516,19 +512,27 @@ async function cloudApplyMutation(mutation,categoryMap){
   return cloudGuardedUpdate(table,entry,cloudRecurrenceValues(mutation.payload,categoryMap,false),key);
  }
 }
-async function cloudApplySyncPlan(plan){
+async function cloudApplySyncPlan(plan,ctx=cloudContext()){
+ cloudAssertContext(ctx);
  const householdMutations=plan.mutations.filter(m=>m.table==="households");
  const categoryMutations=plan.mutations.filter(m=>m.table==="categories");
  const otherMutations=plan.mutations.filter(m=>!["households","categories"].includes(m.table));
- for(const mutation of householdMutations)await cloudApplyMutation(mutation,new Map());
- for(const mutation of categoryMutations)await cloudApplyMutation(mutation,new Map());
- const categoryMap=await cloudFetchCategoryUuidMap();
- for(const mutation of otherMutations)await cloudApplyMutation(mutation,categoryMap);
+ const apply=async(mutation,map)=>{
+  cloudAssertContext(ctx);
+  if(!navigator.onLine)throw new Error("Connexion perdue pendant la synchronisation.");
+  await cloudApplyMutation(mutation,map);
+  cloudAssertContext(ctx);
+ };
+ for(const mutation of householdMutations)await apply(mutation,new Map());
+ for(const mutation of categoryMutations)await apply(mutation,new Map());
+ const categoryMap=otherMutations.length?await cloudFetchCategoryUuidMap(ctx):new Map();
+ for(const mutation of otherMutations)await apply(mutation,categoryMap);
 }
 
 async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
  if(!cloudSession||!activeHouseholdId)return;
  if(cloudPushInProgress){cloudPushRequested=true;return}
+ const ctx=cloudContext();cloudAssertContext(ctx);
  const source=cloneData(state),digest=cloudSyncDigest(source);
  if(!force&&!conflictPreference&&digest===cloudLastSyncedDigest&&!cloudUnsyncedSession)return;
  if(!navigator.onLine){
@@ -543,7 +547,8 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
  try{
   cloudIgnoreRealtimeUntil=Date.now()+5000;
   const local=cloudBuildLocalSnapshot(source);
-  const remote=await cloudFetchRemoteSyncSnapshot();
+  const remote=await cloudFetchRemoteSyncSnapshot(ctx);
+  cloudAssertContext(ctx);
   let baseline=cloudReadSyncBaseline();
 
   if(!baseline){
@@ -557,9 +562,9 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
    if(cloudActiveCount(remote)===0||conflictPreference==="local"){
     baseline=cloudBaselineFromRemote(remote);
    }else if(conflictPreference==="remote"){
-    cloudClearConflict();
-    await cloudLoadState();
-    cloudUnsyncedSession=false;
+    const loaded=await cloudLoadState({afterPush:true,expectedDigest:digest});
+    cloudAssertContext(ctx);
+    if(!loaded){cloudUnsyncedSession=true;setCloudStatus("Modifications en attente…","pending")}
     return;
    }else{
     const conflicts=[{table:"bootstrap",key:"baseline",field:null,bootstrap:true}];
@@ -597,23 +602,26 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
    throw error;
   }
 
-  await cloudApplySyncPlan(plan);
+  await cloudApplySyncPlan(plan,ctx);
+  cloudAssertContext(ctx);
+  // Rebase against the submitted LOCAL snapshot, not an unseen remote refresh.
+  // Otherwise remote-only additions become apparent local deletions on the next push.
+  cloudWriteSyncBaseline(local);
+  setCloudSyncedBaseline(digest);
   cloudClearConflict();
   const changedDuringPush=cloudSyncDigest()!==digest;
-  if(changedDuringPush){
-   const remoteAfterPush=await cloudFetchRemoteSyncSnapshot();
-   cloudWriteSyncBaseline(remoteAfterPush);
-   setCloudSyncedBaseline(digest);
+  const loaded=changedDuringPush?null:await cloudLoadState({afterPush:true,expectedDigest:digest});
+  cloudAssertContext(ctx);
+  if(!loaded){
+   cloudUnsyncedSession=true;
    cloudPushRequested=true;
    setCloudStatus("Modifications en attente…","pending");
-  }else{
-   await cloudLoadState();
-   cloudUnsyncedSession=false;
-   setCloudStatus("Synchronisé","ok");
   }
  }catch(error){
+  if(!cloudContextCurrent(ctx))throw error;
   cloudUnsyncedSession=true;
   if(error?.code==="CLOUD_SYNC_SAFETY_GUARD"){
+   if(!cloudSyncConflict)cloudSetConflict([{table:"sync_safety",key:"invalid-local-state",field:null}]);
    setCloudStatus("Modification massive bloquée — données protégées","error");
    throw error;
   }
@@ -628,7 +636,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
   throw error;
  }finally{
   cloudPushInProgress=false;
-  if(cloudPushRequested&&!cloudSyncConflict){
+  if(cloudContextCurrent(ctx)&&cloudPushRequested&&!cloudSyncConflict){
    cloudPushRequested=false;
    queueCloudSync();
   }
