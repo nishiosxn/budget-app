@@ -43,15 +43,18 @@ async function cloudLoadState({initial=false,afterPush=false,expectedDigest=null
  const allBudgetRows=budgetRowsRaw.slice().sort((a,b)=>String(a.month).localeCompare(String(b.month)));
  const allTransactionRows=transactionRowsRaw.slice().sort((a,b)=>String(a.transaction_date).localeCompare(String(b.transaction_date)));
  const allRecurrenceRows=recurrenceRowsRaw.slice().sort((a,b)=>String(a.start_month).localeCompare(String(b.start_month)));
- if(typeof loadAccountOpeningBalanceRows==="function")loadAccountOpeningBalanceRows(openingRows);
+ const remoteSnapshot=cloudBuildRemoteSnapshot({household,categories:categoryRows,budgets:allBudgetRows,transactions:allTransactionRows,recurrences:allRecurrenceRows});
  applyCloudBudgets(allBudgetRows.filter(row=>!row.archived_at),idMap,next);
  next.transactions=[
   ...cloudTransactionsToLocal(allTransactionRows.filter(row=>!row.archived_at),idMap),
   ...cloudRecurrencesToLocal(allRecurrenceRows.filter(row=>!row.archived_at),idMap)
  ];
 
+ const ids=next.transactions.map(t=>t.id);
+ if(new Set(ids).size!==ids.length)throw new Error("Identifiants d’opérations distantes dupliqués.");
  cloudApplyingRemote=true;
  try{
+  if(typeof loadAccountOpeningBalanceRows==="function")loadAccountOpeningBalanceRows(openingRows);
   state=normalizeState(next);
   saveState();
   reloadUiFromState();
@@ -59,13 +62,7 @@ async function cloudLoadState({initial=false,afterPush=false,expectedDigest=null
  const index=cloudHouseholds.findIndex(item=>item.id===household.id);
  if(index>=0)cloudHouseholds[index]=household;else cloudHouseholds.push(household);
  updateCloudHouseholdUi();
- if(typeof cloudCaptureRemoteBaseline==="function")cloudCaptureRemoteBaseline({
-  household,
-  categories:categoryRows,
-  budgets:allBudgetRows,
-  transactions:allTransactionRows,
-  recurrences:allRecurrenceRows
- });
+ if(typeof cloudCaptureRemoteBaseline==="function")cloudCaptureRemoteBaseline(remoteSnapshot);
  if(typeof setCloudSyncedBaseline==="function")setCloudSyncedBaseline();
  if(typeof clearCurrentCloudDataCache==="function")clearCurrentCloudDataCache();
  if(typeof cloudClearConflict==="function")cloudClearConflict();

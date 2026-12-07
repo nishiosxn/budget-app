@@ -354,6 +354,10 @@ function cloudRaceError(table,key){
  error.key=key;
  return error;
 }
+function cloudBootstrapReview(local,remote){
+ const snapshot=s=>CLOUD_SYNC_TABLES.map(table=>[table,[...s.tables[table]].sort(([a],[b])=>a.localeCompare(b)).map(([key,entry])=>[key,entry.payload,entry.updatedAt||null])]);
+ return JSON.stringify(cloudStableValue([snapshot(local),snapshot(remote)]));
+}
 function cloudConflictReview(local,remote,conflicts){
  const sorted=[...conflicts].sort((a,b)=>(a.table+"|"+a.key+"|"+a.field).localeCompare(b.table+"|"+b.key+"|"+b.field));
  const entries=sorted.map(({table,key,field})=>({table,key,field,local:cloudPayload(local.tables[table]?.get(key)),remote:cloudPayload(remote.tables[table]?.get(key)),version:remote.tables[table]?.get(key)?.updatedAt||null}));
@@ -568,17 +572,19 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
     if(cloudSyncDigest()!==digest){cloudPushRequested=true;setCloudStatus("Modifications en attente…","pending")}else setCloudStatus("Synchronisé","ok");
     return;
    }
-   if(cloudActiveCount(remote)===0||conflictPreference==="local"){
+   if(cloudActiveCount(remote)===0)baseline=cloudBaselineFromRemote(remote);
+   else{
+    const review=cloudBootstrapReview(local,remote),conflicts=[{table:"bootstrap",key:"baseline",field:null,bootstrap:true}];
+    if(!conflictPreference||cloudSyncConflict?.review!==review||cloudSyncDigest()!==digest){
+     cloudSetConflict(conflicts,review);throw cloudConflictError(conflicts);
+    }
+    if(conflictPreference==="remote"){
+     const loaded=await cloudLoadState({afterPush:true,expectedDigest:digest});
+     cloudAssertContext(ctx);
+     if(!loaded){cloudUnsyncedSession=true;setCloudStatus("Modifications en attente…","pending")}
+     return;
+    }
     baseline=cloudBaselineFromRemote(remote);
-   }else if(conflictPreference==="remote"){
-    const loaded=await cloudLoadState({afterPush:true,expectedDigest:digest});
-    cloudAssertContext(ctx);
-    if(!loaded){cloudUnsyncedSession=true;setCloudStatus("Modifications en attente…","pending")}
-    return;
-   }else{
-    const conflicts=[{table:"bootstrap",key:"baseline",field:null,bootstrap:true}];
-    cloudSetConflict(conflicts);
-    throw cloudConflictError(conflicts);
    }
   }
 

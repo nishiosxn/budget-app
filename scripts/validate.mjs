@@ -169,7 +169,7 @@ if(modular){
   const realtime=read("js/cloud-realtime.js");
   if(!html.includes('id="accountBalanceB"')||!html.includes('id="accountBalanceA"')||!html.includes('id="accountBalanceBackdrop"'))fail("Interface de solde de compte incomplète");
   else ok("Interface Répartition du mois basée sur les soldes de compte présente");
-  if(!cloudLoad.includes('from("account_opening_balances")')||!realtime.includes('table:"account_opening_balances"'))fail("Synchronisation des soldes d'ouverture incomplète");
+  if(!cloudLoad.includes('"account_opening_balances"')||!cloudLoad.includes("cloudReadAllRows(table,ctx)")||!realtime.includes('table:"account_opening_balances"'))fail("Synchronisation des soldes d'ouverture incomplète");
   else ok("Chargement et Realtime des soldes d'ouverture présents");
   if(!exists("supabase/migrations/20261003121500_v2_6_account_opening_balances.sql"))fail("Migration des soldes d'ouverture absente");
   else ok("Migration V2.6 des soldes d'ouverture présente");
@@ -370,7 +370,7 @@ if(modular){
   if(missingBatch.length)fail("Batching de synchronisation V2.7 incomplet: "+missingBatch.join(", "));
   else ok("Batching cloud V2.7 : debounce 1,5 s, maxWait 5 s et flush de sécurité présents");
   const syncEngine=read("js/cloud-sync-v25.js");
-  if(!syncEngine.includes("changedDuringPush")||!syncEngine.includes("remoteAfterPush")||!syncEngine.includes('setCloudStatus("Modifications en attente…","pending")'))fail("Protection contre les modifications pendant une synchronisation absente");
+  if(!syncEngine.includes("changedDuringPush")||!syncEngine.includes("cloudWriteSyncBaseline(local)")||!syncEngine.includes("expectedDigest:digest")||!syncEngine.includes('setCloudStatus("Modifications en attente…","pending")'))fail("Protection contre les modifications pendant une synchronisation absente");
   else ok("Synchronisation concurrente : les changements locaux faits pendant un push ne sont plus écrasés");
   const transactionLogic=read("js/transactions.js");
   if(!transactionLogic.includes("transactionDeleteUndoBatch")||!transactionLogic.includes("restoreDeletedTransactionBatch")||!transactionLogic.includes('"Annuler tout"'))fail("Undo groupé des suppressions d’historique absent");
