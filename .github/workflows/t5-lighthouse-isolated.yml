@@ -29,8 +29,10 @@ jobs:
           work="$RUNNER_TEMP/polish-performance"
           mkdir -p "$work"/{before,after,reports}
           git worktree add --detach "$work/source-before" "$baseline"
-          (cd "$work/source-before" && node scripts/prepare-polish-demo.mjs "$work/before/demo" http://127.0.0.1:8767/demo/app/)
-          node scripts/prepare-polish-demo.mjs "$work/after/demo" http://127.0.0.1:8768/demo/app/
+          # The CLI of the pinned RC2 ignores its second argument. Invoke the exported
+          # builder explicitly, so both versions use the actual loopback origin.
+          (cd "$work/source-before" && node --input-type=module -e 'import {build} from "./scripts/prepare-polish-demo.mjs";console.log(build(process.argv[1],process.argv[2]))' "$work/before/demo" http://127.0.0.1:8767/demo/app/)
+          node --input-type=module -e 'import {build} from "./scripts/prepare-polish-demo.mjs";console.log(build(process.argv[1],process.argv[2]))' "$work/after/demo" http://127.0.0.1:8768/demo/app/
           node --input-type=module - "$work" <<'JS'
           import {readFileSync,writeFileSync} from "node:fs";
           import assert from "node:assert/strict";

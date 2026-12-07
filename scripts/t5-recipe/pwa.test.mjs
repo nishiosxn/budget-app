@@ -52,7 +52,9 @@ test("PWA manifest preserves identity and actual offline worker never caches fin
  online=false;
  assert.equal(await page.evaluate(async()=>{try{await fetch("/pwa/probe?first",{cache:"no-store"});return false}catch{return true}}),true);
  online=true;
- assert.equal(await page.evaluate(async()=>Number((await(await fetch("/pwa/probe?reconnected")).json()).fictionalAmount)),12.34);
+ // WebKit can take a short time to abandon a failed transport after socket loss.
+ // Require a genuine fresh network success within a bounded interval, never accept a cache.
+ await page.waitForFunction(async()=>{try{return Number((await(await fetch("/pwa/probe?reconnected="+Date.now(),{cache:"no-store"})).json()).fictionalAmount)===12.34}catch{return false}},{},{timeout:5000,polling:150});
  assert.deepEqual(await page.evaluate(()=>caches.keys()),["unrelated-fiction"]);
  assert.deepEqual(external,[]);assert.ok(requests.filter(p=>p==="/pwa/probe").length>=3);
  console.log("PASS real service worker, network-only/offline failure/recovery, manifest identity, install dialog keyboard and dismissal");
