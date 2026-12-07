@@ -29,11 +29,7 @@ function serializeAccountOpeningBalances(){
  }).filter(row=>/^\d{4}-\d{2}$/.test(row.month)&&["B","A"].includes(row.owner_slot)).sort((a,b)=>(a.month+a.owner_slot).localeCompare(b.month+b.owner_slot));
 }
 async function clearAccountOpeningBalances(){
- if(!activeHouseholdId){loadAccountOpeningBalanceRows([]);return}
- if(!cloudClient)throw new Error("Cloud indisponible.");
- cloudIgnoreRealtimeUntil=Date.now()+3000;
- const result=await cloudClient.from("account_opening_balances").delete().eq("household_id",activeHouseholdId);
- if(result.error)throw result.error;
+ if(activeHouseholdId||typeof backupCloudConnected==="function"&&backupCloudConnected())throw new Error("Réinitialisation cloud suspendue.");
  loadAccountOpeningBalanceRows([]);
 }
 async function replaceAccountOpeningBalancesFromBackup(rows){

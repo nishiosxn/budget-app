@@ -211,6 +211,7 @@ function actualClient(ref,session,household){
  const src=names.map(n=>clientSource(ref,n)).join("\n");
  const cfg=clientSource(ref,"supabase-client"),header=cfg.match(/"x-smart-budget-sync-version":"([^"]+)"/)?.[1];
  assert.equal(header,"20261116-hf1");
+ const generation=cfg.match(/"x-smart-budget-client-generation":"([^"]+)"/)?.[1];
  const env={online:{onLine:true},loss:null,requests:[],writes:[],status:null,storage:new Map(),listeners:{}};
  class Query{
   constructor(t){this.t=t;this.params=new URLSearchParams();this.method="GET";this.headers={};this.shape="list"}
@@ -226,7 +227,7 @@ function actualClient(ref,session,household){
   then(ok,err){return this.run().then(ok,err)}
   async run(){
    if(!env.online.onLine)throw Error("offline fixture");
-   const q=this.params.toString(),r=await session.table(this.t,q?"?"+q:"",{method:this.method,body:this.body,headers:this.headers,version:header});
+   const q=this.params.toString(),r=await session.table(this.t,q?"?"+q:"",{method:this.method,body:this.body,headers:{...this.headers,...(generation?{"x-smart-budget-client-generation":generation}:{})},version:header});
    env.requests.push({table:this.t,method:this.method,q});
    if(this.method!=="GET")env.writes.push({table:this.t,method:this.method,body:this.body,ok:r.ok});
    if(r.ok&&env.loss&&env.loss(this)){env.loss=null;throw Error("lost acknowledgement fixture")}
@@ -320,4 +321,43 @@ test("T2 realtime: independent household subscriptions receive only their own ro
   same(connected[1].events.map(r=>r.legacy_id).sort(),["b-1","b-end"]);
   assert.ok(connected[0].events.every(r=>r.household_id===h1)&&connected[1].events.every(r=>r.household_id===h2));
  }finally{for(const s of connected)s.ws.close()}
+});
+
+
+test("T5 transition: old clients remain readable but cannot write after controlled generation gate",async()=>{
+ const owner=await user(),h=await provision(owner),other=await owner.login();
+ const [cat]=await ok(insert(owner,"categories",category(h,"food")));await ok(insert(owner,"budgets",budget(h,cat.id)));
+ const [row]=await ok(insert(owner,"transactions",payload(h,cat.id,"reference",12.34)));
+ await ok(insert(owner,"account_opening_balances",opening(h)));
+ for(let start=0;start<1202;start+=400){
+  await ok(owner.table("transactions","",{method:"POST",body:Array.from({length:Math.min(400,1202-start)},(_,i)=>payload(h,cat.id,"transition-"+(start+i),1.01)),headers:{Prefer:"return=minimal"}}));
+ }
+ const old=actualClient(stable,owner,h),next=actualClient(null,other,h);
+ await Promise.all([old.api.boot(),next.api.boot()]);
+ assert.equal(next.api.state.transactions.length,1203);
+ assert.ok(old.api.state.transactions.length<1203);
+ const snapshot=()=>sql("select jsonb_build_object('tx',(select jsonb_agg(to_jsonb(t) order by id) from public.transactions t where household_id="+lit(h)+"),'opening',(select jsonb_agg(to_jsonb(t) order by month,owner_slot) from public.account_opening_balances t where household_id="+lit(h)+"))");
+ const before=snapshot();
+ execFileSync("psql",[stack.DB_URL,"-X","-v","ON_ERROR_STOP=1","-f",new URL("../t5-recipe/transition-candidate.sql",import.meta.url).pathname],{encoding:"utf8"});
+ assert.equal(sql("select count(*) from pg_trigger where tgname='incident_20261116_maintenance_lock' and tgenabled='O'"),"6");
+ await denied(patch(owner,"transactions",byId(row.id),{amount:99}),"P0001");
+ await denied(remove(owner,"transactions",byId(row.id)),"P0001");
+ await denied(insert(owner,"transactions",payload(h,cat.id,"blocked",8)),"P0001");
+ await assert.rejects(old.api.opening(999),e=>e.code==="P0001");
+ old.api.edit(s=>s.transactions.push(operation("legacy-after-transition",45.67)));
+ await assert.rejects(old.api.push());
+ assert.equal(snapshot(),before,"Legacy attempts must not mutate source");
+ const currentHeaders={"x-smart-budget-client-generation":"v31-t1"};
+ await denied(owner.table("transactions",byId(row.id),{method:"PATCH",body:{amount:50},version:"legacy",headers:currentHeaders}),"P0001");
+ await denied(owner.table("transactions",byId(row.id),{method:"PATCH",body:{amount:50},headers:{"x-smart-budget-client-generation":"unknown"}}),"P0001");
+ next.api.edit(s=>s.transactions.push(operation("v31-after-transition",23.45)));
+ await next.api.push();await next.api.load();
+ assert.equal(next.api.state.transactions.length,1204);
+ assert.equal((await ok(owner.table("transactions",byH(h)+"&legacy_id=eq.v31-after-transition"))).length,1);
+ await next.api.opening(321.09);
+ const [balance]=await ok(owner.table("account_opening_balances",byH(h)));
+ assert.equal(Number(balance.amount),321.09);
+ // Read-only compatibility does not grant authorization or prove client identity.
+ assert.ok((await ok(owner.table("transactions",byId(row.id)))).length===1);
+ console.log("PASS transition: 1203 complete rows, legacy write and upsert blocked, candidate writes, six historical triggers retained.");
 });

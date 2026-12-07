@@ -7,13 +7,13 @@ const extract=(source,a,z)=>source.slice(source.indexOf(a),source.indexOf(z,sour
 function harness({connected=false}={}){
  const imports=extract(s,"function backupCloudConnected","function legacyCreatedMonth");
  const rest=extract(s,"function validateBackupBalances","async function readStateFile");
- const balance=extract(b,"async function replaceAccountOpeningBalancesFromBackup","function accountBalancePersonName");
+ const balance=extract(b,"async function clearAccountOpeningBalances","function accountBalancePersonName");
  return new Function("connected",[
   'let state={sentinel:true},writes=0,loads=0,activeHouseholdId=connected?"fixture":null,cloudClient=connected?{}:null,cloudSession=connected?{}:null;',
   'const cloneData=v=>structuredClone(v),normalizeState=v=>v,monthKey=v=>v,saveState=()=>writes++,reloadUiFromState=()=>{},loadAccountOpeningBalanceRows=()=>loads++;',
   imports,rest,balance,
   'async function prepareImportedState(candidate){if(!validateV5State(candidate))throw Error("format");return candidate}',
-  'return {readBackupFile,installPreparedState,replaceAccountOpeningBalancesFromBackup,validateBackupBalances,get writes(){return writes},get loads(){return loads},get state(){return state}};'
+  'return {readBackupFile,installPreparedState,clearAccountOpeningBalances,replaceAccountOpeningBalancesFromBackup,validateBackupBalances,get writes(){return writes},get loads(){return loads},get state(){return state}};'
  ].join("\n"))(connected)
 }
 const sample=()=>({state:{schemaVersion:5,selectedMonth:"2026-11",baseIncomeCategories:[],baseExpenseCategories:[{id:"food"}],transactions:[{id:"one",type:"expense",category:"food",amount:12.34,date:"2026-11-08"}]},accountOpeningBalances:[{month:"2026-11",owner_slot:"B",amount:0}]});
@@ -39,4 +39,9 @@ test("cloud import and opening replacement are fail-closed, including onboarding
  assert.throws(()=>api.installPreparedState(backup.state),/Restauration cloud/);
  await assert.rejects(api.replaceAccountOpeningBalancesFromBackup(backup.accountOpeningBalances),/cloud interdite/);
  assert.equal(api.writes,0);assert.equal(api.loads,0);assert.deepEqual(api.state,{sentinel:true});
+});
+
+test("cloud reset refuses before deleting any balances; local reset remains available",async()=>{
+ const cloud=harness({connected:true});await assert.rejects(cloud.clearAccountOpeningBalances(),/cloud suspendue/);assert.equal(cloud.loads,0);assert.equal(cloud.writes,0);
+ const local=harness();await local.clearAccountOpeningBalances();assert.equal(local.loads,1);
 });
