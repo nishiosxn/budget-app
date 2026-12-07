@@ -50,13 +50,13 @@ function renderTracking(){
  document.getElementById("yearSaving").textContent=euro(a.saving);
  document.getElementById("yearBalance").textContent=euro(a.balance);
  const incomePlan=document.getElementById("yearIncomeDelta");
- incomePlan.textContent=activeCount?`Prévu sur ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableIncome)}`:"Aucun mois renseigné";
+ incomePlan.textContent=activeCount?`Prévu ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableIncome)} · Année : ${euro(a.plannedIncome)}`:`Prévu année : ${euro(a.plannedIncome)} · Aucun mois renseigné`;
  incomePlan.title=`Prévu année entière : ${euro(a.plannedIncome)}`;
  const expensePlan=document.getElementById("yearExpenseDelta");
- expensePlan.textContent=activeCount?`Prévu sur ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableExpense)}`:"Aucun mois renseigné";
+ expensePlan.textContent=activeCount?`Prévu ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableExpense)} · Année : ${euro(a.plannedExpense)}`:`Prévu année : ${euro(a.plannedExpense)} · Aucun mois renseigné`;
  expensePlan.title=`Prévu année entière : ${euro(a.plannedExpense)}`;
  const savingPlan=document.getElementById("yearSavingDelta");
- savingPlan.textContent=activeCount?`Prévu sur ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableSaving)}`:"Aucun mois renseigné";
+ savingPlan.textContent=activeCount?`Prévu ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableSaving)} · Année : ${euro(a.plannedSaving)}`:`Prévu année : ${euro(a.plannedSaving)} · Aucun mois renseigné`;
  savingPlan.title=`Prévu année entière : ${euro(a.plannedSaving)}`;
  document.getElementById("yearBalanceAverage").textContent=activeCount?`Moyenne ${euro(a.balance/activeCount)} / mois renseigné`:"Aucun mois renseigné";
  document.getElementById("yearRestB").textContent=euro(a.restB);
