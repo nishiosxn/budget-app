@@ -22,17 +22,18 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port,browser=await chromium.launch();
 try{
  const page=await browser.newPage(),external=[];
- await page.route("**/*",route=>{if(!route.request().url().startsWith(origin+"/")){external.push(route.request().url());return route.abort()}return route.continue()});
- page.on("console",m=>{if(m.type()==="error")console.log("Browser:",m.text().slice(0,200))});
+ await page.context().route("**/*",route=>{if(!route.request().url().startsWith(origin+"/")){external.push(route.request().url());return route.abort()}return route.continue()});
+ page.on("console",m=>{if(["error","warning"].includes(m.type()))console.log("Browser:",m.text().slice(0,200))});
  await page.goto(origin+"/");
  const result=await page.evaluate(async()=>{
   const safety=globalThis.SmartBudgetAssistantSafety,core=globalThis.SmartBudgetAssistantCore;
-  const p=safety.createProvider({timeout:180000,workerFactory:()=>new Worker("/js/assistant-gemma-worker.mjs",{type:"module"})});
+  const p=safety.createProvider({timeout:180000,workerFactory:()=>{const worker=new Worker("/js/assistant-gemma-worker.mjs",{type:"module"});const post=worker.postMessage.bind(worker);worker.postMessage=data=>post({...data,diagnostic:true});worker.addEventListener("message",e=>{if(e.data.errorStage)console.warn("Gemma failure stage: "+e.data.errorStage)});worker.addEventListener("error",e=>console.warn("Gemma worker error: "+e.message));return worker}});
   const context={today:"2026-12-07",firstMonth:"2026-11",lastMonth:"2027-12",solo:false,categories:[{id:"g",name:"Groceries / Courses",kind:"expense",owner:"B"},{id:"f",name:"Fuel / Carburant",kind:"expense",owner:"B"}]};
   const draft={kind:"draft",operations:[{kind:"expense",categoryId:null,owner:"B",amountCents:1234,date:"2026-12-07",label:"Supermarket groceries / courses",frequency:"once"}]};
   const task=safety.categoryTask(draft,context,core),started=performance.now(),raw=await p.classify(task.request),accepted=safety.acceptCategory(raw,task,draft,context,core);
   return {generated:typeof raw==="string"&&raw.trim().length>0,raw,accepted:accepted?.operations[0]??null,elapsedMs:Math.round(performance.now()-started)};
  });
+ console.log("Local asset requests: "+JSON.stringify(requests));
  assert.deepEqual(external,[]);
  assert.ok(requests.every(x=>x.method==="GET"&&!x.query));
  assert.ok(requests.some(x=>x.path.endsWith("model_q4.onnx_data")),"Real weights not loaded");
