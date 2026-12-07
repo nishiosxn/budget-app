@@ -9,6 +9,7 @@ const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Obje
 const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
 const json=v=>quote(JSON.stringify(v))+"::jsonb";
+const block=body=>{let tag="$sb_recovery$";while(body.includes(tag))tag=tag.slice(0,-1)+"x$";return "DO "+tag+" "+body+" "+tag};
 const ident=v=>'"'+v.replaceAll('"','""')+'"';
 const amountColumns={budgets:"planned_amount",transactions:"amount",recurrences:"amount",account_opening_balances:"amount"};
 
@@ -60,11 +61,11 @@ export function manifest(snapshot,catalog){
 // independently changed target. Only run generated SQL on the disposable target.
 export function planRecovery(before,after,catalog,{interrupt=false}={}){
  const b=validate(before,catalog),a=validate(after,catalog);
- let statements=["BEGIN","SET LOCAL lock_timeout='5s'","SET LOCAL statement_timeout='60s'",
+ let statements=["BEGIN","SET LOCAL standard_conforming_strings=on","SET LOCAL lock_timeout='5s'","SET LOCAL statement_timeout='60s'",
   "LOCK TABLE "+tables.map(t=>"public."+ident(t)).join(",")+" IN ACCESS EXCLUSIVE MODE"];
  for(const t of tables){
   // Exact set equality under the locks, including archived rows, fields and revisions.
-  statements.push("DO $$ BEGIN IF EXISTS ((SELECT to_jsonb(x) FROM public."+ident(t)+" x EXCEPT ALL SELECT value FROM jsonb_array_elements("+json(before[t])+")) UNION ALL (SELECT value FROM jsonb_array_elements("+json(before[t])+") EXCEPT ALL SELECT to_jsonb(x) FROM public."+ident(t)+" x)) THEN RAISE EXCEPTION 'Recovery baseline changed: "+t+"'; END IF; END $$");
+  statements.push(block("BEGIN IF EXISTS ((SELECT to_jsonb(x) FROM public."+ident(t)+" x EXCEPT ALL SELECT value FROM jsonb_array_elements("+json(before[t])+")) UNION ALL (SELECT value FROM jsonb_array_elements("+json(before[t])+") EXCEPT ALL SELECT to_jsonb(x) FROM public."+ident(t)+" x)) THEN RAISE EXCEPTION 'Recovery baseline changed: "+t+"'; END IF; END"));
  }
  // Only revision triggers are suspended, and only inside the isolated transaction.
  // Foreign keys, membership limit, RLS policies and historical guards are preserved.
@@ -86,7 +87,7 @@ export function planRecovery(before,after,catalog,{interrupt=false}={}){
  }
  for(const t of ["households","categories","budgets","transactions","recurrences"])statements.push("ALTER TABLE public."+ident(t)+" ENABLE TRIGGER "+ident(t+"_updated_at"));
  // Check exact after-image before committing, including every identity and revision.
- for(const t of tables)statements.push("DO $$ BEGIN IF EXISTS ((SELECT to_jsonb(x) FROM public."+ident(t)+" x EXCEPT ALL SELECT value FROM jsonb_array_elements("+json(after[t])+")) UNION ALL (SELECT value FROM jsonb_array_elements("+json(after[t])+") EXCEPT ALL SELECT to_jsonb(x) FROM public."+ident(t)+" x)) THEN RAISE EXCEPTION 'Recovery after-image mismatch: "+t+"'; END IF; END $$");
+ for(const t of tables)statements.push(block("BEGIN IF EXISTS ((SELECT to_jsonb(x) FROM public."+ident(t)+" x EXCEPT ALL SELECT value FROM jsonb_array_elements("+json(after[t])+")) UNION ALL (SELECT value FROM jsonb_array_elements("+json(after[t])+") EXCEPT ALL SELECT to_jsonb(x) FROM public."+ident(t)+" x)) THEN RAISE EXCEPTION 'Recovery after-image mismatch: "+t+"'; END IF; END"));
  statements.push("COMMIT");
  return statements.join(";\n")+";\n";
 }

@@ -18,7 +18,7 @@ const docker=(args,options={})=>execFileSync("docker",args,{maxBuffer:32*1024*10
 const containers=docker(["ps","--format","{{.Names}}"],{encoding:"utf8"}).trim().split("\n").filter(n=>n.startsWith("supabase_db_"));
 assert.equal(containers.length,1,"Only one disposable source Supabase database expected");
 const src=containers[0],dest="sb-t3-target-"+randomUUID().slice(0,8),dir=mkdtempSync(join(tmpdir(),"sb-t3-"));
-const psql=(input)=>docker(["exec","-i",dest,"psql","-U","postgres","-d","postgres","-X","-q","-v","ON_ERROR_STOP=1","-At","-f","-"],{input,encoding:"utf8"}).trim();
+const psql=(input)=>docker(["exec","-i","-e","PGPASSWORD=t3-fixture-only",dest,"psql","-h","127.0.0.1","-U","postgres","-d","postgres","-X","-q","-v","ON_ERROR_STOP=1","-At","-f","-"],{input,encoding:"utf8"}).trim();
 const quote=s=>"'"+s.replaceAll("'","''")+"'";
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const capture=(sql,reason)=>Number(sql("select smart_budget_backups.capture_snapshot("+quote(reason)+");"));
@@ -84,7 +84,7 @@ try{
  assert.equal(preview.reduce((s,x)=>s+Number(x.changed_since),0),4);
  // Independent PostgreSQL process with no network; only fake Auth IDs and exact catalog.
  docker(["run","-d","--network","none","--name",dest,"-e","POSTGRES_PASSWORD=t3-fixture-only","postgres:17.6-alpine"],{encoding:"utf8"});created=true;
- for(let i=0;;i++){try{docker(["exec",dest,"pg_isready","-U","postgres"],{stdio:"ignore"});break}catch(e){if(i>=60)throw e;await new Promise(r=>setTimeout(r,500))}}
+ for(let i=0;;i++){try{docker(["exec","-e","PGPASSWORD=t3-fixture-only",dest,"psql","-h","127.0.0.1","-U","postgres","-d","postgres","-X","-Atc","select 1"],{stdio:"ignore"});break}catch(e){if(i>=60)throw e;await new Promise(r=>setTimeout(r,500))}}
  psql("create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create schema auth; create table auth.users(id uuid primary key,email text); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated,anon; grant execute on function auth.uid() to authenticated,anon; create schema extensions; create publication supabase_realtime;");
  psql(schema);psql(migrations);psql(ids);
  psql("create table incident_backup_20261116.t3_fixture_marker(id integer primary key,note text);");
@@ -115,6 +115,9 @@ try{
  const orphan=structuredClone(after);orphan.transactions[0].category_id="missing";
  assert.throws(()=>planRecovery(base,orphan,catalog),/Foreign category/);
  assert.throws(()=>psql(planRecovery(base,after,catalog,{interrupt:true})),/division by zero/);
+ compare(live(psql),base);assert.deepEqual(meta(psql),expectedMeta);
+ // Close the connection before COMMIT to test a real uncommitted transaction rollback.
+ psql(planRecovery(base,after,catalog).replace(/COMMIT;\s*$/,""));
  compare(live(psql),base);assert.deepEqual(meta(psql),expectedMeta);
  // Concurrent edit on target must stop recovery before any write.
  psql("update public.transactions set label='Concurrent target edit' where id='50000000-0000-4000-8000-000000000001';");
