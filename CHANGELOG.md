@@ -2,6 +2,8 @@
 
 ## V3.1 — RC1 en validation
 
+- Finalisation technique T4 : confirmation Assistant liée à la session et à l'état courant, identifiant à usage unique, garde anti-doublon avant sauvegarde, dictée bornée et fallback déterministe. Pilote Gemma local facultatif, non publié; conditions et limites dans [Assistant](docs/ASSISTANT_WORKFLOW.md).
+
 - Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
 - Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).
 - Logo violet officiel restauré. Contraste du Suivi, focus des Paramètres et cibles de l’Historique ajustés.
