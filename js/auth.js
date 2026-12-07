@@ -298,14 +298,22 @@ async function sendMagicLink(){
  }finally{cloudSendMagicLinkBtn.disabled=false}
 }
 async function cloudSignOut(){
+ const ctx=cloudContext();
  try{
-  if(typeof cloudFlushPendingSync==="function")await cloudFlushPendingSync({force:true,wait:true});
- }catch(error){console.error("Cloud signout flush",error)}
- if(typeof stopCloudRealtime==="function")stopCloudRealtime();
- cloudSyncReady=false;
- activeHouseholdId=null;
- activeMembership=null;
- await cloudClient.auth.signOut();
+  if(typeof cloudOpeningWriteInProgress!=="undefined"&&cloudOpeningWriteInProgress)throw new Error("Un solde de départ est en cours d’enregistrement.");
+  if(cloudHasPendingChanges())await cloudFlushPendingSync({wait:true});
+  if(cloudHasPendingChanges())throw new Error("Des modifications ne sont pas encore synchronisées.");
+  if(!cloudContextCurrent(ctx))return;
+ }catch(error){
+  if(cloudContextCurrent(ctx))setCloudStatus("Déconnexion annulée · synchronise tes modifications","error");
+  console.error("Cloud signout flush",error);
+  return;
+ }
+ const result=await cloudClient.auth.signOut();
+ if(result?.error){setCloudStatus("Déconnexion impossible · réessayer","error");return}
+ if(cloudContextCurrent(ctx)){
+  cloudInvalidateContext();activeHouseholdId=null;activeMembership=null;
+ }
  if(typeof resetUserAppearance==="function")resetUserAppearance();
 }
 async function initCloudAuth(){
@@ -340,7 +348,9 @@ async function initCloudAuth(){
 
  cloudAuthSubscription?.unsubscribe?.();
  const {data:listener}=cloudClient.auth.onAuthStateChange((event,session)=>{
+  const oldUser=cloudSession?.user?.id;
   cloudSession=session||null;
+  if(oldUser&&oldUser!==cloudSession?.user?.id){cloudInvalidateContext();activeHouseholdId=null;activeMembership=null;switchHouseholdCache();loadAccountOpeningBalanceRows([])}
   if(typeof loadUserAppearanceFromSession==="function"){
    if(cloudSession)loadUserAppearanceFromSession(cloudSession);
    else if(typeof resetUserAppearance==="function")resetUserAppearance();
@@ -352,8 +362,7 @@ async function initCloudAuth(){
    return;
   }
   if(event==="SIGNED_OUT"){
-   if(typeof stopCloudRealtime==="function")stopCloudRealtime();
-   cloudSyncReady=false;
+   cloudInvalidateContext();
    activeHouseholdId=null;
    activeMembership=null;
    setCloudGateView("login");
