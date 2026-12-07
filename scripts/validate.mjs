@@ -131,7 +131,20 @@ if(modular&&exists("js/ui.js")){
   const remainderMarkers=['id="balanceSummary"','id="balanceRestB"','id="balanceRestA"'];
   const missingRemainderMarkers=remainderMarkers.filter(marker=>!overviewHtml.includes(marker));
   if(missingRemainderMarkers.length)fail("Carte Reste disponible incomplète: "+missingRemainderMarkers.join(", "));
-  else if(!overviewUi.includes("m.restB")||!overviewUi.includes("m.restA")||!overviewUi.includes("m.expense+m.saving"))fail("Rendu du reste réel par personne incomplet");
+  else if(![
+    'document.getElementById("balanceRestB").textContent=euro(m.restB)',
+    'document.getElementById("balanceRestA").textContent=euro(m.restA)',
+    'document.getElementById("balanceValue").innerHTML=',
+    'euro(m.balance)',
+    'moneyToCents(m.income)',
+    'moneyToCents(m.expense)',
+    'moneyToCents(m.saving)',
+    'rest=income-expense-saving',
+    'const a=overviewActualAllocation(m)',
+    'const amounts=[a.expense,a.saving,a.rest]',
+    'sb-allocation-amount',
+    'euro(v/100)'
+  ].every(marker=>overviewUi.includes(marker))||!overviewHtml.includes('id="sbActualAllocation"'))fail("Rendu du reste réel par personne ou de la répartition des montants réels incomplet");
   else ok("Carte Reste disponible : total foyer et restes réels Baptiste/Anaëlle présents");
 }
 

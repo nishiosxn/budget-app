@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/motion.css?v=rc2-motion" />
   <link rel="stylesheet" href="css/touch-inputs.css?v=20261117-v302" />
 <link rel="stylesheet" href="css/category-distribution.css?v=polish3" />
-<link rel="stylesheet" href="css/polish.css?v=rc2-local-reset-3" />
+<link rel="stylesheet" href="css/polish.css?v=rc2-unslop-final-1" />
 </head>
 <body>
 <div id="sbBootScreen" class="sb-boot sb-open" role="status" aria-live="polite" aria-label="Chargement du budget"><div class="sb-boot-card"><strong>Smart Budget</strong><span class="sb-loading-label">Préparation du budget…</span></div></div>
@@ -64,28 +64,28 @@
       <div class="hero-grid">
         <article class="card balance-card">
           <div class="balance-main">
-            <div class="eyebrow">Reste disponible ce mois</div>
+            <div class="eyebrow">Reste réel du mois</div>
             <div class="balance" id="balanceValue">0,00 <small>€</small></div>
-            <div class="balance-summary" id="balanceSummary">0 € de revenus · 0 € de sorties</div>
+            <div class="sb-balance-plan" id="sbBalancePlan"></div><div class="balance-summary" id="balanceSummary">Revenus reçus : 0 €</div><div class="sb-actual-allocation" id="sbActualAllocation"></div><div class="sb-shared-saving-note" id="sbSharedSavingNote" hidden></div>
           </div>
           <div class="balance-people" aria-label="Reste réel par personne">
             <div class="balance-person">
-              <span class="balance-person-name" data-person-label="B">Personne 1</span>
+              <div class="sb-balance-person-heading"><span class="sb-balance-avatar" data-person-avatar="B" aria-hidden="true">B</span><span class="balance-person-name" data-person-label="B">Personne 1</span></div>
               <strong id="balanceRestB">0 €</strong>
               
             </div>
             <div class="balance-person" data-household-person="A">
-              <span class="balance-person-name" data-person-label="A">Personne 2</span>
+              <div class="sb-balance-person-heading"><span class="sb-balance-avatar" data-person-avatar="A" aria-hidden="true">A</span><span class="balance-person-name" data-person-label="A">Personne 2</span></div>
               <strong id="balanceRestA">0 €</strong>
               
             </div>
           </div>
         </article>
         <div class="kpi-stack">
-          <article class="card kpi"><div class="kpi-label"><span class="dot in"></span>Revenus</div><div class="kpi-value" id="incomeTotal">0 €</div><div class="kpi-sub" id="incomePlanned">Prévu 0 €</div></article>
-          <article class="card kpi"><div class="kpi-label"><span class="dot out"></span>Dépenses</div><div class="kpi-value" id="expenseTotal">0 €</div><div class="kpi-sub" id="expensePlanned">Budget 0 €</div></article>
-          <article class="card kpi"><div class="kpi-label">Épargne <span data-person-label="B">Personne 1</span></div><div class="kpi-value" id="saveB">0 €</div><div class="kpi-sub savings-sub"><span>Cumul</span><strong id="saveBCumulative">0 €</strong></div></article>
-          <article class="card kpi" data-household-person="A"><div class="kpi-label">Épargne <span data-person-label="A">Personne 2</span></div><div class="kpi-value" id="saveA">0 €</div><div class="kpi-sub savings-sub"><span>Cumul</span><strong id="saveACumulative">0 €</strong></div></article>
+          <article class="card kpi"><div class="kpi-label"><span class="dot in"></span>Revenus</div><div class="kpi-value" id="incomeTotal">0 €</div><div class="kpi-sub" id="incomePlanned">Prévu 0 €</div><div id="sbKpiIncome" class="sb-kpi-progress"></div></article>
+          <article class="card kpi"><div class="kpi-label"><span class="dot out"></span>Dépenses</div><div class="kpi-value" id="expenseTotal">0 €</div><div class="kpi-sub" id="expensePlanned">Budget 0 €</div><div id="sbKpiExpense" class="sb-kpi-progress"></div></article>
+          <article class="card kpi"><div class="kpi-label">Épargne <span data-person-label="B">Personne 1</span></div><div class="kpi-value" id="saveB">0 €</div><div id="sbKpiSavingB" class="sb-kpi-progress"></div><div class="kpi-sub savings-sub"><span>Cumul enregistré</span><strong id="saveBCumulative">0 €</strong></div></article>
+          <article class="card kpi" data-household-person="A"><div class="kpi-label">Épargne <span data-person-label="A">Personne 2</span></div><div class="kpi-value" id="saveA">0 €</div><div id="sbKpiSavingA" class="sb-kpi-progress"></div><div class="kpi-sub savings-sub"><span>Cumul enregistré</span><strong id="saveACumulative">0 €</strong></div></article>
         </div>
       </div>
 
@@ -105,8 +105,8 @@
       <div class="budget-sections" id="sectionCards"></div>
 
       <div class="two-col section">
-        <div><div class="section-head"><h2>À surveiller</h2><span>Budgets proches ou dépassés</span></div><article class="card list-card" id="topCategories"></article></div>
-        <div><div class="section-head"><h2>Derniers mouvements</h2><span id="transactionCount">0 opération</span></div><article class="card list-card" id="recentTransactions"></article></div>
+        <div><article class="card list-card"><header class="sb-list-head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 18H2zM12 9v5m0 3h.01"/></svg>À surveiller</h2><button class="sb-list-link" type="button" data-sb-overview-tab="categories">Catégories <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header><div id="topCategories"></div></article></div>
+        <div><article class="card list-card"><header class="sb-list-head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Derniers mouvements</h2><button class="sb-list-link" type="button" data-sb-overview-tab="history">Tout voir <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header><span id="transactionCount" hidden></span><div id="recentTransactions"></div></article></div>
       </div>
     </section>
 
@@ -232,7 +232,7 @@
       </div>
       <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
       <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
-      <div class="settings-version">V3.1 <span>RC1 · Synchronisation cloud directe</span></div>
+      <div class="settings-version">V3.1 <span>RC2 · Synchronisation cloud directe</span></div>
 </section></div></div></section>
   </main>
 
@@ -404,13 +404,13 @@
 <script src="js/data.js" defer></script>
 <script src="js/storage.js" defer></script>
 <script src="js/appearance.js?v=polish-rc1" defer></script>
-<script src="js/calculations.js?v=polish-rc1" defer></script>
-<script src="js/ui.js?v=rc2-local-reset" defer></script>
+<script src="js/calculations.js?v=rc2-unslop-final-1" defer></script>
+<script src="js/ui.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
 <script src="js/categories.js?v=rc2-local-reset" defer></script>
 <script src="js/transactions.js?v=rc2-forms-final" defer></script>
 <script src="js/settings.js?v=20261006-v27c" defer></script>
-<script src="js/tracking.js?v=polish-rc1" defer></script>
+<script src="js/tracking.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>
@@ -426,9 +426,9 @@
 <script src="js/cloud-realtime.js" defer></script>
 <script src="js/setup-builder.js?v=20261006-v27c" defer></script>
 <script src="js/pwa.js" defer></script>
-<script src="js/category-distribution.js?v=rc2-distribution-harmony" defer></script>
+<script src="js/category-distribution.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/category-pointer.js?v=9" defer></script>
-<script src="js/polish.js?v=rc2-stable-layout" defer></script>
+<script src="js/polish.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/assistant-polish-ui.js?v=polish-rc1" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>

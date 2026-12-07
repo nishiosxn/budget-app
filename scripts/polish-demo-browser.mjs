@@ -24,6 +24,122 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  for(const theme of ["light","dark"])for(const [width,height] of [[320,568],[360,800],[375,812],[390,844],[393,852],[414,896],[430,932],[600,960],[768,1024],[820,1180],[1024,768],[1280,720],[1366,768],[1440,900],[1920,1080],[2560,1440],[3440,1440],[639,844],[640,844],[641,844],[900,850],[901,850],[960,850],[959,850],[353,844],[351,844],[844,390]]){
   await page.setViewportSize({width,height});await inner.waitForFunction(width=>window.innerWidth===width,width);await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
   for(const id of ["overview","categories","history","tracking"]){await selectTab(id);
+ // RC2 visual depth: check the actual rendered styles in both themes and at mobile/desktop sizes.
+ if([390,1440].includes(width)){
+  const depth=await inner.evaluate(id=>{
+   const visible=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+   // Monthly desktop columns are intentionally hidden on mobile; their computed style
+   // remains testable without overriding the responsive layout.
+   const styles=(selector,property)=>(selector.includes(".tracking-month-row .money")?[...document.querySelectorAll(selector)]:visible(selector)).map(e=>getComputedStyle(e)[property]);
+   const cardSelectors={
+    overview:["#overview .balance-card","#overview .kpi","#overview .person","#overview .budget-card","#overview .list-card"],
+    categories:["#categoryDistribution","#categoryGrid .cat-section"],
+    history:["#history"],
+    tracking:["#tracking .tracking-kpi","#tracking .tracking-person","#tracking .tracking-chart-card","#tracking .tracking-table-card"]
+   };
+   const actualSelectors={
+    overview:["#overview .balance-person strong","#overview .kpi-value","#overview .person-rest","#overview .budget-card .nums strong"],
+    categories:["#categoryGrid .rc2-cat-row .cat-amount"],
+    history:["#history .history-amount"],
+    tracking:["#tracking .tracking-kpi>strong","#tracking .tracking-person strong","#tracking .tracking-month-row .money:not(.planned-value)"]
+   };
+   const plannedSelectors={
+    overview:["#overview .kpi-sub","#overview .budget-card .nums"],
+    categories:["#categoryGrid .rc2-cat-sub"],
+    history:[],
+    tracking:["#tracking .tracking-month-row .money.planned-value"]
+   };
+   const bySelector=(list,property)=>Object.fromEntries(list.map(s=>[s,styles(s,property)]));
+   const heroes=id==="overview"?"#overview .balance-card":id==="tracking"?"#tracking .tracking-kpi.tracking-balance":null;
+   const gradient=heroes?styles(heroes,"backgroundImage"):null;
+   const heroColors=heroes?styles(heroes,"color"):null;
+   const people=id==="overview"?visible("#overview .balance-person").map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].map(parseFloat),radius:parseFloat(s.borderTopLeftRadius),shadow:s.boxShadow}}):null;
+   const actual=bySelector(actualSelectors[id],"fontWeight"),planned=bySelector(plannedSelectors[id],"fontWeight");
+   if(id==="tracking"){
+    // December has no future months in the selected year. Render a future year on
+    // the fictitious demo, then restore the selected year even if inspection fails.
+    const selector="#tracking .tracking-month-row .money.planned-value";
+    const originalYear=trackingYear;
+    try{
+     if(!planned[selector].length){trackingYear=new Date().getFullYear()+1;renderTracking();planned[selector]=styles(selector,"fontWeight")}
+    }finally{if(trackingYear!==originalYear){trackingYear=originalYear;renderTracking()}}
+   }
+   return {theme:document.documentElement.dataset.budgetTheme,shadows:bySelector(cardSelectors[id],"boxShadow"),actual,planned,gradient,heroColors,people,heroWeight:id==="overview"?styles("#overview .balance-card .balance","fontWeight"):null};
+  },id);
+  const context=JSON.stringify({width,theme,id,depth});
+  assert.equal(depth.theme,theme,context);
+  for(const [selector,values] of Object.entries(depth.shadows))assert.ok(values.length>0&&values.every(v=>v!=="none"),"Card depth "+selector+" "+context);
+  for(const [selector,values] of Object.entries(depth.actual))assert.ok(values.length>0&&values.every(v=>Number(v)===700),"Actual weight "+selector+" "+context);
+  for(const [selector,values] of Object.entries(depth.planned))assert.ok(values.length>0&&values.every(v=>Number(v)===400),"Planned weight "+selector+" "+context);
+  if(depth.gradient){
+   assert.ok(depth.gradient.length===1&&depth.gradient.every(v=>/^linear-gradient\(/.test(v)),"Hero gradient "+context);
+   const colors=depth.gradient[0].match(/rgba?\([^)]+\)/g)||[];
+   assert.ok(colors.length>=2&&colors[0]!==colors.at(-1),"Distinct gradient stops "+context);
+   const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+   const foreground=luminance(depth.heroColors[0]);
+   assert.ok(colors.every(c=>{const bg=luminance(c);return (Math.max(bg,foreground)+.05)/(Math.min(bg,foreground)+.05)>=4.5}),"Hero contrast at both stops "+context);
+  }
+  if(id==="overview"){
+   const overview=await inner.evaluate(()=>{
+    const m=metrics(),cents=v=>Math.round(v*100),income=cents(m.income),expense=cents(m.expense),saving=cents(m.saving),rest=income-expense-saving;
+    const valid=income>0&&expense>=0&&saving>=0&&rest>=0;
+    const host=document.getElementById("sbActualAllocation"),widths=[...host.querySelectorAll(".sb-allocation-rail i")].map(e=>parseFloat(e.style.width));
+    const expected=valid?[expense,saving,rest].map(v=>v/income*100):[];
+    const gauges=[["sbKpiIncome",m.income,m.plannedIncome],["sbKpiExpense",m.expense,m.plannedExpense],...["B","A"].filter(slot=>document.getElementById("sbKpiSaving"+slot).getClientRects().length).map(slot=>["sbKpiSaving"+slot,slot==="B"?m.savingsBMonth:m.savingsAMonth,overviewSavingPlan(slot)])].map(([id,a,p])=>{
+     const root=document.getElementById(id),label=root.querySelector(".sb-kpi-percent"),fill=root.querySelector(".sb-kpi-rail i"),ratio=p>0?cents(a)/cents(p)*100:null;
+     return label.textContent===(ratio===null?"—":Math.round(ratio)+" %")&&Math.abs(parseFloat(fill.style.width)-(ratio===null?0:Math.min(100,Math.max(0,ratio))))<.0001;
+    });
+    const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const contrast=(a,b)=>{const x=rgb(a),y=rgb(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const heads=[...document.querySelectorAll("#overview .sb-list-head")].map(h=>{
+     const title=h.querySelector("h2"),icon=title.querySelector("svg"),link=h.querySelector("button"),cy=e=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2},bg=getComputedStyle(h.closest(".card")).backgroundColor;
+     return {aligned:Math.abs(cy(title)-cy(icon))<1&&Math.abs(cy(title)-cy(link))<1,contrast:contrast(getComputedStyle(title).color,bg)>=4.5&&contrast(getComputedStyle(link).color,bg)>=4.5,touch:link.getBoundingClientRect().height>=43.99};
+    });
+    const kpiContrast=[...document.querySelectorAll("#overview .kpi-value,#overview .kpi-sub,#overview .sb-kpi-percent,#overview .sb-kpi-foot")].filter(e=>e.getClientRects().length).every(e=>contrast(getComputedStyle(e).color,getComputedStyle(e.closest(".kpi")).backgroundColor)>=4.5);
+    const edgeCases=[
+     [3000,1320,360,true],[0,20,0,false],[100,120,0,false],[100,-20,0,false],[100,0,0,true]
+    ].every(([income,expense,saving,valid])=>{const a=overviewActualAllocation({income,expense,saving,plannedIncome:1,plannedExpense:999999});return a.valid===valid&&a.rest===cents(income-expense-saving)&&(!valid||Math.abs(a.segments.reduce((s,v)=>s+v.share,0)-100)<.00001)});
+    const raw=overviewActualAllocation({...m,plannedIncome:1,plannedExpense:1,plannedSaving:1,plannedBalance:1});
+    const items=[...host.querySelectorAll(".sb-allocation-item")],actualAmounts=[expense,saving,rest],names=["Dépenses","Épargne","Reste"];
+    const displayed=items.map(e=>parseInt(e.querySelector(".sb-allocation-percent").textContent,10));
+    const fit=e=>e.scrollWidth<=e.clientWidth+1;
+    const gradientColors=getComputedStyle(document.querySelector(".balance-card")).backgroundImage.match(/rgba?\([^)]+\)/g)||[];
+    const legendOK=items.length===3&&items.every((e,i)=>{
+     const name=e.querySelector(".sb-allocation-name"),percent=e.querySelector(".sb-allocation-percent"),amount=e.querySelector(".sb-allocation-amount"),nr=name.getBoundingClientRect(),pr=percent.getBoundingClientRect(),ar=amount.getBoundingClientRect();
+     return name.textContent===names[i]&&!!name.querySelector("i."+["expense","saving","rest"][i])&&amount.textContent===euro(actualAmounts[i]/100)&&nr.bottom<=pr.top+1&&pr.bottom<=ar.top+1&&parseFloat(getComputedStyle(percent).fontSize)>parseFloat(getComputedStyle(amount).fontSize)&&[name,percent,amount].every(n=>gradientColors.every(bg=>contrast(getComputedStyle(n).color,bg)>=4.5))&&fit(e)&&fit(amount);
+    })&&(valid?displayed.reduce((a,b)=>a+b,0)===100&&displayed.every((v,i)=>Math.abs(v-expected[i])<1.001):items.every(e=>e.querySelector(".sb-allocation-percent").textContent==="—"));
+    const avatars=[...document.querySelectorAll(".balance-person .sb-balance-avatar")].filter(e=>e.getClientRects().length);
+    const avatarsOK=avatars.length===2&&avatars.every(e=>e.textContent===(personName(e.dataset.personAvatar).trim()[0]||"?").toUpperCase()&&gradientColors.every(bg=>contrast(getComputedStyle(e).color,bg)>=4.5));
+    const rail=host.querySelector(".sb-allocation-rail"),railOK=!valid||parseFloat(getComputedStyle(rail).columnGap)>0&&fit(rail);
+
+    const eligible=visibleExpenseCategories().find(c=>c.budget>=.04);
+    const fallback=eligible?overviewWatchItems({...m,expMap:{[eligible.id]:.01}}):[];
+    const fallbackOK=!!eligible&&fallback.length===1&&fallback[0].id===eligible.id&&overviewWatchItems({...m,expMap:{}}).length===0;
+    return {legendOK,avatarsOK,railOK,allocation:widths.length===expected.length&&widths.every((v,i)=>Math.abs(v-expected[i])<.0001)&&raw.segments.every((v,i)=>Math.abs(v.share-expected[i])<.0001),gauges,heads,kpiContrast,edgeCases,fallbackOK,recent:document.querySelectorAll("#recentTransactions .row").length};
+   });
+   assert.ok(overview.legendOK&&overview.avatarsOK&&overview.railOK&&overview.allocation&&overview.gauges.every(Boolean)&&overview.heads.length===2&&overview.heads.every(h=>h.aligned&&h.contrast&&h.touch)&&overview.kpiContrast&&overview.edgeCases&&overview.fallbackOK&&overview.recent<=6,JSON.stringify({width,theme,overview}));
+  }
+  if(id==="tracking"){
+   const consistent=await inner.evaluate(()=>{
+    const a=annualMetrics(trackingYear);
+    const entries=[["yearIncomeDelta","plannedIncome","comparableIncome"],["yearExpenseDelta","plannedExpense","comparableExpense"],["yearSavingDelta","plannedSaving","comparableSaving"]];
+    return entries.every(([id,field,comparison])=>{
+     const node=document.getElementById(id),samePeriod=sumMoney(a.active.map(m=>m[field])),allYear=sumMoney(a.months.map(m=>m[field]));
+     return samePeriod===a[comparison]&&allYear===a[field]&&node.textContent.includes(euro(allYear))&&(!a.active.length||node.textContent.includes(euro(samePeriod)));
+    })&&[...document.querySelectorAll(".tracking-month-row")].every((r,i)=>{
+     const m=a.months[i],previous=a.months[i-1];
+     const t=r.querySelector(".trend").textContent;
+     return monthStatus(m)==="current"?t==="En cours":monthStatus(m)==="future"?t==="Prévision":!hasActualActivity(m)||!previous||!hasActualActivity(previous)?t==="—":t===formatSignedEuro(sumMoney([m.balance,-previous.balance]))||t==="0 €"&&m.balance===previous.balance;
+    });
+   });
+   assert.ok(consistent,"Tracking comparable months and no misleading trend "+context);
+  }
+  if(depth.people){
+   assert.ok(depth.people.length===2&&depth.people.every(p=>p.borders.every(v=>v>0)&&p.radius>0&&p.shadow!=="none"&&p.background!=="rgba(0, 0, 0, 0)"),"Individual account frames "+context);
+   assert.deepEqual(depth.heroWeight,["800"],"Main balance hierarchy "+context);
+  }
+ }
+
  const header=await inner.evaluate(()=>{const h=document.querySelector(".dashboard-header"),b=h.querySelector(".brand"),n=h.querySelector(".tabs"),tools=h.querySelector(".topbar-cloud-tools"),toolbar=document.querySelector(".dashboard-toolbar"),title=document.querySelector("#dashboardPageTitle"),month=toolbar.querySelector(".month-nav"),add=[...toolbar.querySelectorAll("[data-add]")],fab=document.getElementById("mobileAddButton"),rect=e=>e.getBoundingClientRect(),visible=e=>e.getClientRects().length>0,inside=e=>{const r=rect(e);return r.left>=-1&&r.right<=innerWidth+1};
  return {title:title.textContent,headerFits:[b,tools,toolbar,title,month].every(inside),navInHeader:h.contains(n),navVisible:visible(n),actionsVisible:add.every(visible),actionsHidden:add.every(e=>!visible(e)),fabVisible:visible(fab),fabSize:[rect(fab).width,rect(fab).height],active:n.querySelector('[aria-current="page"]')?.dataset.tab,below:rect(toolbar).top>=rect(h).bottom-1};});
  assert.ok(header.headerFits&&header.navInHeader&&header.below&&header.active===id&&header.title===({overview:"Vue d’ensemble",categories:"Catégories",history:"Historique",tracking:"Suivi"})[id],JSON.stringify({width,theme,id,header}));
@@ -34,15 +150,26 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
     const host=document.getElementById("categoryDistribution"),r=host.getBoundingClientRect();
     const controls=[...host.querySelectorAll(".bd-toolbar button,.bd-level button")].map(b=>{const box=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect();return {text:b.textContent,fit:box.left>=r.left-1&&box.right<=r.right+1&&text.left>=box.left-1&&text.right<=box.right+1&&range.getClientRects().length===1,height:box.height}});
     const parse=s=>Number(s.replace(/[^\d,−-]/g,"").replace("−","-").replace(",","."));
-    const total=scope==="income"?metrics().income:metrics().expense;
-    const shares=[...host.querySelectorAll(".bd-legend-row")].map(row=>{const a=parse(row.querySelector(".bd-legend-amount").textContent),label=row.querySelector(".bd-legend-percent").textContent,p=total>0?a/total*100:0;return {label,expected:p,ok:total<=0?label==="—":p>0&&p<1?label==="< 1 %":Math.abs(parse(label)-p)<.051}});
+    const total=Number(host.dataset.plotTotal)/100;
+    const track=host.querySelector(".bd-track-actual"),pieces=track?[...track.querySelectorAll(".bd-segment")]:[];
+    const plotSum=pieces.reduce((s,p)=>s+Number(p.style.flexGrow),0)/100;
+    const rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const geometryDetails=[...host.querySelectorAll(".sb-segmented-track")].map(t=>{const s=getComputedStyle(t),hero=getComputedStyle(document.querySelector("#overview .sb-allocation-rail")||t);return {gap:parseFloat(s.columnGap),height:parseFloat(s.height),heroGap:parseFloat(hero.columnGap),heroHeight:parseFloat(hero.height)}});
+    const geometry=geometryDetails.length>0&&geometryDetails.every(g=>Math.abs(g.gap-rem*.1875)<.025&&Math.abs(g.height-rem*.75)<.025&&Math.abs(g.gap-g.heroGap)<.025&&Math.abs(g.height-g.heroHeight)<.025);
+    const plotOK=scope==="saving"||Math.abs(total-plotSum)<.00001;
+    const groups=metrics().savingGroups;
+    const savingsOK=scope!=="saving"||host.querySelectorAll(".bd-saving-person").length===groups.length&&[...host.querySelectorAll(".bd-saving-person")].every((e,i)=>{
+     const g=groups[i],t=e.querySelector(".bd-saving-track"),parts=[...t.querySelectorAll(".bd-segment")],real=parts.find(p=>!p.classList.contains("bd-saving-remainder")),expected=g.planned>0?Math.max(0,Math.min(100,g.actual/g.planned*100)):g.actual>0?100:0;
+     return !!g&&Math.abs(Number(real?.style.flexGrow||0)-expected)<.0001&&Math.abs(parts.reduce((s,p)=>s+Number(p.style.flexGrow),0)-100)<.0001&&e.querySelector(".bd-saving-money strong").textContent===euro(g.actual);
+    });
+    const shares=[...host.querySelectorAll(".bd-legend-row")].map(row=>{const a=parse(row.querySelector(".bd-legend-amount").textContent),label=row.querySelector(".bd-legend-percent").textContent,p=total>0?a/total*100:0;return {label,expected:p,ok:total<=0||a<0?label==="—":p>0&&p<1?label==="< 1 %":Math.abs(parse(label)-p)<.051}});
     const title=host.querySelector(".bd-heading h2");
     const lum=s=>{const rgb=s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{const n=v/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
     const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
     const active=[...host.querySelectorAll(".bd-toolbar button.is-active,.bd-level button.is-active")];
-    return {controls,shares,scope:host.dataset.distributionScope,titleContrast:ratio(getComputedStyle(title).color,getComputedStyle(host).backgroundColor),activeContrast:active.map(b=>ratio(getComputedStyle(b).color,getComputedStyle(b).backgroundColor)),familyIcons:host.querySelectorAll(".bd-family-icon svg").length,overflow:host.scrollWidth>host.clientWidth+1};
+    return {controls,shares,geometry,geometryDetails,rem,plotOK,savingsOK,scope:host.dataset.distributionScope,titleContrast:ratio(getComputedStyle(title).color,getComputedStyle(host).backgroundColor),activeContrast:active.map(b=>ratio(getComputedStyle(b).color,getComputedStyle(b).backgroundColor)),familyIcons:host.querySelectorAll(".bd-family-icon svg").length,overflow:host.scrollWidth>host.clientWidth+1};
    },scope);
-   assert.ok(check.scope===scope&&check.controls.every(c=>c.fit&&c.height>=43.99)&&check.shares.every(s=>s.ok)&&check.titleContrast>=4.5&&check.activeContrast.every(x=>x>=4.5)&&!check.overflow,JSON.stringify({width,theme,scope,check}));
+   assert.ok(check.scope===scope&&check.controls.every(c=>c.fit&&c.height>=43.99)&&check.shares.every(s=>s.ok)&&check.geometry&&check.plotOK&&check.savingsOK&&check.titleContrast>=4.5&&check.activeContrast.every(x=>x>=4.5)&&!check.overflow,JSON.stringify({width,theme,scope,check}));
    return check;
   };
   await frame.locator('[data-bd-scope="expense"]').click();await frame.locator('[data-bd-level="family"]').click();assert.ok((await verifyDistribution("expense")).familyIcons>0);
@@ -83,7 +210,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  assert.ok(headers.length>0&&headers.every(h=>h.aligned&&h.ordered&&h.compact),JSON.stringify({width,theme,headers}));
  if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#overview .people").screenshot({path:path.join(dir,theme+"-"+width+"-account-headers.png"),animations:"disabled"});
  const watch=await inner.evaluate(()=>{
-  const expected=visibleExpenseCategories().map(c=>{const actual=metrics().expMap[c.id]||0;return {...c,actual,pct:c.budget>0?actual/c.budget*100:actual>0?999:0}}).filter(c=>c.actual>0&&(c.pct>=75||c.budget===0)).sort((a,b)=>b.pct-a.pct).slice(0,6);
+  const all=visibleExpenseCategories().map(c=>{const actual=metrics().expMap[c.id]||0;return {...c,actual,pct:c.budget>0?actual/c.budget*100:actual>0?999:0}});const alerts=all.filter(c=>c.actual>0&&(c.pct>=75||c.budget===0));const expected=(alerts.length?alerts:all.filter(c=>c.actual>0)).sort((a,b)=>b.pct-a.pct).slice(0,6);
   const card=document.querySelector("#topCategories"),rows=[...card.querySelectorAll(".polish-alert-row")];
   const info=rows.map((r,i)=>{
    const c=expected[i],title=r.querySelector(".polish-alert-title"),label=title.querySelector("strong"),actual=title.querySelector(".polish-alert-actual"),meta=r.querySelector(".polish-alert-meta"),track=r.querySelector(".polish-progress-track"),fill=track?.querySelector("i");
@@ -91,11 +218,11 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
    const planned=c?.budget>0,over=planned&&c.actual>c.budget,rest=c?.budget-c?.actual,expectedWidth=planned?Math.min(100,Math.max(0,c.pct)):0;
    const expectedStatus=!planned?"Sans budget":over?"+"+euro(Math.abs(rest))+" · Dépassement":euro(rest)+" restant";
    const correct=!!c&&label.textContent===c.name&&actual.textContent===euro(c.actual)&&meta.firstElementChild.textContent===(planned?"Prévu "+euro(c.budget):"Aucun budget prévu")&&meta.lastElementChild.textContent===expectedStatus&&!!fill&&Math.abs(parseFloat(fill.style.width)-expectedWidth)<.00001&&fill.classList.contains("over")===over;
-   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&Math.max(lb.bottom,ab.bottom)<=tb.top+1&&tb.bottom<=mb.top+1&&getComputedStyle(r).backgroundColor==='rgba(0, 0, 0, 0)',fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
+   return {correct,aligned:Math.abs(lb.left-rb.left)<1&&Math.abs(ab.right-rb.right)<1&&lb.right<=ab.left+1&&!!tb&&Math.abs(tb.left-rb.left)<1&&Math.abs(tb.right-rb.right)<1&&Math.max(lb.bottom,ab.bottom)<=tb.top+1&&tb.bottom<=mb.top+1&&!!label.querySelector(".sb-overview-icon svg"),fit:r.scrollWidth<=r.clientWidth+1,dot:!!r.querySelector(".polish-alert-dot")};
   });
   return {count:rows.length,expected:expected.length,info};
  });
- assert.ok(watch.count===watch.expected&&watch.count>0&&watch.info.every(r=>r.correct&&r.aligned&&r.fit&&!r.dot),JSON.stringify({width,theme,watch}));
+ assert.ok(watch.count===watch.expected&&watch.count<=6&&watch.info.every(r=>r.correct&&r.aligned&&r.fit&&!r.dot),JSON.stringify({width,theme,watch}));
  if([320,390,430,768,1440].includes(width)&&dir)await frame.locator("#topCategories").screenshot({path:path.join(dir,theme+"-"+width+"-watch-list.png"),animations:"disabled"});
  if(width<=900){
   const nav=await inner.evaluate(()=>{const active=document.querySelector(".mobile-nav-item.is-active"),icon=active.querySelector(".mobile-nav-icon");return {color:getComputedStyle(icon).color,background:getComputedStyle(icon).backgroundColor}});
@@ -103,7 +230,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   assert.equal(nav.background,"rgb(92, 41, 214)");
  }
  assert.equal(await frame.locator(".polish-assistant-mark path").getAttribute("d"),"M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z");
- const pos=await inner.evaluate(()=>({assistant:document.querySelector(".polish-assistant").getBoundingClientRect().top,hero:document.querySelector(".hero-grid").getBoundingClientRect().top,people:document.querySelector(".people").getBoundingClientRect().top}));assert.ok(pos.assistant<pos.hero&&pos.hero<pos.people,JSON.stringify(pos))}if([320,390,430,768,1440].includes(width))await snap(theme+"-"+width+"-"+id);if(id==="history")assert.ok(await inner.evaluate(()=>[...document.querySelectorAll(".history-edit,.history-delete")].filter(e=>e.getClientRects().length).every(e=>{const box=e.getBoundingClientRect();return Math.min(box.width,box.height)>=43.99})), "44px history hit areas at "+width);if(id==="categories"&&width<=640){const rings=frame.locator(".bd-mobile-ring:visible");assert.equal(await rings.count(),1);assert.equal(await frame.locator(".bd-track:visible").count(),0);assert.equal(await inner.evaluate(()=>{const ring=document.querySelector(".bd-ring-chart"),segments=[...ring.querySelectorAll("[data-ring-start]")];return segments.length>0&&Math.abs(Number(segments[0].dataset.ringStart))<1e-8&&Math.abs(Number(segments.at(-1).dataset.ringEnd)-1)<1e-8&&segments.every((s,i)=>!i||Math.abs(Number(s.dataset.ringStart)-Number(segments[i-1].dataset.ringEnd))<1e-8)&&segments[0].querySelector("path").getAttribute("d").startsWith("M100.0000 24.0000 A76 76 0")}),true,"Ring starts at 12 and remains contiguous");assert.ok(await inner.evaluate(()=>{const cards=[...document.querySelectorAll(".category-cards:not(.income-cards)>.cat-section")];return cards.length===3&&cards.slice(1).every((c,i)=>c.getBoundingClientRect().top-cards[i].getBoundingClientRect().bottom>=11)}),"Expense cards have regular gaps");await frame.locator('[data-bd-scope="income"]').click();assert.equal(await rings.count(),1);await snap(theme+"-"+width+"-income-ring");await frame.locator('[data-bd-scope="saving"]').click();assert.equal(await rings.count(),2);await snap(theme+"-"+width+"-saving-rings");await frame.locator('[data-bd-scope="expense"]').click();if(width===390){const seg=frame.locator(".bd-ring-segment:not(.bd-ring-remainder)").first();await seg.focus();await frame.locator(".sb-follow-tip.is-visible").waitFor();await page.keyboard.press("Enter");await frame.locator("#polishCategoryFilter button").waitFor();await frame.locator("#polishCategoryFilter button").click()}}if(id==="history"&&width<=640){const geometry=await inner.evaluate(()=>[...document.querySelectorAll("#history .history-row")].map(row=>{const icon=row.querySelector(".history-icon"),amount=row.querySelector(".history-amount"),actions=row.querySelector(".history-actions"),cy=e=>{const r=e.getBoundingClientRect();return r.top+r.height/2};return {title:row.querySelector(".history-title").textContent,icon:cy(icon),amount:cy(amount),actions:cy(actions),buttons:[...actions.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})}}));assert.ok(geometry.every(g=>Math.abs(g.icon-g.amount)<2&&Math.abs(g.icon-g.actions)<2&&g.buttons.every(([w,h])=>w>=43.99&&h>=43.99)),JSON.stringify({width,geometry}))}const measure=await inner.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,outside:[...document.querySelectorAll(".topbar *, .nav-row *, .view.active *")].filter(el=>el instanceof HTMLElement&&el.getClientRects().length&&el.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(el).visibility!=="hidden").slice(0,12).map(el=>({cls:el.className,right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)}))}));assert.ok(measure.scroll<=measure.w+2,JSON.stringify({id,width,theme,...measure}))}
+ const pos=await inner.evaluate(()=>({assistant:document.querySelector(".polish-assistant").getBoundingClientRect().top,hero:document.querySelector(".hero-grid").getBoundingClientRect().top,people:document.querySelector(".people").getBoundingClientRect().top}));assert.ok(pos.assistant<pos.hero&&pos.hero<pos.people,JSON.stringify(pos))}if([320,390,430,768,1440].includes(width))await snap(theme+"-"+width+"-"+id);if(id==="history")assert.ok(await inner.evaluate(()=>[...document.querySelectorAll(".history-edit,.history-delete")].filter(e=>e.getClientRects().length).every(e=>{const box=e.getBoundingClientRect();return Math.min(box.width,box.height)>=43.99})), "44px history hit areas at "+width);if(id==="categories"&&width<=640){const rings=frame.locator(".bd-mobile-ring:visible");assert.equal(await rings.count(),1);assert.equal(await frame.locator(".bd-track:visible").count(),0);assert.equal(await inner.evaluate(()=>{const ring=document.querySelector(".bd-ring-chart"),segments=[...ring.querySelectorAll("[data-ring-start]")];return segments.length>0&&Math.abs(Number(segments[0].dataset.ringStart))<1e-8&&Math.abs(Number(segments.at(-1).dataset.ringEnd)-1)<1e-8&&segments.every((s,i)=>!i||Math.abs(Number(s.dataset.ringStart)-Number(segments[i-1].dataset.ringEnd))<1e-8)&&segments.every(s=>{const start=Number(s.dataset.ringStart),end=Number(s.dataset.ringEnd),trim=segments.length>1?Math.min((end-start)*.2,1.5/(2*Math.PI*76)):0;const [x,y]=s.querySelector("path").getAttribute("d").slice(1).split(" ").map(Number);return Math.abs(x-(100-76*Math.sin((start+trim)*2*Math.PI)))<.001&&Math.abs(y-(100-76*Math.cos((start+trim)*2*Math.PI)))<.001})}),true,"Ring keeps its logical start at 12, exact proportions and approved visual gaps");assert.ok(await inner.evaluate(()=>{const cards=[...document.querySelectorAll(".category-cards:not(.income-cards)>.cat-section")];return cards.length===3&&cards.slice(1).every((c,i)=>c.getBoundingClientRect().top-cards[i].getBoundingClientRect().bottom>=11)}),"Expense cards have regular gaps");await frame.locator('[data-bd-scope="income"]').click();assert.equal(await rings.count(),1);await snap(theme+"-"+width+"-income-ring");await frame.locator('[data-bd-scope="saving"]').click();assert.equal(await rings.count(),2);await snap(theme+"-"+width+"-saving-rings");await frame.locator('[data-bd-scope="expense"]').click();if(width===390){const seg=frame.locator(".bd-ring-segment:not(.bd-ring-remainder)").first();await seg.focus();await frame.locator(".sb-follow-tip.is-visible").waitFor();await page.keyboard.press("Enter");await frame.locator("#polishCategoryFilter button").waitFor();await frame.locator("#polishCategoryFilter button").click()}}if(id==="history"&&width<=640){const geometry=await inner.evaluate(()=>[...document.querySelectorAll("#history .history-row")].map(row=>{const icon=row.querySelector(".history-icon"),amount=row.querySelector(".history-amount"),actions=row.querySelector(".history-actions"),cy=e=>{const r=e.getBoundingClientRect();return r.top+r.height/2};return {title:row.querySelector(".history-title").textContent,icon:cy(icon),amount:cy(amount),actions:cy(actions),buttons:[...actions.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})}}));assert.ok(geometry.every(g=>Math.abs(g.icon-g.amount)<2&&Math.abs(g.icon-g.actions)<2&&g.buttons.every(([w,h])=>w>=43.99&&h>=43.99)),JSON.stringify({width,geometry}))}const measure=await inner.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,outside:[...document.querySelectorAll(".topbar *, .nav-row *, .view.active *")].filter(el=>el instanceof HTMLElement&&el.getClientRects().length&&el.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(el).visibility!=="hidden").slice(0,12).map(el=>({cls:el.className,right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)}))}));assert.ok(measure.scroll<=measure.w+2,JSON.stringify({id,width,theme,...measure}))}
   await selectTab("overview");
   const layoutGeometry=()=>inner.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.right,r.top,r.width,r.height]};return {header:rect(".dashboard-header"),shell:rect(".shell").slice(0,4),brand:rect(".dashboard-header .brand"),tools:rect(".topbar-cloud-tools"),viewport:document.documentElement.clientWidth}});
   const before=await layoutGeometry();
@@ -118,6 +245,17 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   await selectTab("overview");const back=await layoutGeometry();assert.ok(stable(before,back),JSON.stringify({width,theme,before,back}));
   await selectTab("overview");
  }
+
+ // The approved overview links are navigation only: they must not alter amounts.
+ await page.setViewportSize({width:1440,height:900});await selectTab("overview");
+ const beforeOverviewNavigation=await inner.evaluate(()=>JSON.stringify(metrics()));
+ await frame.locator('.sb-list-link[data-sb-overview-tab="categories"]').click();
+ await frame.locator("#categories.active").waitFor();
+ await selectTab("overview");
+ await frame.locator('.sb-list-link[data-sb-overview-tab="history"]').click();
+ await frame.locator("#history.active").waitFor();
+ await selectTab("overview");
+ assert.equal(await inner.evaluate(()=>JSON.stringify(metrics())),beforeOverviewNavigation);
  await page.setViewportSize({width:390,height:844});await selectTab("overview");
  await frame.locator("#mobileAddButton").click();await frame.locator("#mobileQuickAdd.open").waitFor();
  assert.equal(await frame.locator("#mobileAddButton").getAttribute("aria-expanded"),"true");
@@ -145,7 +283,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   if(dir)await frame.locator("#polishMonthCalendar").screenshot({path:path.join(dir,"calendar-"+calendarWidth+".png"),animations:"disabled"});
   if(calendarWidth===1440)await frame.locator('.polish-month-grid button[data-month="11"]').click();else await page.keyboard.press("Escape");
  }
- await selectTab("categories");await frame.locator("#categoryDistribution .bd-track-actual .bd-segment:not(.bd-remainder)").first().waitFor();assert.equal(await inner.evaluate(()=>{const t=document.querySelector(".bd-track-actual"),r=t.querySelector(".bd-remainder");return (!r||r===t.lastElementChild)&&getComputedStyle(t).columnGap==="0px"}),true);assert.equal(await inner.evaluate(()=>{const actual=document.querySelector(".bd-real-total strong").textContent;const parse=s=>Number(s.replace(/[^\d,−-]/g,"").replace(",","."));return Math.abs(parse(actual)-metrics().expense)<.011}),true,"Actual expense total matches production metrics without double counting");await frame.locator("#categoryDistribution .bd-segment").first().hover();await frame.locator(".sb-follow-tip.is-visible").waitFor();await frame.locator("#categoryDistribution .bd-segment").first().click();await frame.locator("#polishCategoryFilter button").waitFor();await frame.locator("#polishCategoryFilter button").click();await frame.locator('[data-bd-scope="income"]').click();assert.equal(await frame.locator(".bd-level-placeholder").count(),0);await frame.locator(".bd-track-actual").waitFor();await frame.locator('[data-bd-scope="saving"]').click();assert.equal(await frame.locator(".bd-saving-person").count(),2);assert.equal(await frame.locator(".bd-level-placeholder").count(),0);await frame.locator(".bd-saving-person .bd-segment").first().hover();await frame.locator(".sb-follow-tip.is-visible").waitFor();await snap("dark-1440-saving");await frame.locator('[data-bd-scope="expense"]').click();await frame.locator("[data-progress-track]").first().hover();await frame.locator(".sb-follow-tip.is-visible").waitFor();assert.equal(await frame.locator("#subscriptionsOverview").count(),0);await frame.locator(".cat-section-menu-trigger").first().click();await frame.locator("[data-section-menu]:visible [data-bulk-action]").waitFor();await page.keyboard.press("Escape");
+ await selectTab("categories");await frame.locator("#categoryDistribution .bd-track-actual .bd-segment:not(.bd-remainder)").first().waitFor();assert.equal(await inner.evaluate(()=>{const t=document.querySelector(".bd-track-actual"),r=t.querySelector(".bd-remainder");return (!r||r===t.lastElementChild)&&Math.abs(parseFloat(getComputedStyle(t).columnGap)-parseFloat(getComputedStyle(document.documentElement).fontSize)*.1875)<.025}),true);assert.equal(await inner.evaluate(()=>{const actual=document.querySelector(".bd-real-total strong").textContent;const parse=s=>Number(s.replace(/[^\d,−-]/g,"").replace(",","."));return Math.abs(parse(actual)-metrics().expense)<.011}),true,"Actual expense total matches production metrics without double counting");await frame.locator("#categoryDistribution .bd-segment").first().hover();await frame.locator(".sb-follow-tip.is-visible").waitFor();await frame.locator("#categoryDistribution .bd-segment").first().click();await frame.locator("#polishCategoryFilter button").waitFor();await frame.locator("#polishCategoryFilter button").click();await frame.locator('[data-bd-scope="income"]').click();assert.equal(await frame.locator(".bd-level-placeholder").count(),0);await frame.locator(".bd-track-actual").waitFor();await frame.locator('[data-bd-scope="saving"]').click();assert.equal(await frame.locator(".bd-saving-person").count(),2);assert.equal(await frame.locator(".bd-level-placeholder").count(),0);await frame.locator(".bd-saving-person .bd-segment").first().hover();await frame.locator(".sb-follow-tip.is-visible").waitFor();await snap("dark-1440-saving");await frame.locator('[data-bd-scope="expense"]').click();await frame.locator("[data-progress-track]").first().hover();await frame.locator(".sb-follow-tip.is-visible").waitFor();assert.equal(await frame.locator("#subscriptionsOverview").count(),0);await frame.locator(".cat-section-menu-trigger").first().click();await frame.locator("[data-section-menu]:visible [data-bulk-action]").waitFor();await page.keyboard.press("Escape");
  await selectTab("history");await frame.locator(".polish-history-day").first().waitFor();await frame.locator(".history-edit").first().waitFor();await frame.locator(".history-delete").first().waitFor();assert.equal(await frame.locator(".history-actions summary").count(),0);await frame.locator("#polishFilterToggle").click();await frame.locator("#historySortFilter").selectOption("amount-desc");assert.equal(await frame.locator(".polish-history-day").count(),0);
  await selectTab("tracking");assert.equal(await inner.evaluate(()=>{const rows=[...document.querySelectorAll(".tracking-month-row")];const first=[...rows[0].querySelectorAll(".money")].map(e=>e.getBoundingClientRect().right);return rows.every(r=>[...r.querySelectorAll(".money")].every((e,i)=>Math.abs(e.getBoundingClientRect().right-first[i])<1))}),true);const chart=frame.locator("#trackingChart svg"),tip=frame.locator(".polish-chart-tip");
  const chartBox=await chart.boundingBox();
@@ -268,7 +406,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
   await inner.evaluate(s=>{state.transactions=cloneData(s);saveState();render()},originalQuick);
  }
  if(dir)await rent.screenshot({path:path.join(dir,"rc2-category-expanded.png"),animations:"disabled"});
- await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.equal(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),"none");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
+ await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.match(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),/^linear-gradient\(/,"Approved RC2 hero gradient");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);
  const contrast=colors=>{
   const luma=color=>color.match(/[\d.]+/g).slice(0,3).map(Number)
