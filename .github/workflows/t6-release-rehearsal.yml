@@ -20,6 +20,6 @@ jobs:
         with:
           node-version: '22'
       - name: Verify pinned Git trees without checkout or publication
-        run: node --test scripts/t6-release/rehearsal.test.mjs
+        run: node --test scripts/t6-release/rehearsal.test.mjs scripts/t6-release/migration-ledger.test.mjs
       - name: Validate code and documentation
         run: node scripts/validate.mjs
