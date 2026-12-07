@@ -24,6 +24,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  for(const theme of ["light","dark"])for(const [width,height] of [[320,568],[360,800],[375,812],[390,844],[393,852],[414,896],[430,932],[600,960],[768,1024],[820,1180],[1024,768],[1280,720],[1366,768],[1440,900],[1920,1080],[2560,1440],[3440,1440],[639,844],[640,844],[641,844],[900,850],[901,850],[960,850],[959,850],[353,844],[351,844],[844,390]]){
   await page.setViewportSize({width,height});await inner.waitForFunction(width=>window.innerWidth===width,width);await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
   for(const id of ["overview","categories","history","tracking"]){await selectTab(id);
+   if(dir&&[390,1440].includes(width))await snap("t5-"+theme+"-"+width+"-"+id);
  // RC2 visual depth: check the actual rendered styles in both themes and at mobile/desktop sizes.
  if([390,1440].includes(width)){
   const depth=await inner.evaluate(id=>{
