@@ -14,8 +14,10 @@ function annualMetrics(year){
  const active=months.filter(hasActualActivity);
  const actualTotal=prop=>sumMoney(active.map(m=>m[prop]));
  const plannedTotal=prop=>sumMoney(months.map(m=>m[prop]));
+ const comparablePlan=prop=>sumMoney(active.map(m=>m[prop]));
  return {
   year,months,active,
+  comparableIncome:comparablePlan("plannedIncome"),comparableExpense:comparablePlan("plannedExpense"),comparableSaving:comparablePlan("plannedSaving"),
   income:actualTotal("income"),expense:actualTotal("expense"),saving:actualTotal("saving"),balance:actualTotal("balance"),
   plannedIncome:plannedTotal("plannedIncome"),plannedExpense:plannedTotal("plannedExpense"),plannedSaving:plannedTotal("plannedSaving"),plannedBalance:plannedTotal("plannedBalance"),
   incomeB:actualTotal("incomeB"),incomeA:actualTotal("incomeA"),expenseB:actualTotal("expenseB"),expenseA:actualTotal("expenseA"),
@@ -47,9 +49,15 @@ function renderTracking(){
  document.getElementById("yearExpense").textContent=euro(a.expense);
  document.getElementById("yearSaving").textContent=euro(a.saving);
  document.getElementById("yearBalance").textContent=euro(a.balance);
- document.getElementById("yearIncomeDelta").textContent=`Prévu année ${euro(a.plannedIncome)}`;
- document.getElementById("yearExpenseDelta").textContent=`Prévu année ${euro(a.plannedExpense)}`;
- document.getElementById("yearSavingDelta").textContent=`Prévu année ${euro(a.plannedSaving)}`;
+ const incomePlan=document.getElementById("yearIncomeDelta");
+ incomePlan.textContent=activeCount?`Prévu sur ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableIncome)}`:"Aucun mois renseigné";
+ incomePlan.title=`Prévu année entière : ${euro(a.plannedIncome)}`;
+ const expensePlan=document.getElementById("yearExpenseDelta");
+ expensePlan.textContent=activeCount?`Prévu sur ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableExpense)}`:"Aucun mois renseigné";
+ expensePlan.title=`Prévu année entière : ${euro(a.plannedExpense)}`;
+ const savingPlan=document.getElementById("yearSavingDelta");
+ savingPlan.textContent=activeCount?`Prévu sur ${activeCount} mois renseigné${activeCount>1?"s":""} : ${euro(a.comparableSaving)}`:"Aucun mois renseigné";
+ savingPlan.title=`Prévu année entière : ${euro(a.plannedSaving)}`;
  document.getElementById("yearBalanceAverage").textContent=activeCount?`Moyenne ${euro(a.balance/activeCount)} / mois renseigné`:"Aucun mois renseigné";
  document.getElementById("yearRestB").textContent=euro(a.restB);
  document.getElementById("yearRestA").textContent=euro(a.restA);
@@ -61,12 +69,12 @@ function renderTracking(){
    const status=monthStatus(m),future=status==="future",hasActual=hasActualActivity(m);
    if(hasActual)actualCumulative+=moneyToCents(m.balance);
    forecastCumulative+=moneyToCents(future?m.plannedBalance:(hasActual?m.balance:0));
-   const prevActual=[...a.months.slice(0,i)].reverse().find(hasActualActivity);
-   const delta=hasActual&&prevActual?m.balance-prevActual.balance:null,trend=delta==null?"neutral":trendClass(delta,true);
+   const prevActual=i>0&&hasActualActivity(a.months[i-1])?a.months[i-1]:null;
+   const delta=hasActual&&prevActual&&status!=="current"?sumMoney([m.balance,-prevActual.balance]):null,trend=delta==null?"neutral":trendClass(delta,true);
    const shownIncome=future?m.plannedIncome:m.income,shownExpense=future?m.plannedExpense:m.expense,shownSaving=future?m.plannedSaving:m.saving,shownBalance=future?m.plannedBalance:m.balance,shownCumulative=(future?forecastCumulative:actualCumulative)/100;
    const badge=future?'<span class="month-status future">À venir · prévu</span>':status==="current"?'<span class="month-status current">En cours</span>':hasActual?'<span class="month-status done">Réalisé</span>':'<span class="month-status empty">Non renseigné</span>';
    const missing=!hasActual&&!future,displayMoney=v=>missing?"—":euro(v);
-   const trendText=future?"Prévision":delta==null?"—":Math.abs(delta)<.005?"0 €":formatSignedEuro(delta);
+   const trendText=future?"Prévision":status==="current"?"En cours":delta==null?"—":Math.abs(delta)<.005?"0 €":formatSignedEuro(delta);
    return `<div class="tracking-month-row ${future?"future":""} ${!hasActual&&!future?"empty":""} ${m.key===selectedKey?"current-selected":""}">
      <span class="month-name"><span class="polish-month-label">${m.label}</span>${badge}</span>
      <span class="money ${future?"planned-value":""}">${displayMoney(shownIncome)}</span>
