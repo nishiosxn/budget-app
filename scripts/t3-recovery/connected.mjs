@@ -95,7 +95,7 @@ try{
  // Restore data into exact precreated schema, in FK order. Auth identities are provisioned separately.
  const sqlParts=[];
  for(const [namespace,table] of [...tables.map(t=>["public",t]),["smart_budget_backups","snapshots"],["smart_budget_backups","snapshot_tables"],["incident_backup_20261116","t3_fixture_marker"]]){
-  sqlParts.push(docker(["exec","-i",dest,"pg_restore","--data-only","--no-owner","--no-acl","--schema="+namespace,"--table="+table],{input:clear,encoding:"utf8"}));
+  sqlParts.push(docker(["exec","-i",dest,"pg_restore","--file=-","--data-only","--no-owner","--no-acl","--schema="+namespace,"--table="+table],{input:clear,encoding:"utf8"}));
  }
  psql("BEGIN;\n"+sqlParts.join("\n")+"\nSELECT setval(pg_get_serial_sequence('smart_budget_backups.snapshots','id'),(select max(id) from smart_budget_backups.snapshots));\nCOMMIT;");
  compare(live(psql),base);compare(saved(psql,before),base);
