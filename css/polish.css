@@ -975,3 +975,34 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
  #overview .balance-card .balance-person{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
  #overview .balance-card .balance-person strong{text-align:end;margin:0}
 }
+
+
+/* Shared statistical composition — approved A. Simple progress bars are not affected. */
+:root{--sb-segment-height:.75rem;--sb-segment-gap:.1875rem;--sb-segment-radius:.125rem;--sb-segment-outer-radius:999px;--sb-segment-rail:#efedf1;--sb-segment-remainder:#c9c7d0}
+:root[data-budget-theme=dark]{--sb-segment-rail:#35343a;--sb-segment-remainder:#68666f}
+#overview .balance-card{--sb-segment-rail:rgba(255,255,255,.14);--sb-segment-remainder:#fff}
+#categories #categoryDistribution{--bd-ring-rail:var(--sb-segment-remainder);--bd-rail:var(--sb-segment-rail)}
+:root[data-budget-theme=dark] #categories #categoryDistribution{--bd-ring-rail:var(--sb-segment-remainder);--bd-rail:var(--sb-segment-rail)}
+#overview .sb-allocation-rail.sb-segmented-track,
+#categories #categoryDistribution .bd-track.sb-segmented-track{
+ display:flex;gap:var(--sb-segment-gap);height:var(--sb-segment-height);border-radius:var(--sb-segment-outer-radius);background:var(--sb-segment-rail);overflow:hidden;
+}
+#overview .sb-allocation-rail .sb-segmented-piece,
+#categories #categoryDistribution .bd-track.sb-segmented-track .sb-segmented-piece{
+ min-width:0;min-height:0;border-radius:var(--sb-segment-radius);
+}
+#overview .sb-allocation-rail .sb-segmented-piece[hidden]{display:none}
+#categories #categoryDistribution .bd-track.sb-segmented-track .sb-segmented-piece{flex-basis:0;padding:0;border:0}
+#categories #categoryDistribution .bd-track.sb-segmented-track .sb-segmented-piece::before{border-radius:inherit}
+#overview .sb-allocation-rail .sb-segmented-piece:first-child,
+#categories #categoryDistribution .bd-track.sb-segmented-track .sb-segmented-piece:first-child{border-start-start-radius:var(--sb-segment-outer-radius);border-end-start-radius:var(--sb-segment-outer-radius)}
+#overview .sb-allocation-rail .sb-segmented-piece:last-child,
+#categories #categoryDistribution .bd-track.sb-segmented-track .sb-segmented-piece:last-child{border-start-end-radius:var(--sb-segment-outer-radius);border-end-end-radius:var(--sb-segment-outer-radius)}
+#categories #categoryDistribution .bd-track.sb-segmented-track :is(.bd-remainder,.bd-saving-remainder){background:var(--sb-segment-remainder)!important}
+#categories #categoryDistribution .bd-track.sb-segmented-track :is(.bd-remainder,.bd-saving-remainder)::before{display:none}
+#categories #categoryDistribution .bd-track.sb-segmented-track .bd-saving-remainder.is-previewed{outline:2px solid var(--muted);outline-offset:-2px}
+#categories #categoryDistribution .bd-ring-chart .bd-ring-rail{stroke:var(--sb-segment-rail)}
+#categories #categoryDistribution .bd-ring-segment.bd-ring-remainder path{stroke:var(--sb-segment-remainder)}
+#overview .sb-shared-saving-note{margin-top:.625rem;color:#eee6ff;font-size:.75rem;line-height:1.4;overflow-wrap:anywhere}
+#overview .sb-shared-saving-note[hidden]{display:none}
+@media(max-width:40rem){#categories #categoryDistribution .bd-track.sb-segmented-track{display:flex}}
