@@ -63,6 +63,28 @@ function cumulativeCategoryActual(id,type="expense",throughLabel=state.selectedM
  const key=monthKey(throughLabel);
  return sumMoney(MONTHS.map(monthKey).filter(month=>month<=key).map(month=>actualForCategoryAtMonth(id,month,type)));
 }
+// Group saving categories by beneficiary, not by the payer of each operation.
+// Archived categories with recorded amounts remain included; shared goals stay separate.
+function savingCategoryGroups(label=state.selectedMonth,expMap=totalsByCategoryAtKey("expense",monthKey(label))){
+ const solo=householdIsSolo(),visible=visibleSavingCategories(label),plans=new Map(visible.map(c=>[c.id,c]));
+ const groups=["B",...(solo?[]:["A","common"])].map(slot=>({slot,ids:[],planned:0,actual:0}));
+ for(const c of EXPENSE_CATEGORIES.filter(c=>c.saving)){
+  const plan=plans.get(c.id),actual=moneyToCents(expMap[c.id]||0);
+  if(!plan&&!actual)continue;
+  const owner=c.id==="saving-b"?"B":c.id==="saving-a"?"A":(plan||categoryView(c,"expense",label)).owner;
+  const slot=solo?"B":owner==="A"||owner==="B"?owner:"common";
+  const group=groups.find(g=>g.slot===slot);
+  group.ids.push(c.id);group.planned+=moneyToCents(plan?.budget||0);group.actual+=actual;
+ }
+ return groups.filter(g=>g.slot!=="common"||g.ids.length).map(g=>({...g,planned:g.planned/100,actual:g.actual/100}));
+}
+function cumulativeSavingGroups(label=state.selectedMonth){
+ const key=monthKey(label),totals={A:0,B:0,common:0};
+ for(const month of MONTHS.filter(m=>monthKey(m)<=key)){
+  for(const g of savingCategoryGroups(month))totals[g.slot]+=moneyToCents(g.actual);
+ }
+ return Object.fromEntries(Object.entries(totals).map(([slot,cents])=>[slot,cents/100]));
+}
 function metricsForMonth(label=state.selectedMonth){
  const key=monthKey(label),tx=transactionsForMonthKey(key);
  const solo=normalizeHousehold(state.household).mode==="solo";
@@ -84,6 +106,8 @@ function metricsForMonth(label=state.selectedMonth){
  const plannedSaving=sum(visibleSavingCategories(label).map(c=>moneyToCents(c.budget)));
  const openingA=moneyToCents(typeof accountOpeningBalanceFor==="function"?accountOpeningBalanceFor(label,"A"):0);
  const openingB=moneyToCents(typeof accountOpeningBalanceFor==="function"?accountOpeningBalanceFor(label,"B"):0);
+ const savingGroups=savingCategoryGroups(label,expMap);
+ const savingCumulative=cumulativeSavingGroups(label);
  const openingADefined=typeof accountOpeningBalanceDefined==="function"&&accountOpeningBalanceDefined(label,"A");
  const openingBDefined=typeof accountOpeningBalanceDefined==="function"&&accountOpeningBalanceDefined(label,"B");
  return {
@@ -95,8 +119,9 @@ function metricsForMonth(label=state.selectedMonth){
   savingBShare:saving.B/100,savingAShare:saving.A/100,restB:restB/100,restA:restA/100,
   openingB:openingB/100,openingA:openingA/100,openingBDefined,openingADefined,
   accountBalanceB:(openingB+restB)/100,accountBalanceA:(openingA+restA)/100,
-  savingsB:cumulativeCategoryActual("saving-b","expense",label),savingsA:cumulativeCategoryActual("saving-a","expense",label),
-  savingsBMonth:expMap["saving-b"]||0,savingsAMonth:expMap["saving-a"]||0
+  savingGroups,savingCumulative,
+  savingsB:savingCumulative.B,savingsA:savingCumulative.A,
+  savingsBMonth:savingGroups.find(g=>g.slot==="B")?.actual||0,savingsAMonth:savingGroups.find(g=>g.slot==="A")?.actual||0
  };
 }
 function metrics(){return metricsForMonth(state.selectedMonth)}
