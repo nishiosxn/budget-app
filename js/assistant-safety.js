@@ -16,11 +16,11 @@
    return active.id;
   }
   function check(kind){
-   return !!active&&active.kind===kind&&now()<=active.expires&&sessionOK(active.snapshot,read());
+   return !!active&&active.kind===kind&&!active.used&&now()<=active.expires&&sessionOK(active.snapshot,read());
   }
   function consume(kind){
    const accepted=check(kind)?active.id:null;
-   active=null;return accepted;
+   if(active)active.used=true;return accepted;
   }
   return Object.freeze({issue,check,consume,clear(){active=null},has(kind){return active?.kind===kind}});
  }
@@ -53,12 +53,12 @@
  }
  function createProvider({workerFactory,timeout=20000,setTimer=setTimeout,clearTimer=clearTimeout}={}){
   let worker=null,pending=null,next=0;
-  function cancel(){
+  function cancelGemmaRequest(){
    if(pending){clearTimer(pending.timer);const resolve=pending.resolve;pending=null;resolve(null)}
    worker?.terminate();worker=null;
   }
   function classify(request){
-   cancel();
+   cancelGemmaRequest();
    return new Promise(resolve=>{
     try{
      const w=workerFactory(),id=++next;worker=w;
@@ -67,10 +67,10 @@
      w.onmessage=e=>{if(e.data?.id!==id)return;finish(typeof e.data.text==="string"?e.data.text:null)};
      w.onerror=()=>finish(null);w.onmessageerror=()=>finish(null);
      w.postMessage({id,request});
-    }catch{cancel();resolve(null)}
+    }catch{cancelGemmaRequest();resolve(null)}
    });
   }
-  return Object.freeze({classify,cancel});
+  return Object.freeze({classify,cancel:cancelGemmaRequest});
  }
  root.SmartBudgetAssistantSafety=Object.freeze({sessionOK,createGate,safeDraft,categoryTask,acceptCategory,createProvider});
 })(globalThis);
