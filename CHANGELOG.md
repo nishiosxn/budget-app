@@ -1,6 +1,9 @@
 # Changelog
 
-## V3.1 — RC1 en validation
+## V3.1 — RC2 et finalisation technique
+
+- T5 : recette isolée, PWA clavier et identité, transition candidate et suspension du reset cloud non atomique ; [preuves](docs/T5_RECIPE.md).
+- T6 : dossier de préparation, comparaison de migrations hors ligne et recette de rollback jetable ; aucune publication ni migration autorisée. [Conditions de publication](docs/V3_1_RELEASE_RUNBOOK.md).
 
 - Finalisation technique T4 : confirmation Assistant liée à la session et à l'état courant, identifiant à usage unique, garde anti-doublon avant sauvegarde, dictée bornée et fallback déterministe. Pilote Gemma local facultatif, non publié; conditions et limites dans [Assistant](docs/ASSISTANT_WORKFLOW.md).
 
