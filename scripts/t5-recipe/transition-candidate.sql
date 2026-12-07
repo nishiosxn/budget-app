@@ -11,6 +11,8 @@ do $$ begin
  end if;
 end $$;
 begin;
+set local lock_timeout='5s';
+lock table public.account_opening_balances, public.budgets, public.categories, public.households, public.recurrences, public.transactions in access exclusive mode;
 create or replace function incident_backup_20261116.freeze_financial_writes()
  returns trigger language plpgsql set search_path='' as $function$
 declare v_headers text; v_client_version text; v_generation text;

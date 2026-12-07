@@ -360,4 +360,48 @@ test("T5 transition: old clients remain readable but cannot write after controll
  // Read-only compatibility does not grant authorization or prove client identity.
  assert.ok((await ok(owner.table("transactions",byId(row.id)))).length===1);
  console.log("PASS transition: 1203 complete rows, legacy write and upsert blocked, candidate writes, six historical triggers retained.");
+ // T6 rollback exercise: preserve every committed row, fail closed for stale and current clients.
+ const tablesToProtect=["households","household_members","household_invites","categories","budgets","transactions","recurrences","account_opening_balances"];
+ const allRows=()=>sql("select jsonb_build_object("+tablesToProtect.map(t=>lit(t)+",(select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text),'[]'::jsonb) from public."+t+" x)").join(",")+")");
+ const candidateSQL=new URL("../t5-recipe/transition-candidate.sql",import.meta.url).pathname;
+ const freezeSQL=new URL("../t6-release/freeze-candidate.sql",import.meta.url).pathname;
+ const apply=file=>execFileSync("psql",[stack.DB_URL,"-X","-v","ON_ERROR_STOP=1","-f",file],{encoding:"utf8"});
+ const [rec]=await ok(owner.table("recurrences","",{method:"POST",body:recurrence(h,cat.id,"rollback-series"),headers:currentHeaders}));
+ const committed=allRows(),started=Date.now();
+ apply(freezeSQL);
+ assert.equal(sql("select count(*) from pg_trigger where tgname='incident_20261116_maintenance_lock' and tgenabled='O'"),"6");
+ for(const [table,query,body] of [
+  ["households",byId(h),{name:"Blocked household edit"}],
+  ["categories",byId(cat.id),{name:"Blocked category edit"}],
+  ["budgets",byH(h),{planned_amount:654.32}],
+  ["transactions",byId(row.id),{amount:777.77}],
+  ["recurrences",byId(rec.id),{amount:77.77}],
+  ["account_opening_balances",byH(h),{amount:888.88}]
+ ]){
+  await denied(owner.table(table,query,{method:"PATCH",body,headers:currentHeaders}),"P0001");
+ }
+ await denied(owner.table("transactions","",{method:"POST",body:payload(h,cat.id,"new-during-maintenance"),headers:currentHeaders}),"P0001");
+ await denied(remove(owner,"transactions",byId(row.id)),"P0001");
+ await denied(req("/rest/v1/transactions"+byId(row.id),{method:"PATCH",body:{amount:333.33},token:stack.SERVICE_ROLE_KEY,key:stack.SERVICE_ROLE_KEY,headers:currentHeaders}),"P0001");
+ await assert.rejects(next.api.opening(999),e=>e.code==="P0001");
+ assert.throws(()=>sql("update public.transactions set amount=987.65 where id="+lit(row.id)),/maintenance des écritures/);
+ assert.equal(allRows(),committed,"Freeze and rejected attempts must preserve all eight tables");
+ const readDuring=await ok(owner.table("transactions",byId(row.id)));assert.equal(Number(readDuring[0].amount),12.34);
+ // Rolling back web assets must NOT restore the old write gate or an old data snapshot.
+ // Resume the tested compatible generation only; repeat to prove the gate is idempotent.
+ apply(candidateSQL);apply(candidateSQL);
+ assert.equal(allRows(),committed);
+ assert.equal(sql("select count(*) from pg_trigger where tgname='incident_20261116_maintenance_lock' and tgenabled='O'"),"6");
+ await denied(patch(owner,"transactions",byId(row.id),{amount:99}),"P0001");
+ await assert.rejects(old.api.opening(999),e=>e.code==="P0001");
+ await next.api.load();
+ assert.equal(next.api.state.transactions.filter(t=>t.scope!=="forward").length,1204);
+ assert.equal(next.api.state.transactions.filter(t=>t.id==="v31-after-transition").length,1);
+ next.api.edit(s=>s.transactions.push(operation("after-safe-resume",7.89)));
+ await next.api.push();await next.api.load();
+ assert.equal(next.api.state.transactions.filter(t=>t.id==="after-safe-resume").length,1);
+ const resumed=await ok(owner.table("transactions",byH(h)+"&legacy_id=eq.after-safe-resume"));
+ assert.equal(resumed.length,1);assert.equal(Number(resumed[0].amount),7.89);
+ console.log("PASS T6 financial freeze/rollback/resume: six guards, all eight tables identical through freeze, legacy blocked, privileged writes rejected, compatible client resumes with 1205 active transactions; rehearsal "+(Date.now()-started)+" ms.");
+
 });
