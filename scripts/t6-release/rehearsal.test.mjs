@@ -15,7 +15,7 @@ const entries=ref=>new Map(git(["ls-tree","-r","-z",ref]).split("\0").filter(Boo
 }));
 const sorted=m=>[...m].sort(([a],[b])=>a.localeCompare(b,"en"));
 const digest=m=>createHash("sha256").update(JSON.stringify(sorted(m))).digest("hex");
-const rootPaths=new Set(["index.html","manifest.webmanifest","sw.js","legacy-profile.html","README.md","CHANGELOG.md","workstate.md"]);
+const rootPaths=new Set(["index.html","manifest.webmanifest","sw.js","legacy-profile.html"]);
 const isRoot=p=>rootPaths.has(p)||/^(js|css|icons|admin)\//.test(p);
 const select=(map,predicate)=>new Map([...map].filter(([p])=>predicate(p)));
 const overlay=(base,files)=>new Map([...select(base,p=>!isRoot(p)),...select(files,isRoot)]);
@@ -52,7 +52,7 @@ test("T6 rehearsal: exact root promotion and rollback with every preview and arc
   assert.equal(restored.has("js/assistant-safety.js"),false,"Candidate-only scripts must be removed");
   assert.equal(git(["show-ref"]),refsBefore);
   assert.equal(git(["status","--porcelain"]),"");
-  console.log(JSON.stringify({proof:"T6 exact root-only Git rollback",stableRootFiles:select(before,isRoot).size,candidateRootFiles:candidateRoot.size,untouchedPreviewFiles:previews.size,stableRootSha256:digest(select(before,isRoot)),restoredRootSha256:digest(select(restored,isRoot)),promotedTree,restoredTree,refsUnchanged:true}));
+  console.log(JSON.stringify({proof:"T6 exact root-only Git rollback",stableRootFiles:select(before,isRoot).size,candidateRootFiles:candidateRoot.size,untouchedNonApplicationFiles:previews.size,stableRootSha256:digest(select(before,isRoot)),restoredRootSha256:digest(select(restored,isRoot)),promotedTree,restoredTree,refsUnchanged:true}));
  }finally{fs.rmSync(temp,{recursive:true,force:true})}
 });
 test("T6 migration inventory: no new automatic hosted migration and all historical migration bytes retained",()=>{
