@@ -68,8 +68,12 @@ function renderOverviewIndicators(m){
   document.getElementById("sbKpiSaving"+slot).innerHTML='<div class="kpi-sub">'+(plan>0?"Objectif "+euro(plan):"Aucun objectif prévu")+'</div>'+overviewProgress(actual,plan,"saving");
  }
 }
+function financialCategoryIconKey(c,type="expense"){
+ const id=c?.id||"";
+ return type==="income"||c?.saving?"wallet":/rent|housing/.test(id)?"house":/restaurant/.test(id)?"restaurant":/grocer|home-products/.test(id)?"basket":/internet|phone|subscription/.test(id)?"wifi":/health|pharm/.test(id)?"health":/fuel|car|transport/.test(id)?"fuel":"wallet";
+}
 function overviewIcon(c,type="expense"){
- const id=c?.id||"",kind=type==="income"||c?.saving?"wallet":/rent|housing/.test(id)?"house":/grocer|restaurant|home-products/.test(id)?"basket":/internet|phone|subscription/.test(id)?"wifi":/health|pharm/.test(id)?"health":/fuel|car|transport/.test(id)?"fuel":"wallet";
+ const kind=financialCategoryIconKey(c,type);
  return '<span class="sb-overview-icon '+kind+'" aria-hidden="true">'+categorySvg(kind)+'</span>';
 }
 function overviewNavigate(tab,match){
@@ -228,10 +232,10 @@ function categoryDetailAmount(t,type){
  if(amount<0)return `−${euro(Math.abs(amount))}`;
  return euro(amount);
 }
-const rc2CategoryIcons={fuel:'<path d="M4 21V4h10v17M6 7h6v5H6m8 1h3v5a2 2 0 0 0 4 0v-7l-4-4M2 21h14"/>',
+const rc2CategoryIcons={restaurant:'<path d="M5 3v7m4-7v7M5 10h4m-2 0v11M17 3c-3 3-3 7 0 9v9"/>',fuel:'<path d="M4 21V4h10v17M6 7h6v5H6m8 1h3v5a2 2 0 0 0 4 0v-7l-4-4M2 21h14"/>',
 house:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',basket:'<path d="M3 10h18l-2 10H5zM7 10l5-7 5 7"/>',wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r=".7"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m5 9v-3a6 6 0 0 0-4-5"/>',pencil:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 11h5m-4 3h1"/>',health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',check:'<path d="m5 12 4 4L19 6"/>',reset:'<path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/>',equal:'<path d="M5 9h14M5 15h14"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'};
 function categorySvg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+rc2CategoryIcons[key]+'</svg>'}
-function categoryOperationIcon(c,type){const id=c.id||"";const kind=type==="income"||c.saving?"wallet":/rent|housing/.test(id)?"house":/grocer|restaurant|home-products/.test(id)?"basket":/internet|phone/.test(id)?"wifi":/health/.test(id)?"health":"wallet";return '<span class="rc2-tx-icon '+kind+'">'+categorySvg(kind)+'</span>'}
+function categoryOperationIcon(c,type){const kind=financialCategoryIconKey(c,type);return '<span class="rc2-tx-icon '+kind+'">'+categorySvg(kind)+'</span>'}
 function categoryDetailsMarkup(c,type,m){
  const all=(m?.tx||[]).filter(t=>t.type===type&&t.category===c.id);
  const transactions=all.filter(t=>!t.adjustment).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||String(b.id).localeCompare(String(a.id)));
