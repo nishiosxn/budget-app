@@ -1,0 +1,25 @@
+name: T6 — Retour arrière isolé
+on:
+  push:
+    branches:
+      - work/v3.1-finalisation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned Git trees without checkout or publication
+        run: node --test scripts/t6-release/rehearsal.test.mjs
+      - name: Validate code and documentation
+        run: node scripts/validate.mjs
