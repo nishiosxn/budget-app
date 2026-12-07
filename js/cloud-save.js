@@ -290,11 +290,22 @@ window.addEventListener("online",()=>{
   requestCloudBootstrap().catch(error=>console.error("Cloud reconnect bootstrap",error));
   return;
  }
- if(cloudSyncReady&&cloudUnsyncedSession){
-  setCloudStatus("Reconnexion…","syncing");
-  cloudPushLocalState({force:true}).catch(error=>console.error("Cloud reconnect",error));
+ if(cloudSyncReady&&cloudSession){
+  if(cloudHasPendingChanges()){
+   if(cloudSyncConflict){setCloudStatus("Conflit de synchronisation · action requise","error");return}
+   setCloudStatus("Reconnexion…","syncing");
+   cloudFlushPendingSync({wait:true}).catch(error=>console.error("Cloud reconnect",error));
+  }else scheduleCloudRealtimeReload();
  }
 });
 window.addEventListener("offline",()=>{
  if(cloudSession)setCloudStatus("Connexion perdue · réessayer","error");
+});
+
+// Cloud-only design: warn before discarding an unacknowledged in-memory edit.
+window.addEventListener("beforeunload",event=>{
+ if(cloudSession&&activeHouseholdId&&(
+  cloudHasPendingChanges()||typeof cloudOpeningWriteInProgress!=="undefined"&&cloudOpeningWriteInProgress)){
+  event.preventDefault();event.returnValue="";
+ }
 });
