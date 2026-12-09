@@ -11,6 +11,6 @@ const cloudClient=window.supabase?.createClient?window.supabase.createClient(
       detectSessionInUrl:true
     },
     // Les clients antérieurs au correctif ne doivent plus écrire sur les données restaurées.
-    global:{headers:{"x-smart-budget-sync-version":"20261116-hf1"}}
+    global:{headers:{"x-smart-budget-sync-version":"20261116-hf1","x-smart-budget-client-generation":"v31-t1"}}
   }
 ):null;
