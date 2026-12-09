@@ -1,0 +1,60 @@
+name: Polish isolated Supabase checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'work/v3.1-polish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: "2.90.0"
+      - name: Start disposable Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/polish-stack"
+          cd "$RUNNER_TEMP/polish-stack"
+          supabase init
+          supabase start -x studio,imgproxy,storage-api,inbucket,logflare,vector,supavisor,postgres-meta,edge-runtime
+          supabase status -o json > status.json
+      - name: Load the synthetic schema and run the connected checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SB_POLISH_STACK="$RUNNER_TEMP/polish-stack/status.json"
+          db_url=$(node -e '
+            const assert=require("node:assert/strict");
+            const stack=JSON.parse(require("node:fs").readFileSync(process.env.SB_POLISH_STACK,"utf8"));
+            const url=new URL(stack.DB_URL);
+            assert.deepEqual([url.protocol,url.host,url.pathname,url.username,url.password],
+              ["postgresql:","127.0.0.1:54322","/postgres","postgres","postgres"]);
+            assert.equal(url.search+url.hash,"");
+            process.stdout.write(url.href);
+          ')
+          psql "$db_url" -X -f scripts/polish-connected/schema.sql
+          node --test scripts/polish-connected/roundtrip.mjs
+      - name: Restore all fixture tables into a separate database
+        env:
+          SB_POLISH_STACK: ${{ runner.temp }}/polish-stack/status.json
+        run: node scripts/polish-connected/restore.mjs
+      - name: Stop disposable Supabase
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/polish-stack/supabase/config.toml" ]; then
+            cd "$RUNNER_TEMP/polish-stack"
+            supabase stop --no-backup
+          fi

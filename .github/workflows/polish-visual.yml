@@ -1,0 +1,42 @@
+name: Polish browser checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'work/v3.1-polish'
+    name: Visual demo (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright matching the browser image
+        run: npm install --no-save --no-package-lock playwright@1.55.0
+      - name: Exercise the isolated demo
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --test scripts/polish-demo-browser.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          VISUAL_OUT: ${{ runner.temp }}/polish-visual
+          HOME: /root
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: polish-${{ matrix.browser }}-screenshots
+          path: ${{ runner.temp }}/polish-visual
+          if-no-files-found: warn

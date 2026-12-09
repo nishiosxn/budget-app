@@ -22,8 +22,8 @@ const iconFiles=["icon.svg","favicon.ico","icon-192.png","icon-512.png","apple-t
 const missingIcons=iconFiles.filter(file=>!exists(path.join("icons",file)));
 if(missingIcons.length)fail("Icônes Smart Budget manquantes: "+missingIcons.join(", "));
 else{
-  const svg=read("icons/icon.svg");
-  if(!svg.includes("#285F49")||!svg.includes("#F4F5F1")||/<text\b|>B</i.test(svg))fail("Logo SVG validé absent ou ancien B conservé");
+  const svg=read("icons/icon.svg").replace(/\s+/g," ");
+  if(!svg.includes("#5C29D6")||!svg.includes("#F4F5F1")||!svg.includes("M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z")||/<text\b|>B</i.test(svg))fail("Logo SVG validé absent ou ancien B conservé");
   const pngSizes={"icon-192.png":192,"icon-512.png":512,"apple-touch-icon.png":180};
   for(const [file,size] of Object.entries(pngSizes)){
     const png=fs.readFileSync(path.join(root,"icons",file));
@@ -86,7 +86,8 @@ const duplicateIds=[...new Set(ids.filter((id,i)=>ids.indexOf(id)!==i))];
 if(duplicateIds.length) fail("IDs HTML dupliqués: "+duplicateIds.join(", "));
 else ok("IDs HTML uniques");
 
-const domRefs=[...allJs.matchAll(/getElementById\("([^"]+)"\)/g)].map(m=>m[1]);
+const activeDomJs=jsFiles.filter(file=>file!=="subscriptions-overview.js"||html.includes("js/subscriptions-overview.js")).map(file=>read(path.join("js",file))).join("\n")||allJs;
+const domRefs=[...activeDomJs.matchAll(/getElementById\("([^"]+)"\)/g)].map(m=>m[1]);
 const dynamicIds=[...allJs.matchAll(/\.id\s*=\s*"([^"]+)"/g)].map(m=>m[1]);
 const missingDom=[...new Set(domRefs.filter(id=>!ids.includes(id)&&!dynamicIds.includes(id)))];
 if(missingDom.length) fail("Références DOM manquantes: "+missingDom.join(", "));
@@ -130,23 +131,28 @@ if(modular&&exists("js/ui.js")){
   const remainderMarkers=['id="balanceSummary"','id="balanceRestB"','id="balanceRestA"'];
   const missingRemainderMarkers=remainderMarkers.filter(marker=>!overviewHtml.includes(marker));
   if(missingRemainderMarkers.length)fail("Carte Reste disponible incomplète: "+missingRemainderMarkers.join(", "));
-  else if(!overviewUi.includes("m.restB")||!overviewUi.includes("m.restA")||!overviewUi.includes("m.expense+m.saving"))fail("Rendu du reste réel par personne incomplet");
+  else if(![
+    'document.getElementById("balanceRestB").textContent=euro(m.restB)',
+    'document.getElementById("balanceRestA").textContent=euro(m.restA)',
+    'document.getElementById("balanceValue").innerHTML=',
+    'euro(m.balance)',
+    'moneyToCents(m.income)',
+    'moneyToCents(m.expense)',
+    'moneyToCents(m.saving)',
+    'rest=income-expense-saving',
+    'const a=overviewActualAllocation(m)',
+    'const amounts=[a.expense,a.saving,a.rest]',
+    'sb-allocation-amount',
+    'euro(v/100)'
+  ].every(marker=>overviewUi.includes(marker))||!overviewHtml.includes('id="sbActualAllocation"'))fail("Rendu du reste réel par personne ou de la répartition des montants réels incomplet");
   else ok("Carte Reste disponible : total foyer et restes réels Baptiste/Anaëlle présents");
 }
 
 if(modular&&exists("js/calculations.js")){
-  const calc=read("js/calculations.js").replace(/\s+/g,"");
-  const required=[
-    "balance:income-expense-saving",
-    "plannedBalance:plannedIncome-plannedExpense-plannedSaving",
-    "restB=incomeB-expenseB-savingBShare",
-    "restA=incomeA-expenseA-savingAShare",
-    "accountBalanceB=openingB+restB",
-    "accountBalanceA=openingA+restA"
-  ];
-  const missing=required.filter(x=>!calc.includes(x));
-  if(missing.length) fail("Formules métier critiques absentes: "+missing.join(", "));
-  else ok("Formules critiques revenus/dépenses/épargne/restes présentes");
+  try{
+    execFileSync(process.execPath,["--test","scripts/polish-finance.test.mjs"],{stdio:"pipe"});
+    ok("Rapprochement des montants et des parts en centimes vérifié");
+  }catch{fail("Échec des scénarios financiers de rapprochement");}
 }
 
 if(modular){
@@ -163,7 +169,7 @@ if(modular){
   const realtime=read("js/cloud-realtime.js");
   if(!html.includes('id="accountBalanceB"')||!html.includes('id="accountBalanceA"')||!html.includes('id="accountBalanceBackdrop"'))fail("Interface de solde de compte incomplète");
   else ok("Interface Répartition du mois basée sur les soldes de compte présente");
-  if(!cloudLoad.includes('from("account_opening_balances")')||!realtime.includes('table:"account_opening_balances"'))fail("Synchronisation des soldes d'ouverture incomplète");
+  if(!cloudLoad.includes('"account_opening_balances"')||!cloudLoad.includes("cloudReadAllRows(table,ctx)")||!realtime.includes('table:"account_opening_balances"'))fail("Synchronisation des soldes d'ouverture incomplète");
   else ok("Chargement et Realtime des soldes d'ouverture présents");
   if(!exists("supabase/migrations/20261003121500_v2_6_account_opening_balances.sql"))fail("Migration des soldes d'ouverture absente");
   else ok("Migration V2.6 des soldes d'ouverture présente");
@@ -219,7 +225,8 @@ if(modular&&exists("js/categories.js")&&exists("js/ui.js")){
   const ui=read("js/ui.js");
   const categoryUxMarkers=[
     'data-fill-category',
-    'data-category-menu-trigger',
+    'data-inline-transaction',
+    'rc2-pencil',
     'data-bulk-action="fill-empty"',
     'data-bulk-clear'
   ];
@@ -363,7 +370,7 @@ if(modular){
   if(missingBatch.length)fail("Batching de synchronisation V2.7 incomplet: "+missingBatch.join(", "));
   else ok("Batching cloud V2.7 : debounce 1,5 s, maxWait 5 s et flush de sécurité présents");
   const syncEngine=read("js/cloud-sync-v25.js");
-  if(!syncEngine.includes("changedDuringPush")||!syncEngine.includes("remoteAfterPush")||!syncEngine.includes('setCloudStatus("Modifications en attente…","pending")'))fail("Protection contre les modifications pendant une synchronisation absente");
+  if(!syncEngine.includes("changedDuringPush")||!syncEngine.includes("cloudWriteSyncBaseline(local)")||!syncEngine.includes("expectedDigest:digest")||!syncEngine.includes('setCloudStatus("Modifications en attente…","pending")'))fail("Protection contre les modifications pendant une synchronisation absente");
   else ok("Synchronisation concurrente : les changements locaux faits pendant un push ne sont plus écrasés");
   const transactionLogic=read("js/transactions.js");
   if(!transactionLogic.includes("transactionDeleteUndoBatch")||!transactionLogic.includes("restoreDeletedTransactionBatch")||!transactionLogic.includes('"Annuler tout"'))fail("Undo groupé des suppressions d’historique absent");
@@ -435,6 +442,15 @@ if(modular){
   }
   if(secretFindings.length)fail("Secret serveur potentiel détecté: "+secretFindings.join(", "));
   else ok("Aucun secret Supabase serveur dans le dépôt");
+}
+
+if(modular&&exists("scripts/t1-sync.test.mjs")){
+  try{
+    execFileSync(process.execPath,["--test","scripts/t1-sync.test.mjs"],{stdio:"pipe"});
+    ok("T1 : scénarios isolés de synchronisation et de concurrence réussis");
+  }catch(error){
+    fail("T1 : recette de synchronisation échouée : "+String(error.stdout||error.message));
+  }
 }
 
 const documentationErrors=validateDocumentation(readDocumentationFiles(root),{modular});

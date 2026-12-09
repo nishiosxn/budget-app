@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Budget foyer",
-  "short_name": "Budget",
+  "name": "Smart Budget",
+  "short_name": "Smart Budget",
   "description": "Budget partagé du foyer",
   "lang": "fr",
   "start_url": "./",

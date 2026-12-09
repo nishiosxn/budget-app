@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   encrypted-backup:
-    if: ${{ vars.SMART_BUDGET_BACKUP_AGE_RECIPIENT != '' }}
+    if: ${{ github.ref == 'refs/heads/main' && vars.SMART_BUDGET_BACKUP_AGE_RECIPIENT != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
