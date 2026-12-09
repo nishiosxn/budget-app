@@ -98,7 +98,10 @@ function cloudBuildLocalSnapshot(source=state){
 
  const txExcluded=new Set(["id","type","category","owner","amount","date","label","adjustment","adjustmentLabel"]);
  const recurrenceExcluded=new Set(["id","type","category","owner","amount","date","label","scope","seriesId","excludedMonths","overrides","endMonth"]);
+ const seenIds=new Set();
  for(const item of source.transactions||[]){
+  if(!item.id||seenIds.has(item.id)){const error=new Error("Identifiant local absent ou dupliqué.");error.code="CLOUD_SYNC_SAFETY_GUARD";throw error}
+  seenIds.add(item.id);
   if(item.scope==="forward"){
    const key=item.id;
    tables.recurrences.set(key,{payload:{
@@ -150,6 +153,7 @@ function cloudBuildRemoteSnapshot(rows){
  const categoryLocalToUuid=new Map();
  for(const row of rows.categories||[]){
   const localId=row.legacy_id||row.id;
+  if(!localId||categoryLocalToUuid.has(localId))throw new Error("Identifiant de catégorie distant dupliqué.");
   categoryUuidToLocal.set(row.id,localId);
   categoryLocalToUuid.set(localId,row.id);
   const payload=row.archived_at?null:{
@@ -166,7 +170,7 @@ function cloudBuildRemoteSnapshot(rows){
   tables.categories.set(localId,cloudRemoteEntry(row,payload));
  }
  for(const row of rows.budgets||[]){
-  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)continue;
+  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)throw new Error("Référence de catégorie distante manquante.");
   const month=String(row.month||"").slice(0,10);
   const payload=row.archived_at?null:{
    category_local_id:localId,
@@ -175,10 +179,11 @@ function cloudBuildRemoteSnapshot(rows){
    scope:row.scope==="month"?"month":"forward",
    owner_slot:row.owner_slot||null
   };
+  if(tables.budgets.has(localId+"|"+month))throw new Error("Budget distant dupliqué.");
   tables.budgets.set(localId+"|"+month,cloudRemoteEntry(row,payload));
  }
  for(const row of rows.transactions||[]){
-  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)continue;
+  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)throw new Error("Référence de catégorie distante manquante.");
   const metadata=row.metadata&&typeof row.metadata==="object"&&!Array.isArray(row.metadata)?cloneData(row.metadata):{};
   const payload=row.archived_at?null:{
    category_local_id:localId,
@@ -191,10 +196,11 @@ function cloudBuildRemoteSnapshot(rows){
    adjustment_label:row.adjustment_label||null,
    metadata
   };
+  if(tables.transactions.has(row.legacy_id||row.id))throw new Error("Identifiant distant dupliqué : transactions");
   tables.transactions.set(row.legacy_id||row.id,cloudRemoteEntry(row,payload));
  }
  for(const row of rows.recurrences||[]){
-  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)continue;
+  const localId=categoryUuidToLocal.get(row.category_id);if(!localId)throw new Error("Référence de catégorie distante manquante.");
   const metadata=row.metadata&&typeof row.metadata==="object"&&!Array.isArray(row.metadata)?cloneData(row.metadata):{};
   const payload=row.archived_at?null:{
    category_local_id:localId,
@@ -208,35 +214,28 @@ function cloudBuildRemoteSnapshot(rows){
    overrides:row.overrides&&typeof row.overrides==="object"&&!Array.isArray(row.overrides)?cloneData(row.overrides):{},
    metadata
   };
+  if(tables.recurrences.has(row.legacy_id||row.id))throw new Error("Identifiant distant dupliqué : recurrences");
   tables.recurrences.set(row.legacy_id||row.id,cloudRemoteEntry(row,payload));
  }
  return {tables,categoryUuidToLocal,categoryLocalToUuid};
 }
 
-async function cloudFetchRemoteSyncSnapshot(){
- if(!activeHouseholdId)throw new Error("Aucun foyer actif.");
- const requests=[
-  cloudClient.from("households").select("*").eq("id",activeHouseholdId).single(),
-  cloudClient.from("categories").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("budgets").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("transactions").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("recurrences").select("*").eq("household_id",activeHouseholdId)
- ];
- const results=await Promise.all(requests);
- for(const result of results)if(result.error)throw result.error;
- return cloudBuildRemoteSnapshot({
-  household:results[0].data,
-  categories:results[1].data||[],
-  budgets:results[2].data||[],
-  transactions:results[3].data||[],
-  recurrences:results[4].data||[]
- });
+async function cloudFetchRemoteSyncSnapshot(ctx=cloudContext()){
+ cloudAssertContext(ctx);
+ const [household,categories,budgets,transactions,recurrences]=await Promise.all([
+  cloudClient.from("households").select("*").eq("id",ctx.household).single(),
+  ...["categories","budgets","transactions","recurrences"].map(table=>cloudReadAllRows(table,ctx))
+ ]);
+ cloudAssertContext(ctx);
+ if(household.error)throw household.error;
+ if(household.data?.id!==ctx.household)throw new Error("Foyer cloud incohérent.");
+ return cloudBuildRemoteSnapshot({household:household.data,categories,budgets,transactions,recurrences});
 }
 
 function cloudBaselineFromRemote(remote){
- const tables={};
+ const tables=Object.create(null);
  for(const table of CLOUD_SYNC_TABLES){
-  tables[table]={};
+  tables[table]=Object.create(null);
   for(const [key,entry] of remote.tables[table])tables[table][key]={
    id:entry.id,
    updatedAt:entry.updatedAt,
@@ -355,8 +354,17 @@ function cloudRaceError(table,key){
  error.key=key;
  return error;
 }
-function cloudSetConflict(conflicts){
- cloudSyncConflict={conflicts:conflicts||[],at:new Date().toISOString()};
+function cloudBootstrapReview(local,remote){
+ const snapshot=s=>CLOUD_SYNC_TABLES.map(table=>[table,[...s.tables[table]].sort(([a],[b])=>a.localeCompare(b)).map(([key,entry])=>[key,entry.payload,entry.updatedAt||null])]);
+ return JSON.stringify(cloudStableValue([snapshot(local),snapshot(remote)]));
+}
+function cloudConflictReview(local,remote,conflicts){
+ const sorted=[...conflicts].sort((a,b)=>(a.table+"|"+a.key+"|"+a.field).localeCompare(b.table+"|"+b.key+"|"+b.field));
+ const entries=sorted.map(({table,key,field})=>({table,key,field,local:cloudPayload(local.tables[table]?.get(key)),remote:cloudPayload(remote.tables[table]?.get(key)),version:remote.tables[table]?.get(key)?.updatedAt||null}));
+ return JSON.stringify(cloudStableValue(entries));
+}
+function cloudSetConflict(conflicts,review=null){
+ cloudSyncConflict={conflicts:conflicts||[],review,at:new Date().toISOString()};
  cloudUnsyncedSession=true;
  setCloudStatus("Conflit de synchronisation","error");
  cloudRenderConflictUi();
@@ -385,11 +393,12 @@ function cloudRenderConflictUi(){
 }
 
 async function cloudGuardedUpdate(table,entry,values,key){
- let query=cloudClient.from(table).update(values).eq("id",entry.id);
- if(entry.updatedAt)query=query.eq("updated_at",entry.updatedAt);
+ if(!entry?.id||!entry.updatedAt)throw cloudRaceError(table,key);
+ let query=cloudClient.from(table).update(values).eq("id",entry.id).eq("updated_at",entry.updatedAt);
+ if(table!=="households")query=query.eq("household_id",activeHouseholdId);
  const result=await query.select("id,updated_at");
  if(result.error)throw result.error;
- if(!result.data?.length)throw cloudRaceError(table,key);
+ if(result.data?.length!==1)throw cloudRaceError(table,key);
  return result.data[0];
 }
 async function cloudInsertRow(table,row,key){
@@ -398,12 +407,12 @@ async function cloudInsertRow(table,row,key){
   if(result.error.code==="23505")throw cloudRaceError(table,key);
   throw result.error;
  }
- return result.data?.[0]||null;
+ if(result.data?.length!==1)throw new Error("Insertion cloud non confirmée : "+table);
+ return result.data[0];
 }
-async function cloudFetchCategoryUuidMap(){
- const result=await cloudClient.from("categories").select("id,legacy_id").eq("household_id",activeHouseholdId);
- if(result.error)throw result.error;
- return new Map((result.data||[]).map(row=>[row.legacy_id||row.id,row.id]));
+async function cloudFetchCategoryUuidMap(ctx=cloudContext()){
+ const rows=await cloudReadAllRows("categories",ctx);
+ return new Map(rows.map(row=>[row.legacy_id||row.id,row.id]));
 }
 function cloudRequireUuid(categoryMap,localId){
  const id=categoryMap.get(localId);
@@ -516,19 +525,27 @@ async function cloudApplyMutation(mutation,categoryMap){
   return cloudGuardedUpdate(table,entry,cloudRecurrenceValues(mutation.payload,categoryMap,false),key);
  }
 }
-async function cloudApplySyncPlan(plan){
+async function cloudApplySyncPlan(plan,ctx=cloudContext()){
+ cloudAssertContext(ctx);
  const householdMutations=plan.mutations.filter(m=>m.table==="households");
  const categoryMutations=plan.mutations.filter(m=>m.table==="categories");
  const otherMutations=plan.mutations.filter(m=>!["households","categories"].includes(m.table));
- for(const mutation of householdMutations)await cloudApplyMutation(mutation,new Map());
- for(const mutation of categoryMutations)await cloudApplyMutation(mutation,new Map());
- const categoryMap=await cloudFetchCategoryUuidMap();
- for(const mutation of otherMutations)await cloudApplyMutation(mutation,categoryMap);
+ const apply=async(mutation,map)=>{
+  cloudAssertContext(ctx);
+  if(!navigator.onLine)throw new Error("Connexion perdue pendant la synchronisation.");
+  await cloudApplyMutation(mutation,map);
+  cloudAssertContext(ctx);
+ };
+ for(const mutation of householdMutations)await apply(mutation,new Map());
+ for(const mutation of categoryMutations)await apply(mutation,new Map());
+ const categoryMap=otherMutations.length?await cloudFetchCategoryUuidMap(ctx):new Map();
+ for(const mutation of otherMutations)await apply(mutation,categoryMap);
 }
 
 async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
  if(!cloudSession||!activeHouseholdId)return;
  if(cloudPushInProgress){cloudPushRequested=true;return}
+ const ctx=cloudContext();cloudAssertContext(ctx);
  const source=cloneData(state),digest=cloudSyncDigest(source);
  if(!force&&!conflictPreference&&digest===cloudLastSyncedDigest&&!cloudUnsyncedSession)return;
  if(!navigator.onLine){
@@ -543,7 +560,8 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
  try{
   cloudIgnoreRealtimeUntil=Date.now()+5000;
   const local=cloudBuildLocalSnapshot(source);
-  const remote=await cloudFetchRemoteSyncSnapshot();
+  const remote=await cloudFetchRemoteSyncSnapshot(ctx);
+  cloudAssertContext(ctx);
   let baseline=cloudReadSyncBaseline();
 
   if(!baseline){
@@ -551,27 +569,33 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
     cloudWriteSyncBaseline(remote);
     setCloudSyncedBaseline(digest);
     cloudClearConflict();
-    setCloudStatus("Synchronisé","ok");
+    if(cloudSyncDigest()!==digest){cloudPushRequested=true;setCloudStatus("Modifications en attente…","pending")}else setCloudStatus("Synchronisé","ok");
     return;
    }
-   if(cloudActiveCount(remote)===0||conflictPreference==="local"){
+   if(cloudActiveCount(remote)===0)baseline=cloudBaselineFromRemote(remote);
+   else{
+    const review=cloudBootstrapReview(local,remote),conflicts=[{table:"bootstrap",key:"baseline",field:null,bootstrap:true}];
+    if(!conflictPreference||cloudSyncConflict?.review!==review||cloudSyncDigest()!==digest){
+     cloudSetConflict(conflicts,review);throw cloudConflictError(conflicts);
+    }
+    if(conflictPreference==="remote"){
+     const loaded=await cloudLoadState({afterPush:true,expectedDigest:digest});
+     cloudAssertContext(ctx);
+     if(!loaded){cloudUnsyncedSession=true;setCloudStatus("Modifications en attente…","pending")}
+     return;
+    }
     baseline=cloudBaselineFromRemote(remote);
-   }else if(conflictPreference==="remote"){
-    cloudClearConflict();
-    await cloudLoadState();
-    cloudUnsyncedSession=false;
-    return;
-   }else{
-    const conflicts=[{table:"bootstrap",key:"baseline",field:null,bootstrap:true}];
-    cloudSetConflict(conflicts);
-    throw cloudConflictError(conflicts);
    }
   }
 
-  const plan=cloudBuildSyncPlan(local,remote,baseline,conflictPreference);
-  if(plan.conflicts.length&&!conflictPreference){
-   cloudSetConflict(plan.conflicts);
-   throw cloudConflictError(plan.conflicts);
+  let plan=cloudBuildSyncPlan(local,remote,baseline);
+  if(plan.conflicts.length){
+   const review=cloudConflictReview(local,remote,plan.conflicts);
+   if(!conflictPreference||cloudSyncConflict?.review!==review||cloudSyncDigest()!==digest){
+    cloudSetConflict(plan.conflicts,review);
+    throw cloudConflictError(plan.conflicts);
+   }
+   plan=cloudBuildSyncPlan(local,remote,baseline,conflictPreference);
   }
 
   // Incident 16 novembre : empêcher qu'un état local incomplet archive massivement le cloud.
@@ -597,23 +621,26 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
    throw error;
   }
 
-  await cloudApplySyncPlan(plan);
+  await cloudApplySyncPlan(plan,ctx);
+  cloudAssertContext(ctx);
+  // Rebase against the submitted LOCAL snapshot, not an unseen remote refresh.
+  // Otherwise remote-only additions become apparent local deletions on the next push.
+  cloudWriteSyncBaseline(local);
+  setCloudSyncedBaseline(digest);
   cloudClearConflict();
   const changedDuringPush=cloudSyncDigest()!==digest;
-  if(changedDuringPush){
-   const remoteAfterPush=await cloudFetchRemoteSyncSnapshot();
-   cloudWriteSyncBaseline(remoteAfterPush);
-   setCloudSyncedBaseline(digest);
+  const loaded=changedDuringPush?null:await cloudLoadState({afterPush:true,expectedDigest:digest});
+  cloudAssertContext(ctx);
+  if(!loaded){
+   cloudUnsyncedSession=true;
    cloudPushRequested=true;
    setCloudStatus("Modifications en attente…","pending");
-  }else{
-   await cloudLoadState();
-   cloudUnsyncedSession=false;
-   setCloudStatus("Synchronisé","ok");
   }
  }catch(error){
+  if(!cloudContextCurrent(ctx))throw error;
   cloudUnsyncedSession=true;
   if(error?.code==="CLOUD_SYNC_SAFETY_GUARD"){
+   if(!cloudSyncConflict)cloudSetConflict([{table:"sync_safety",key:"invalid-local-state",field:null}]);
    setCloudStatus("Modification massive bloquée — données protégées","error");
    throw error;
   }
@@ -628,7 +655,7 @@ async function cloudPushLocalStateV25({force=false,conflictPreference=null}={}){
   throw error;
  }finally{
   cloudPushInProgress=false;
-  if(cloudPushRequested&&!cloudSyncConflict){
+  if(cloudSyncReady&&cloudSession&&cloudPushRequested&&!cloudSyncConflict){
    cloudPushRequested=false;
    queueCloudSync();
   }
