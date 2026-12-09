@@ -1,5 +1,21 @@
 # Changelog
 
+## V3.1 — RC2 et finalisation technique
+
+- T5 : recette isolée, PWA clavier et identité, transition candidate et suspension du reset cloud non atomique ; [preuves](docs/T5_RECIPE.md).
+- T6 : dossier de préparation, comparaison de migrations hors ligne et recette de rollback jetable ; aucune publication ni migration autorisée. [Conditions de publication](docs/V3_1_RELEASE_RUNBOOK.md).
+
+- Finalisation technique T4 : confirmation Assistant liée à la session et à l'état courant, identifiant à usage unique, garde anti-doublon avant sauvegarde, dictée bornée et fallback déterministe. Pilote Gemma local facultatif, non publié; conditions et limites dans [Assistant](docs/ASSISTANT_WORKFLOW.md).
+
+- Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
+- Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).
+- Logo violet officiel restauré. Contraste du Suivi, focus des Paramètres et cibles de l’Historique ajustés.
+- Tests du Suivi et des cas financiers renforcés sur la branche de stabilisation.
+- L'Assistant reconnaît aussi une date après le libellé et refuse deux dates concurrentes.
+- Les contrastes des graphiques du Suivi et des Catégories sont vérifiés avec des accents personnalisés très clairs et très sombres.
+- Recettes Chromium, WebKit, Firefox, Lighthouse et Supabase jetable disponibles depuis la PR de stabilisation.
+- Réutilisation des formateurs et du classement des groupes dans l'Historique, avec contrôle sur 5 000 opérations fictives.
+
 ### V3.0.2 — prévention du zoom automatique sur les formulaires tactiles (17 novembre 2026)
 
 - Minimum de 16 px pour les champs de saisie natifs sur écrans tactiles et tablettes, y compris transactions, catégories, historique, paramètres et builder.

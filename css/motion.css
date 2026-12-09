@@ -22,3 +22,16 @@
 @media(max-width:48rem){.subscriptions-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.subscriptions-summary>div:last-child{grid-column:span 2}}
 @media(max-width:24rem){.subscriptions-summary{grid-template-columns:1fr}.subscriptions-summary>div:last-child{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.modal-backdrop.open .modal,.subscription-category{animation:none!important}}
+
+/* RC2 motion: card entrance is scheduled by the viewport observer; no double animation. */
+.view.sb-enter .card{animation:none}
+.view.sb-exit{animation-duration:100ms}
+.view.sb-enter{animation:sb-view-fade 180ms ease-out both}
+@keyframes sb-view-fade{from{opacity:.55}to{opacity:1}}
+.sb-boot-card{max-width:calc(100% - 2rem);min-width:min(17rem,calc(100% - 2rem));padding:clamp(1rem,5vw,1.75rem);box-shadow:none}
+.sb-boot-mark .sb-logo-svg{filter:none}
+.sb-loading-percent{color:var(--accent-ink,var(--accent,#5c29d6))}
+.sb-skeletons{max-width:90rem;gap:clamp(.65rem,1.5vw,1rem);filter:none;opacity:.22}
+.sb-show-skeletons .sb-skeletons{opacity:.48}
+@media(max-width:40rem){.sb-skeletons{width:calc(100% - 1.5rem);margin-block:1rem}.sb-feature{height:10rem}.sb-sk-four{gap:.65rem}.sb-sk-four i{height:5rem}.sb-sk-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.view.sb-enter,.view.sb-exit,.view.sb-enter .card{animation:none!important}}

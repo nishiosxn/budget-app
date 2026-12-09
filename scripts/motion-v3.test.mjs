@@ -19,15 +19,20 @@ test("la V3 reprend le moteur V2.9 et ajoute le suivi accessible",()=>{
  const html=read("index.html"),tracking=read("js/tracking.js"),subscriptions=read("js/subscriptions-overview.js");
  assert.match(html,/js\/motion\.js/);
  assert.match(html,/history-filters\.js/);
- assert.match(html,/subscriptions-overview\.js/);
+ assert.doesNotMatch(html,/subscriptions-overview\.js/);
  assert.match(tracking,/data-month-index/);
- assert.match(tracking,/SmartBudgetMotion\?\.chartHover/);
+ assert.match(tracking,/SmartBudgetPolish\?\.chartHover\(host,months\)/);
+ const polish=read("js/polish.js");
+ assert.match(polish,/function attachPolishChart\(host,months\)/);
+ assert.match(polish,/ArrowLeft/);
+ assert.match(polish,/pointermove/);
  assert.match(subscriptions,/sb-subscription-secondary/);
 });
 
 test("logo de chargement : seul le tracé réel du logo est animé, sans anneau ajouté",()=>{
  const motion=read("js/motion.js"),css=read("css/motion.css");
  assert.match(motion,/sb-logo-svg/);
+ assert.match(motion,/#5C29D6/);
  assert.match(motion,/sb-logo-reveal/);
  assert.match(motion,/M32 16 A16 16 0 1 0 48 32 H38 A6 6 0 1 1 32 26 Z/);
  assert.doesNotMatch(motion,/sb-ring|sb-track/);

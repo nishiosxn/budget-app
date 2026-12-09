@@ -1,0 +1,59 @@
+name: Publish isolated RC2 demo
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/polish-rc2-preview.yml'
+      - 'scripts/prepare-polish-demo.mjs'
+      - 'css/polish.css'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  preview:
+    if: github.repository == 'nishiosxn/budget-app' && (github.event_name == 'workflow_dispatch' || github.head_ref == 'work/v3.1-polish')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify isolation and interactions
+        env:
+          HOME: /root
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npm install --no-save --no-package-lock playwright@1.55.0
+          node scripts/validate.mjs
+          node --test scripts/polish-demo-browser.mjs
+      - name: Build RC2 confined to its own directory
+        run: |
+          node --input-type=module - "$RUNNER_TEMP/rc2" <<'JS'
+          import {build} from "./scripts/prepare-polish-demo.mjs";
+          build(process.argv[2],"https://nishiosxn.github.io/budget-app/v3.1/rc2/app/");
+          JS
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: published
+      - name: Publish only the new RC2 path
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/published"
+          mkdir -p published/v3.1
+          mkdir -p published/v3.1/rc2
+          cp -a "$RUNNER_TEMP/rc2/." published/v3.1/rc2/
+          cd published
+          git add -- v3.1/rc2
+          test -z "$(git diff --cached --name-only | sed '/^v3\.1\/rc2\//d')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish isolated Smart Budget RC2 fictitious demo"
+          git push origin HEAD:gh-pages

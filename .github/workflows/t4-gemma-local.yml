@@ -1,0 +1,38 @@
+name: T4 — Gemma local expérimental
+on:
+  push:
+    branches:
+      - work/v3.1-finalisation
+    paths:
+      - 'js/assistant-gemma-worker.mjs'
+      - 'scripts/t4-assistant/provision-gemma.mjs'
+      - 'scripts/t4-assistant/gemma-smoke.mjs'
+      - '.github/workflows/t4-gemma-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Provision pinned assets only; no prompts or keys
+        run: node scripts/t4-assistant/provision-gemma.mjs "$RUNNER_TEMP/sb-gemma-local"
+      - name: Install isolated browser test
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Real Gemma inference on fictional label, block all remote requests
+        env:
+          SB_GEMMA_LOCAL: ${{ runner.temp }}/sb-gemma-local
+        run: node scripts/t4-assistant/gemma-smoke.mjs
+      - name: Delete all model assets from runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/sb-gemma-local"
