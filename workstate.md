@@ -321,3 +321,8 @@ Prochaine étape : confirmer la CI T1, puis T2 (métadonnées et schéma exacts,
 ### Verdict final T6
 
 Les sept workflows de 54edfda4c441e60ffdce604093833fe19f323c99 sont terminés et réussis : T1 47918701181, T2 47918701409, T3 47918701153, T4 47918701195, T5 visuel/PWA 47918701190 (Chromium et WebKit, tous les tests passés), T5 Lighthouse 47918701481, T6 47918701201. La non-régression précédemment en cours est désormais confirmée. T6 clôturé en environnement jetable, sans nouvelle modification applicative. Toutes les préconditions A–F avant production demeurent obligatoires, notamment lecture seule du catalogue/ledger, vérification privée de la sauvegarde et de la clé, récupération Auth, recette physique fictive, décision sur reset suspendu et Gemma désactivé, fenêtre de maintenance, scripts ciblés validés et autorisation explicite. NO GO production ; aucune publication.
+
+
+### RC3 connectée — préparation
+
+L'utilisateur a confirmé déchiffrement et lecture intégrale code 0. Branche RC3 dédiée ; [préparation isolée](docs/RC3_CONNECTED_TEST.md), packaging qui refuse la production, CI sans publication. Création du second projet gratuit dans l'organisation choisie à confirmer. Auth et scripts de transition restent des conditions de publication ; aucune modification de production ou de RC2.
