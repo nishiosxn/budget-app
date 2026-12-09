@@ -1,0 +1,54 @@
+name: V3.1 — Vérification HTTP de la publication
+on:
+  push:
+    branches:
+      - work/v3.1-release-verification
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/work/v3.1-release-verification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare live HTTPS files with qualified source
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=https://nishiosxn.github.io/budget-app
+          source=aa25619dc33bf916ac92a6a6d9597250e2832f47
+          pages=1171a29d54be981daca52f559d096240b29be406
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          expected=$(git rev-parse "$source:index.html")
+          ready=0
+          for n in {1..30}; do
+            if curl -fsS --max-time 10 "$root/?release=$pages" -o "$tmp/index.html" && test "$(git hash-object "$tmp/index.html")" = "$expected"; then ready=1; break; fi
+            sleep 5
+          done
+          test "$ready" = 1
+          count=0
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              index.html|manifest.webmanifest|sw.js|legacy-profile.html|js/*|css/*|icons/*|admin/*) ;;
+              *) continue ;;
+            esac
+            curl -fsS --retry 2 --max-time 15 "$root/$file?release=$pages" -o "$tmp/body"
+            actual=$(git hash-object "$tmp/body")
+            test "$actual" = "$(git rev-parse "$source:$file")" || { echo "Mismatch: $file"; exit 1; }
+            count=$((count+1))
+          done < <(git ls-tree -r --name-only -z "$source")
+          test "$count" = 57
+          curl -fsS --max-time 15 "$root/" -o "$tmp/default-index"
+          test "$(git hash-object "$tmp/default-index")" = "$expected"
+          curl -fsS --max-time 15 "$root/js/supabase-client.js?v=v31-t5-1" -o "$tmp/client"
+          test "$(git hash-object "$tmp/client")" = "$(git rev-parse "$source:js/supabase-client.js")"
+          grep -q '"x-smart-budget-client-generation":"v31-t1"' "$tmp/client"
+          curl -fsS --max-time 15 "$root/v3.1/rc2/app/preview-source.json" -o "$tmp/rc2"
+          test "$(git hash-object "$tmp/rc2")" = "$(git rev-parse "$pages:v3.1/rc2/app/preview-source.json")"
+          echo "PASS: 57/57 real HTTPS assets identical to qualified aa25619; default root and versioned client verified; RC2 unchanged; no authenticated requests."
