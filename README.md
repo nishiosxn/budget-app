@@ -2,11 +2,14 @@
 
 Application web personnelle de suivi de budget mensuel pour un foyer à deux.
 
+La branche de finalisation V3.1 rassemble la [recette T5](docs/T5_RECIPE.md) et le [dossier de préparation T6](docs/V3_1_RELEASE_RUNBOOK.md). T1–T5 sont qualifiés en environnement fictif ; aucune autorisation de mise en production. La recette physique, le rapprochement réel du catalogue et des migrations, les preuves privées de sauvegarde et la validation finale T6 restent des portes de publication.
+
 ## Accès
 
-- **Production actuelle avant promotion V3.0 : V2.8.1** : https://nishiosxn.github.io/budget-app/
-- **Préversion V3.0 validée par l'utilisateur** : https://nishiosxn.github.io/budget-app/v3.0/
+- **Production V3.0** : https://nishiosxn.github.io/budget-app/
+- **Snapshot V3.0 validé** : https://nishiosxn.github.io/budget-app/v3.0/
 - **Préversion V2.9 conservée** : https://nishiosxn.github.io/budget-app/v2.9/
+- **Archive V2.8.1** : https://nishiosxn.github.io/budget-app/v2.8.1/
 - **Snapshot V2.6** : https://nishiosxn.github.io/budget-app/v2.6/
 - **Preview V2.7** : https://nishiosxn.github.io/budget-app/v2.7/
 - **Snapshot V2.0** : https://nishiosxn.github.io/budget-app/v2/
@@ -20,13 +23,17 @@ Application web personnelle de suivi de budget mensuel pour un foyer à deux.
 
 Le dépôt est public. Aucun historique de transactions personnelles ne doit être inscrit dans le code. En V2.4, les opérations sont conservées dans un cache local puis synchronisées avec le foyer Supabase de l'utilisateur authentifié ; elles ne sont jamais envoyées sur GitHub.
 
+## V3.1 RC1 — stabilisation Polish
+
+La branche `work/v3.1-polish` prépare RC1 à partir de `60a519b`. Le journal et la checklist suivent la validation, la portée locale de Smart Assistant et les contrôles de publication. [Journal](workstate.md) · [Dossier RC1](docs/audit/V3_1_POLISH_RC1.md)
+
 ## État actuel
 
-- **Production du code** : V2.8.1 sur `main`.
-- Version du code : `V3.0`
+- **Production du code** : V3.0 sur `main`.
+- Version du code : `V3.1`
 - **Branche de développement de référence** : `develop`.
-- **Version stable publiée** : V2.8.1 à la racine ; previews historiques conservées.
-- **État de release** : V3.0 approuvée sur la préversion, PR #40 prête pour intégration vers `develop` puis PR de release séparée vers `main`. La production demeure V2.8.1 tant que la release n'est pas publiée.
+- **Version stable publiée** : V3.0 à la racine ; V2.8.1 conservée sous `/v2.8.1/` et toutes les préversions historiques préservées.
+- **État de release** : V3.0 validée visuellement par l'utilisateur le 17 novembre 2026 ; intégrée à `develop` via PR #40, puis promue vers `main` via PR de release distincte.
 - **Lot courant et prochaine action** : [workstate.md](workstate.md).
 - **Historique** : [CHANGELOG.md](CHANGELOG.md).
 
@@ -37,11 +44,11 @@ Le dépôt est public. Aucun historique de transactions personnelles ne doit êt
 - Aucune sauvegarde accessible depuis l'application publique, aucune restauration automatique. Ces copies restent dans Supabase et ne constituent pas un backup hors site.
 - Procédure de contrôle : [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md).
 
-## Exports chiffrés hors Supabase — préparation V2.9
+## Exports chiffrés hors Supabase — V2.9
 
 - GitHub Actions : export quotidien via `pg_dump`, chiffré en flux avec `age`, dépôt **public** mais artefacts exclusivement chiffrés, rétention 60 jours.
 - Nécessite la clé publique et l'URL de base déclarées volontairement en GitHub Actions ; la clé privée reste sur le PC de l'utilisateur.
-- **Pas encore activé / vérifié** avant le premier run réel et le déchiffrement d'un artefact.
+- **Activé et testé le 16 novembre 2026** : export GitHub Actions réussi, déchiffrement local avec la clé privée et lecture par `pg_restore --list` vérifiés ; une restauration complète en base isolée reste à tester.
 - Guide : [docs/OFFSITE_BACKUP.md](docs/OFFSITE_BACKUP.md).
 
 ## Lot V2.9 — historique et sécurité

@@ -1,0 +1,49 @@
+name: T4 — Assistant isolé
+on:
+  push:
+    branches:
+      - work/v3.1-finalisation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/polish-assistant.test.mjs scripts/t4-assistant/safety.test.mjs
+      - run: node --check js/assistant-gemma-worker.mjs
+  browser:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Trust only the isolated checkout inside the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm install --no-save --ignore-scripts playwright@1.55.0
+      - name: Run actual assistant editors on isolated demo
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node --test scripts/t4-assistant/browser.test.mjs

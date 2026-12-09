@@ -1,16 +1,32 @@
 # Changelog
 
-### V3.0.2 — correctif global zoom automatique iOS/iPadOS (17 novembre 2026)
+## V3.1 — RC2 et finalisation technique
 
-- Sur écran tactile ou fenêtre au format tablette, tous les champs éditables natifs (texte, nombre, recherche, email, dates, selects, textarea et champs du builder) utilisent une police minimale de 16 px : évite le zoom automatique Safari au focus.
-- Les grands montants conservent leur taille, les éléments checkbox/radio/slider/couleur gardent leurs interactions d'origine, et le zoom manuel reste autorisé.
-- Aucun changement des données, filtres, calculs, de l'authentification ni de la synchronisation Supabase.
+- T5 : recette isolée, PWA clavier et identité, transition candidate et suspension du reset cloud non atomique ; [preuves](docs/T5_RECIPE.md).
+- T6 : dossier de préparation, comparaison de migrations hors ligne et recette de rollback jetable ; aucune publication ni migration autorisée. [Conditions de publication](docs/V3_1_RELEASE_RUNBOOK.md).
+
+- Finalisation technique T4 : confirmation Assistant liée à la session et à l'état courant, identifiant à usage unique, garde anti-doublon avant sauvegarde, dictée bornée et fallback déterministe. Pilote Gemma local facultatif, non publié; conditions et limites dans [Assistant](docs/ASSISTANT_WORKFLOW.md).
+
+- Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
+- Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).
+- Logo violet officiel restauré. Contraste du Suivi, focus des Paramètres et cibles de l’Historique ajustés.
+- Tests du Suivi et des cas financiers renforcés sur la branche de stabilisation.
+- L'Assistant reconnaît aussi une date après le libellé et refuse deux dates concurrentes.
+- Les contrastes des graphiques du Suivi et des Catégories sont vérifiés avec des accents personnalisés très clairs et très sombres.
+- Recettes Chromium, WebKit, Firefox, Lighthouse et Supabase jetable disponibles depuis la PR de stabilisation.
+- Réutilisation des formateurs et du classement des groupes dans l'Historique, avec contrôle sur 5 000 opérations fictives.
+
+### V3.0.2 — prévention du zoom automatique sur les formulaires tactiles (17 novembre 2026)
+
+- Minimum de 16 px pour les champs de saisie natifs sur écrans tactiles et tablettes, y compris transactions, catégories, historique, paramètres et builder.
+- Les grands éditeurs de montants, le zoom manuel, et les contrôles particuliers restent inchangés.
+- Pas de modification des données, de Supabase, du moteur de synchronisation ou des calculs financiers.
 
 
-### V3.0 — correctif de l'historique mobile (17 novembre 2026)
+### V3.0 — correctif recherche Historique mobile (17 novembre 2026)
 
-- Recherche Historique : champ à 16 px sur les écrans mobiles pour empêcher le zoom automatique de Safari iOS au focus.
-- Zoom manuel, historique, filtres, navigation et synchronisation inchangés.
+- Empêche le zoom automatique sur iPhone lors du focus du champ de recherche de l'historique (`font-size:16px` sur mobile).
+- Zoom manuel préservé ; aucun changement des filtres, de l'historique, des écritures financières ou de la synchronisation Supabase.
 
 
 ## V3.0 — Motion & UX (validation utilisateur du 17 novembre 2026)
