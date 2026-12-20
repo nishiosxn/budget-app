@@ -408,6 +408,26 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  if(dir)await rent.screenshot({path:path.join(dir,"rc2-category-expanded.png"),animations:"disabled"});
  await selectTab("overview");assert.equal(await frame.locator("#quickThemeBtn svg").count(),1);assert.equal(await frame.locator(".polish-assistant-mark svg").count(),1);assert.match(await inner.evaluate(()=>getComputedStyle(document.querySelector(".balance-card")).backgroundImage),/^linear-gradient\(/,"Approved RC2 hero gradient");await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"28,00"}).waitFor();await frame.locator("#polishAssistantResult button").first().click();await frame.locator("#modalBackdrop.open").waitFor();assert.equal(await frame.locator("#amountInput").inputValue(),"28");assert.equal(await frame.locator("#transactionDateInput").inputValue(),"2026-11-12");await frame.locator("#closeModal").click();
  await frame.locator("#polishAssistantInput").fill("J’ai dépensé −5 €");await frame.locator("#polishAssistantForm button[type=submit]").click();await frame.locator("#polishAssistantResult").filter({hasText:"montant négatif"}).waitFor();assert.equal(await frame.locator("#polishAssistantResult button").count(),0);
+ const batchInput=frame.locator("#polishAssistantInput"),batchResult=frame.locator("#polishAssistantResult");
+ const batchBefore=await inner.evaluate(()=>cloneData(state.transactions));
+ const batchCommand="J'ai dépensé 18,37 euros chez Lidl et j'ai reçu 28,43 euros de Léna";
+ const proposeBatch=async()=>{await batchInput.fill(batchCommand);await frame.locator("#polishAssistantForm button[type=submit]").click();await batchResult.locator("select").nth(1).waitFor();};
+ const chooseBatch=async()=>{for(const select of await batchResult.locator("select").all()){const value=await select.locator("option").nth(1).getAttribute("value");assert.ok(value);await select.selectOption(value);}};
+ await proposeBatch();
+ assert.equal(await batchResult.locator("select").count(),2);
+ const confirmBatch=batchResult.getByRole("button",{name:"Enregistrer les 2 opérations"});
+ await chooseBatch();
+ await batchResult.getByRole("button",{name:"Annuler",exact:true}).click();
+ assert.deepEqual(await inner.evaluate(()=>state.transactions),batchBefore);
+ await proposeBatch();await chooseBatch();await confirmBatch.click();
+ await batchResult.filter({hasText:"2 opérations enregistrées"}).waitFor();
+ const batchAfter=await inner.evaluate(()=>state.transactions);
+ assert.equal(batchAfter.length,batchBefore.length+2);
+ assert.deepEqual(batchAfter.slice(-2).map(t=>[t.type,t.amount]),[["expense",18.37],["income",28.43]]);
+ await proposeBatch();await chooseBatch();await confirmBatch.click();
+ await batchResult.filter({hasText:"Doublon possible"}).waitFor();
+ assert.deepEqual(await inner.evaluate(()=>state.transactions),batchAfter);
+ await inner.evaluate(s=>{state.transactions=s;render()},batchBefore);
  const contrast=colors=>{
   const luma=color=>color.match(/[\d.]+/g).slice(0,3).map(Number)
    .map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
