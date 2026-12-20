@@ -1,10 +1,20 @@
 name: Smart Assistant 31ao targeted validation
 on:
+  push:
+    branches: [work/v3.1-polish]
+    paths:
+      - '.github/workflows/assistant-31ao-targeted.yml'
+      - 'js/assistant-*.js'
+      - 'scripts/polish-assistant*.mjs'
   workflow_dispatch:
+concurrency:
+  group: assistant-31ao-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   assistant:
+    if: github.ref == 'refs/heads/work/v3.1-polish'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
