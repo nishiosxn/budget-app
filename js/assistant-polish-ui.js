@@ -48,19 +48,44 @@
  function isolated(){
   return window.origin==="null"&&self!==top&&globalThis.SmartBudgetDemo?.household===activeHouseholdId&&((location.origin==="https://nishiosxn.github.io"&&location.pathname.startsWith("/budget-app/v3.1/rc2/app/"))||(/^http:\/\/127\.0\.0\.1:\d+$/.test(location.origin)&&location.pathname.startsWith("/demo/app/")))&&document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("connect-src 'none'")&&!!document.querySelector(".demo-banner");
  }
+ const iconPaths={cart:"M3 3h2l3 12h11l3-8H6M9 20h.01M18 20h.01",food:"M4 3v6a3 3 0 0 0 6 0V3M7 3v18M20 3c-3 0-5 3-5 6v4h5M20 3v18",home:"M3 10l9-7 9 7v10H3zM9 20v-6h6v6",game:"M7 7h10c3 0 5 3 5 7 0 2-1 3-3 3l-4-3H9l-4 3c-2 0-3-1-3-3 0-4 2-7 5-7zM7 9v4M5 11h4M16 10h.01M19 12h.01",transfer:"M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4",income:"M5 5l14 14M5 5v9M5 5h9",card:"M3 5h18v14H3zM3 10h18M6 15h4",fuel:"M4 21V3h10v18M4 11h10M14 13h2l2 3h2V7l-3-3",car:"M4 16l2-8h12l2 8v3H4zM4 16h16M7 19v2M17 19v2",health:"M12 3v18M3 12h18",shirt:"M8 3l4 3 4-3 5 4-4 4v10H7V11L3 7z",gift:"M3 9h18v12H3zM12 9v12M2 5h20v4H2zM12 5C5-3 2 6 12 5c10 1 7-8 0 0",saving:"M12 3l8 5v5c0 5-3 8-8 9-5-1-8-4-8-9V8zM9 13l2 2 4-4"};
+ function icon(key){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",iconPaths[key]||iconPaths.card);svg.append(path);return svg}
  function reviewBatch(draft,household,ticket,command){
   if(!isolated())return message("Les lots sont réservés à la démonstration isolée.");
   const core=globalThis.SmartBudgetAssistantCore,current=context(),originalState=state;
   message("Vérifie les "+draft.operations.length+" opérations avant enregistrement.");
-  const selections=[];
+  const selections=[],cards=[];
   for(const op of draft.operations){
-   const row=document.createElement("p"),select=document.createElement("select");
-   row.textContent=[op.kind==="income"?"Revenu":"Dépense",euro(op.amountCents/100),op.label,op.date,ownerLabel(op.owner)].join(" · ");
-   select.setAttribute("aria-label","Catégorie : "+op.label);
-   select.add(new Option("Choisir une catégorie",""));
-   for(const cat of current.categories.filter(c=>c.kind===op.kind&&(!c.createdFrom||c.createdFrom<=op.date.slice(0,7))&&!c.hiddenMonths.includes(op.date.slice(0,7))))select.add(new Option(cat.name,cat.id));
-   select.value=op.categoryId||"";row.append(select);result.append(row);selections.push(select);
+   const row=document.createElement("article"),top=document.createElement("div"),symbol=document.createElement("span"),info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small"),amount=document.createElement("strong"),select=document.createElement("select"),edit=document.createElement("button"),budget=document.createElement("div");
+   row.className="pilot-op";top.className="pilot-op-top";symbol.className="pilot-op-icon";info.className="pilot-op-info";amount.className="pilot-op-money "+op.kind;budget.className="pilot-expense-budget";
+   name.textContent=op.label;amount.textContent=(op.kind==="expense"?"−":"+")+euro(op.amountCents/100);
+   symbol.append(icon(op.kind==="income"?"income":/mcdonald|restaurant|fast.food/i.test(op.label)?"food":/lidl|aldi|courses/i.test(op.label)?"cart":"card"));
+   select.setAttribute("aria-label","Catégorie : "+op.label);select.add(new Option("Choisir une catégorie",""));
+   for(const cat of core.availableCategories(op,current))select.add(new Option(cat.name,cat.id));
+   select.value=op.categoryId||"";
+   edit.type="button";edit.className="btn btn-ghost pilot-compact-action";edit.textContent="Modifier";
+   edit.addEventListener("click",()=>{select.hidden=!select.hidden;if(!select.hidden)select.focus()});
+   select.hidden=!!select.value;
+   info.append(name,meta);top.append(symbol,info,amount);row.append(top,budget,select,edit);result.append(row);selections.push(select);cards.push({op,select,meta,budget});
   }
+  function drawCards(){
+   for(const {op,select,meta,budget} of cards){
+    const cat=current.categories.find(c=>c.id===select.value),month=op.date.slice(0,7);
+    meta.textContent=[cat?.name||"Catégorie à choisir",new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(op.date+"T12:00:00Z")),ownerLabel(op.owner)].join(" · ");
+    budget.replaceChildren();budget.hidden=true;
+    if(op.kind!=="expense"||!cat)continue;
+    const base=catById(cat.id,"expense");if(!base)continue;
+    const planned=moneyToCents(planForCategoryAtKey(base,month,"expense").budget);
+    const actual=transactionsForMonthKey(month).filter(t=>t.type==="expense"&&t.category===cat.id).reduce((sum,t)=>sum+moneyToCents(t.amount),0);
+    const proposed=cards.filter(c=>c.op.kind==="expense"&&c.select.value===cat.id&&c.op.date.slice(0,7)===month).reduce((sum,c)=>sum+c.op.amountCents,0);
+    if(!Number.isSafeInteger(planned)||planned<=0)continue;
+    const used=actual+proposed,head=document.createElement("div"),bar=document.createElement("progress"),foot=document.createElement("div");
+    head.className="pilot-budget-line";foot.className="pilot-budget-line";head.textContent="Budget après ajout";const total=document.createElement("strong");total.textContent=euro(planned/100);head.append(total);
+    bar.max=planned;bar.value=Math.min(planned,used);bar.setAttribute("aria-label","Budget utilisé après ajout");
+    foot.textContent="Utilisé : "+euro(used/100);const remaining=document.createElement("strong");remaining.className=used>planned?"expense":"income";remaining.textContent="Reste : "+euro((planned-used)/100);foot.append(remaining);budget.append(head,bar,foot);budget.hidden=false;
+   }
+  }
+  drawCards();selections.forEach(select=>select.addEventListener("change",drawCards));
   const confirm=document.createElement("button"),cancel=document.createElement("button");
   confirm.type=cancel.type="button";confirm.className="btn btn-income";cancel.className="btn btn-ghost";
   confirm.textContent="Enregistrer les "+selections.length+" opérations";cancel.textContent="Annuler";
@@ -70,7 +95,7 @@
   confirm.addEventListener("click",()=>{
    if(confirm.disabled||!isolated()||ticket!==generation||household!==activeHouseholdId||state!==originalState||input.value.trim()!==command)return message("Le contexte a changé. Relance la demande.");
    const ops=draft.operations.map((op,i)=>({...op,categoryId:selections[i].value}));
-   const checked=core.validateReview({kind:"draft",operations:ops},context());
+   const checked=core.validateResult({kind:"draft",operations:ops},context());
    if(!checked.ok||ops.some(op=>!op.categoryId||!["income","expense"].includes(op.kind)||op.frequency!=="once"))return message("Lot invalide. Aucune opération enregistrée.");
    const keys=new Set();
    for(const op of ops){
