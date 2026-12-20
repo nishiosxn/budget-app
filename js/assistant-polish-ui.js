@@ -88,13 +88,13 @@
   drawCards();selections.forEach(select=>select.addEventListener("change",drawCards));
   const confirm=document.createElement("button"),cancel=document.createElement("button");
   confirm.type=cancel.type="button";confirm.className="btn btn-income";cancel.className="btn btn-ghost";
-  confirm.textContent="Enregistrer les "+selections.length+" opérations";cancel.textContent="Annuler";
+  confirm.textContent=selections.length===1?"Enregistrer l’opération":"Enregistrer les "+selections.length+" opérations";cancel.textContent="Annuler";
   const refresh=()=>{confirm.disabled=selections.some(s=>!s.value);};
   selections.forEach(s=>s.addEventListener("change",refresh));refresh();
   cancel.addEventListener("click",()=>{generation++;result.hidden=true;input.focus();});
   confirm.addEventListener("click",()=>{
    if(confirm.disabled||!isolated()||ticket!==generation||household!==activeHouseholdId||state!==originalState||input.value.trim()!==command)return message("Le contexte a changé. Relance la demande.");
-   const ops=draft.operations.map((op,i)=>({...op,categoryId:selections[i].value}));
+   const ops=cards.map(({op,select})=>({...op,categoryId:select.value}));
    const checked=core.validateResult({kind:"draft",operations:ops},context());
    if(!checked.ok||ops.some(op=>!op.categoryId||!["income","expense"].includes(op.kind)||op.frequency!=="once"))return message("Lot invalide. Aucune opération enregistrée.");
    const keys=new Set();
@@ -162,12 +162,13 @@
   message("Analyse locale…");
   try{
    await Promise.all([loadScript("assistant-core"),loadScript("assistant-polish-engine")]);
+   await loadScript("assistant-review-editor");
    if(ticket!==generation||command!==input.value.trim()||household!==activeHouseholdId)return;
    if(!household)return message("Ouvre un foyer avant de préparer une opération.");
    const current=context(),core=globalThis.SmartBudgetAssistantCore;
    const draft=globalThis.SmartBudgetPolishAssistant.parse(command,current,core,isolated());
    if(draft.kind==="clarify")return message(draft.message);
-   if(draft.operations?.length>1)return reviewBatch(draft,household,ticket,command);
+   if(isolated()&&draft.operations?.length&&draft.operations.every(op=>["expense","income"].includes(op.kind)&&op.frequency==="once"))return reviewBatch(draft,household,ticket,command);
    const op=draft.operations?.[0],cat=op&&current.categories.find(c=>c.id===op.categoryId);
    if(op?.kind==="plan"){
     const type=cat?.kind==="income"?"income":"expense",base=catById(op.categoryId,type);
