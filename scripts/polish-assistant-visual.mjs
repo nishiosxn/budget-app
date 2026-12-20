@@ -33,7 +33,10 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
   assert.equal(await result.locator(".pilot-op select[aria-label]").inputValue(),"restaurants");
   await result.locator(".pilot-expense-budget").waitFor();
   assert.match(await result.locator(".pilot-expense-budget").innerText(),/Budget après ajout/);
-  await result.scrollIntoViewIfNeeded();await snap("assistant-"+theme+"-"+width);
+  await result.locator(".pilot-review-actions").scrollIntoViewIfNeeded();
+  await result.getByRole("button",{name:"Annuler",exact:true}).click({trial:true});
+  await result.getByRole("button",{name:"Enregistrer l’opération"}).click({trial:true});
+  await snap("assistant-"+theme+"-"+width);
   await result.getByRole("button",{name:"Modifier"}).click();
   await result.locator(".pilot-operation-editor").waitFor();
   await result.locator(".pilot-operation-editor").scrollIntoViewIfNeeded();await snap("assistant-editor-"+theme+"-"+width);
