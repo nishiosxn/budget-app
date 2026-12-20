@@ -411,8 +411,8 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  const batchInput=frame.locator("#polishAssistantInput"),batchResult=frame.locator("#polishAssistantResult");
  const batchBefore=await inner.evaluate(()=>cloneData(state.transactions));
  const batchCommand="J'ai dépensé 18,37 euros chez Lidl et j'ai reçu 28,43 euros de Léna";
- const proposeBatch=async()=>{await batchInput.fill(batchCommand);await frame.locator("#polishAssistantForm button[type=submit]").click();await batchResult.locator("select").nth(1).waitFor();};
- const chooseBatch=async()=>{for(const select of await batchResult.locator("select").all()){const value=await select.locator("option").nth(1).getAttribute("value");assert.ok(value);await select.selectOption(value);}};
+ const proposeBatch=async()=>{await batchInput.fill(batchCommand);await frame.locator("#polishAssistantForm button[type=submit]").click();await batchResult.locator(".pilot-op").nth(1).waitFor();};
+ const chooseBatch=async()=>{for(const card of await batchResult.locator(".pilot-op").all()){const select=card.locator("select");if(!await select.isVisible())await card.getByRole("button",{name:"Modifier"}).click();const value=await select.locator("option").nth(1).getAttribute("value");assert.ok(value);await select.selectOption(value);}};
  await proposeBatch();
  assert.equal(await batchResult.locator("select").count(),2);
  const confirmBatch=batchResult.getByRole("button",{name:"Enregistrer les 2 opérations"});
