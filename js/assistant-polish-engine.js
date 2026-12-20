@@ -2,7 +2,7 @@
 (function(root){
  const months=["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
  const clarify=message=>({kind:"clarify",message});
- function parse(command,context,core=root.SmartBudgetAssistantCore){
+ function parse(command,context,core=root.SmartBudgetAssistantCore,allowBatch=false){
   if(typeof command!=="string"||!core)return clarify("Le moteur local est indisponible.");
   let text=core.normalizeLanguage(command).replace(/^(?:ok(?:ay)?|d'accord)[,.:!]?\s+(?=j'ai\s)/iu, "");
   if(!text||text.length>1600)return clarify("Saisis une demande courte.");
@@ -58,6 +58,11 @@
    if(single?.ok&&single.value.operations.length===1&&["expense","income"].includes(op?.kind)){
     parsed=core.validateReview({kind:"draft",operations:[{...op,frequency:"monthly"}]},context);
    }
+  }
+  if(allowBatch&&parsed?.ok&&parsed.value.kind==="draft"&&parsed.value.operations.length>1){
+   if(dates.length||relatives.length||parsed.value.operations.some(op=>!["expense","income"].includes(op.kind)||op.frequency!=="once"))return clarify("Précise séparément les dates, budgets et récurrences.");
+   const batch=core.validateReview(parsed.value,context);
+   return batch.ok?batch.value:clarify("Lot invalide.");
   }
   if(parsed?.ok&&parsed.value.kind==="clarify")return parsed.value;
   if(parsed?.ok&&parsed.value.kind==="categoryDraft"&&parsed.value.expenseCents==null&&!date){
