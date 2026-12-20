@@ -9,6 +9,7 @@
  let generation=0,voice=null;
  const personalRules=new Map();
  const assets=new Map();
+ const examples=document.createElement("details");examples.className="pilot-examples-inline";const examplesTitle=document.createElement("summary");examplesTitle.textContent="Exemples de demandes";examples.append(examplesTitle);for(const command of ["J’ai dépensé 20 € chez McDonald’s","J’ai reçu 50 €","Ajoute 10 € au budget courses"]){const button=document.createElement("button");button.type="button";button.className="btn btn-ghost";button.textContent=command;button.addEventListener("click",()=>{input.value=command;input.dispatchEvent(new Event("input",{bubbles:true}));examples.open=false;input.focus()});examples.append(button)}form.before(examples);
  function loadScript(name){
   if(!assets.has(name)){
    const script=document.createElement("script");script.src="js/"+name+".js?v=polish-rc1";
@@ -55,6 +56,8 @@
   if(!isolated())return message("Les lots sont réservés à la démonstration isolée.");
   const core=globalThis.SmartBudgetAssistantCore,current=context(),originalState=state;
   message(draft.operations.length===1?"Vérifie cette opération avant enregistrement.":"Vérifie les "+draft.operations.length+" opérations avant enregistrement.");
+  const submitted=document.createElement("section");submitted.className="pilot-submitted";const submittedTitle=document.createElement("strong"),submittedText=document.createElement("p");submittedTitle.textContent="Ta demande";submittedText.textContent=command;submitted.append(submittedTitle,submittedText);result.prepend(submitted);
+  const local=document.createElement("small");local.className="pilot-local-note";local.textContent="Simulation locale · 0 token IA";result.append(local);
   const selections=[],cards=[];
   for(const op of draft.operations){
    const row=document.createElement("article"),top=document.createElement("div"),symbol=document.createElement("span"),info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small"),amount=document.createElement("strong"),select=document.createElement("select"),edit=document.createElement("button"),budget=document.createElement("div");
@@ -128,7 +131,8 @@
    state.transactions=[...state.transactions,...rows];
    input.value="";message(rows.length+" opérations enregistrées dans la démonstration.");render();
   });
-  result.append(confirm,cancel);
+  const actions=document.createElement("div");actions.className="pilot-review-actions";actions.append(cancel,confirm);result.append(actions);
+  const rulesPanel=document.createElement("details");rulesPanel.className="pilot-rules-summary";const heading=document.createElement("summary");heading.textContent="Règles de catégorisation";rulesPanel.append(heading);rulesPanel.addEventListener("toggle",()=>{if(!rulesPanel.open)return;rulesPanel.querySelectorAll("p").forEach(n=>n.remove());const entries=Object.entries(personalRules.get(household)||{});for(const [key,value] of entries){const line=document.createElement("p");line.textContent=key+" → "+(current.categories.find(c=>"id:"+c.id===value)?.name||"Catégorie indisponible");rulesPanel.append(line)}if(!entries.length){const line=document.createElement("p");line.textContent="Aucune association personnalisée pour cette session. Utilise Modifier pour en mémoriser une.";rulesPanel.append(line)}});result.append(rulesPanel);
  }
  function prepare(draft,household){
   if(household!==activeHouseholdId)return message("Le foyer a changé. Relance la demande.");
