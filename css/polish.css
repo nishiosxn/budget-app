@@ -1060,3 +1060,15 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
  #overview #polishAssistantResult .pilot-operation-editor .pilot-remember{font-size:.75rem;gap:.5rem}
  #overview #polishAssistantResult .pilot-operation-editor button{padding:.375rem;font-size:.75rem}
 }
+
+/* Historical review presentation and accessible mobile actions. */
+#overview .polish-assistant .pilot-examples-inline,#overview .polish-assistant .pilot-rules-summary{font-size:.875rem;color:var(--text);margin-block:.5rem}
+#overview .polish-assistant summary{cursor:pointer;min-height:2.75rem;align-content:center;font-weight:600}
+#overview .pilot-examples-inline button{display:block;width:100%;margin-block:.25rem;text-align:start;white-space:normal;min-height:2.75rem}
+#overview #polishAssistantResult .pilot-submitted{background:var(--panel-2);border-radius:.75rem;padding:.75rem;margin-bottom:.75rem;overflow-wrap:anywhere}
+#overview #polishAssistantResult .pilot-submitted strong,#overview #polishAssistantResult .pilot-local-note{font-size:.75rem;color:var(--muted)}
+#overview #polishAssistantResult .pilot-submitted p{margin:.25rem 0 0}
+#overview #polishAssistantResult .pilot-review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#overview #polishAssistantResult .pilot-review-actions button{width:100%;white-space:normal}
+#overview #polishAssistantResult .pilot-rules-summary p{overflow-wrap:anywhere;font-size:.8125rem}
+@media(max-width:40rem){#overview .polish-assistant :is(button,input,select){scroll-margin-block-end:7rem}#overview #polishAssistantResult .pilot-operation-editor{scroll-margin-block-end:7rem}#overview #polishAssistantResult .pilot-review-actions{scroll-margin-block-end:7rem}}
