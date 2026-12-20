@@ -4,7 +4,7 @@
  const clarify=message=>({kind:"clarify",message});
  function parse(command,context,core=root.SmartBudgetAssistantCore){
   if(typeof command!=="string"||!core)return clarify("Le moteur local est indisponible.");
-  let text=core.normalizeLanguage(command);
+  let text=core.normalizeLanguage(command).replace(/^(?:ok(?:ay)?|d'accord)[,.:!]?\s+(?=j'ai\s)/iu, "");
   if(!text||text.length>1600)return clarify("Saisis une demande courte.");
   if(/(?:[-−]\s*|\bmoins\s+)\d+(?:[,.]\d+)?\s*(?:€|euros?\b)/iu.test(text)){
    return clarify("Précise s’il s’agit d’un remboursement ou d’un ajustement. Ta demande contient un montant négatif.");
