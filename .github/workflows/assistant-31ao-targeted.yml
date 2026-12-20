@@ -4,6 +4,7 @@ on:
     branches: [work/v3.1-polish]
     paths:
       - '.github/workflows/assistant-31ao-targeted.yml'
+      - 'css/polish.css'
       - 'js/assistant-*.js'
       - 'scripts/polish-assistant*.mjs'
   workflow_dispatch:
