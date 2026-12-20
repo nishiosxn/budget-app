@@ -45,6 +45,46 @@
   }
   return true;
  }
+ function isolated(){
+  return window.origin==="null"&&self!==top&&globalThis.SmartBudgetDemo?.household===activeHouseholdId&&((location.origin==="https://nishiosxn.github.io"&&location.pathname.startsWith("/budget-app/v3.1/rc2/app/"))||(/^http:\/\/127\.0\.0\.1:\d+$/.test(location.origin)&&location.pathname.startsWith("/demo/app/")))&&document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("connect-src 'none'")&&!!document.querySelector(".demo-banner");
+ }
+ function reviewBatch(draft,household,ticket,command){
+  if(!isolated())return message("Les lots sont réservés à la démonstration isolée.");
+  const core=globalThis.SmartBudgetAssistantCore,current=context(),originalState=state;
+  message("Vérifie les "+draft.operations.length+" opérations avant enregistrement.");
+  const selections=[];
+  for(const op of draft.operations){
+   const row=document.createElement("p"),select=document.createElement("select");
+   row.textContent=[op.kind==="income"?"Revenu":"Dépense",euro(op.amountCents/100),op.label,op.date,ownerLabel(op.owner)].join(" · ");
+   select.setAttribute("aria-label","Catégorie : "+op.label);
+   select.add(new Option("Choisir une catégorie",""));
+   for(const cat of current.categories.filter(c=>c.kind===op.kind&&(!c.createdFrom||c.createdFrom<=op.date.slice(0,7))&&!c.hiddenMonths.includes(op.date.slice(0,7))))select.add(new Option(cat.name,cat.id));
+   select.value=op.categoryId||"";row.append(select);result.append(row);selections.push(select);
+  }
+  const confirm=document.createElement("button"),cancel=document.createElement("button");
+  confirm.type=cancel.type="button";confirm.className="btn btn-income";cancel.className="btn btn-ghost";
+  confirm.textContent="Enregistrer les "+selections.length+" opérations";cancel.textContent="Annuler";
+  const refresh=()=>{confirm.disabled=selections.some(s=>!s.value);};
+  selections.forEach(s=>s.addEventListener("change",refresh));refresh();
+  cancel.addEventListener("click",()=>{generation++;result.hidden=true;input.focus();});
+  confirm.addEventListener("click",()=>{
+   if(confirm.disabled||!isolated()||ticket!==generation||household!==activeHouseholdId||state!==originalState||input.value.trim()!==command)return message("Le contexte a changé. Relance la demande.");
+   const ops=draft.operations.map((op,i)=>({...op,categoryId:selections[i].value}));
+   const checked=core.validateReview({kind:"draft",operations:ops},context());
+   if(!checked.ok||ops.some(op=>!op.categoryId||!["income","expense"].includes(op.kind)||op.frequency!=="once"))return message("Lot invalide. Aucune opération enregistrée.");
+   const keys=new Set();
+   for(const op of ops){
+    const key=JSON.stringify([op.kind,op.categoryId,op.owner,op.amountCents,op.date]);
+    if(keys.has(key)||transactionsForMonthKey(op.date.slice(0,7)).some(t=>t.type===op.kind&&t.category===op.categoryId&&transactionOwner(t)===op.owner&&moneyToCents(t.amount)===op.amountCents&&t.date===op.date))return message("Doublon possible. Aucune opération enregistrée.");
+    keys.add(key);
+   }
+   const rows=ops.map(op=>({id:uid(),type:op.kind,category:op.categoryId,owner:op.owner,amount:op.amountCents/100,date:op.date,label:op.label,seed:false}));
+   confirm.disabled=true;generation++;
+   state.transactions=[...state.transactions,...rows];
+   input.value="";message(rows.length+" opérations enregistrées dans la démonstration.");render();
+  });
+  result.append(confirm,cancel);
+ }
  function prepare(draft,household){
   if(household!==activeHouseholdId)return message("Le foyer a changé. Relance la demande.");
   const current=context(),core=globalThis.SmartBudgetAssistantCore;
@@ -100,8 +140,9 @@
    if(ticket!==generation||command!==input.value.trim()||household!==activeHouseholdId)return;
    if(!household)return message("Ouvre un foyer avant de préparer une opération.");
    const current=context(),core=globalThis.SmartBudgetAssistantCore;
-   const draft=globalThis.SmartBudgetPolishAssistant.parse(command,current);
+   const draft=globalThis.SmartBudgetPolishAssistant.parse(command,current,core,isolated());
    if(draft.kind==="clarify")return message(draft.message);
+   if(draft.operations?.length>1)return reviewBatch(draft,household,ticket,command);
    const op=draft.operations?.[0],cat=op&&current.categories.find(c=>c.id===op.categoryId);
    if(op?.kind==="plan"){
     const type=cat?.kind==="income"?"income":"expense",base=catById(op.categoryId,type);
