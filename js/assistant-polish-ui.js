@@ -132,7 +132,23 @@
    input.value="";message(rows.length+" opérations enregistrées dans la démonstration.");render();
   });
   const actions=document.createElement("div");actions.className="pilot-review-actions";actions.append(cancel,confirm);result.append(actions);
-  const rulesPanel=document.createElement("details");rulesPanel.className="pilot-rules-summary";const heading=document.createElement("summary");heading.textContent="Règles de catégorisation";rulesPanel.append(heading);rulesPanel.addEventListener("toggle",()=>{if(!rulesPanel.open)return;rulesPanel.querySelectorAll("p").forEach(n=>n.remove());const entries=Object.entries(personalRules.get(household)||{});for(const [key,value] of entries){const line=document.createElement("p");line.textContent=key+" → "+(current.categories.find(c=>"id:"+c.id===value)?.name||"Catégorie indisponible");rulesPanel.append(line)}if(!entries.length){const line=document.createElement("p");line.textContent="Aucune association personnalisée pour cette session. Utilise Modifier pour en mémoriser une.";rulesPanel.append(line)}});result.append(rulesPanel);
+  const rulesPanel=document.createElement("details");rulesPanel.className="pilot-rules-summary";
+  const heading=document.createElement("summary");heading.textContent="Règles de catégorisation";
+  const description=document.createElement("p");description.textContent="Associe une enseigne ou un mot-clé à une catégorie existante. Associations limitées à ce foyer et à cette session.";
+  const editor=document.createElement("form");editor.className="pilot-rule-editor";
+  const merchant=document.createElement("input");merchant.required=true;merchant.maxLength=80;merchant.placeholder="Enseigne ou mot-clé";merchant.setAttribute("aria-label","Enseigne ou mot-clé");
+  const category=document.createElement("select");category.required=true;category.setAttribute("aria-label","Catégorie à associer");category.add(new Option("Choisir une catégorie",""));
+  for(const cat of current.categories.filter(c=>["expense","income"].includes(c.kind)))category.add(new Option(cat.name+" · "+ownerLabel(cat.owner),"id:"+cat.id));
+  const add=document.createElement("button");add.type="submit";add.className="btn btn-ghost";add.textContent="Associer";
+  const status=document.createElement("p");status.setAttribute("role","status");
+  const list=document.createElement("div"),clear=document.createElement("button");clear.type="button";clear.className="btn btn-ghost";clear.textContent="Tout effacer";
+  const standard=document.createElement("details"),standardTitle=document.createElement("summary");standardTitle.textContent="Voir les règles automatiques";standard.append(standardTitle);
+  for(const rule of core.categoryRules){const line=document.createElement("p");line.textContent=rule.name+" : "+rule.aliases.join(", ");standard.append(line)}
+  const active=()=>isolated()&&household===activeHouseholdId&&ticket===generation;
+  const refreshRules=()=>{list.replaceChildren();const entries=Object.entries(personalRules.get(household)||{});clear.disabled=!entries.length;for(const [key,value] of entries){const line=document.createElement("div"),label=document.createElement("span"),remove=document.createElement("button");line.className="pilot-rule-row";label.textContent=key+" → "+(current.categories.find(c=>"id:"+c.id===value)?.name||"Catégorie indisponible");remove.type="button";remove.className="btn btn-ghost";remove.textContent="Supprimer";remove.setAttribute("aria-label","Supprimer "+key);remove.onclick=()=>{if(!active())return;delete personalRules.get(household)[key];refreshRules()};line.append(label,remove);list.append(line)}};
+  editor.addEventListener("submit",event=>{event.preventDefault();if(!active())return;const key=core.normalizeCategory(merchant.value),value=category.value;if(!key||key.length>80||!current.categories.some(c=>"id:"+c.id===value))return;const rules=personalRules.get(household)||Object.create(null);if(!Object.hasOwn(rules,key)&&Object.keys(rules).length>=200){status.textContent="Limite de 200 associations atteinte.";return}rules[key]=value;personalRules.set(household,rules);merchant.value="";status.textContent="Association mémorisée pour les prochaines demandes.";refreshRules()});
+  clear.onclick=()=>{if(active()&&window.confirm("Effacer toutes les associations de cette session ?")){personalRules.delete(household);refreshRules()}};
+  editor.append(merchant,category,add);rulesPanel.append(heading,description,editor,status,list,clear,standard);rulesPanel.addEventListener("toggle",refreshRules);refreshRules();result.append(rulesPanel);
  }
  function prepare(draft,household){
   if(household!==activeHouseholdId)return message("Le foyer a changé. Relance la demande.");
