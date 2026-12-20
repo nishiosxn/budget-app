@@ -30,7 +30,7 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
   await page.setViewportSize({width,height:width===390?844:960});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
   await inner.waitForFunction(theme=>document.documentElement.dataset.budgetTheme===theme,theme);
   await submit("J'ai dépensé 20 euros chez Mcdo");
-  assert.equal(await result.locator("select[aria-label]").inputValue(),"restaurants");
+  assert.equal(await result.locator(".pilot-op select[aria-label]").inputValue(),"restaurants");
   await result.locator(".pilot-expense-budget").waitFor();
   assert.match(await result.locator(".pilot-expense-budget").innerText(),/Budget après ajout/);
   await result.scrollIntoViewIfNeeded();await snap("assistant-"+theme+"-"+width);
@@ -43,7 +43,7 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
  }
  await submit("J'ai dépensé 20 euros chez Mcdo");
  await result.getByRole("button",{name:"Modifier"}).click();
- const category=result.locator("select[aria-label]"),chosen=await category.locator("option[value=groceries]").getAttribute("value");
+ const category=result.locator(".pilot-op select[aria-label]"),chosen=await category.locator("option[value=groceries]").getAttribute("value");
  assert.notEqual(await category.inputValue(),chosen);
  assert.ok(chosen);await category.selectOption(chosen);
  await result.getByRole("checkbox",{name:"Mémoriser cette association pour la session"}).check();
@@ -51,6 +51,17 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
  await result.getByRole("button",{name:"Annuler",exact:true}).click();
  await submit("J'ai dépensé 21 euros chez Mcdo");
  assert.equal(await category.inputValue(),chosen);
+ await result.getByRole("button",{name:"Annuler",exact:true}).click();
+ await submit("J'ai dépensé 22 euros chez Mcdo");
+ const rules=result.locator(".pilot-rules-summary");await rules.locator("summary").first().click();
+ await rules.getByRole("button",{name:/Supprimer mcdo/i}).click();
+ await rules.getByRole("textbox",{name:"Enseigne ou mot-clé"}).fill("Mcdo");
+ await rules.getByRole("combobox",{name:"Catégorie à associer"}).selectOption("id:groceries");
+ await rules.getByRole("button",{name:"Associer",exact:true}).click();
+ await rules.getByRole("button",{name:/Supprimer mcdo/i}).waitFor();
+ await result.getByRole("button",{name:"Annuler",exact:true}).click();
+ await submit("J'ai dépensé 23 euros chez Mcdo");
+ assert.equal(await result.locator(".pilot-op select[aria-label]").inputValue(),"groceries");
  await result.getByRole("button",{name:"Annuler",exact:true}).click();
  assert.deepEqual(await inner.evaluate(()=>state.transactions),before);
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
