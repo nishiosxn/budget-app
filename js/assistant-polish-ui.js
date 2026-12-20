@@ -62,7 +62,7 @@
    symbol.append(icon(op.kind==="income"?"income":/mcdonald|restaurant|fast.food/i.test(op.label)?"food":/lidl|aldi|courses/i.test(op.label)?"cart":"card"));
    select.setAttribute("aria-label","Catégorie : "+op.label);select.add(new Option("Choisir une catégorie",""));
    for(const cat of core.availableCategories(op,current))select.add(new Option(cat.name,cat.id));
-   select.value=op.categoryId||"";
+   select.value=core.classifyCategory(op,current,{hint:core.contextualCategoryHint(command,op)}).categoryId||op.categoryId||"";
    edit.type="button";edit.className="btn btn-ghost pilot-compact-action";edit.textContent="Modifier";
    const editor=globalThis.SmartBudgetReviewEditor;
    const panel=document.createElement("div");panel.className="pilot-operation-editor";panel.hidden=true;
