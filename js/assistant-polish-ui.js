@@ -46,7 +46,7 @@
   return true;
  }
  function isolated(){
-  return location.origin==="https://nishiosxn.github.io"&&location.pathname.startsWith("/budget-app/v3.1/rc2/app/")&&document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("connect-src 'none'")&&!!document.querySelector(".demo-banner");
+  return window.origin==="null"&&self!==top&&globalThis.SmartBudgetDemo?.household===activeHouseholdId&&((location.origin==="https://nishiosxn.github.io"&&location.pathname.startsWith("/budget-app/v3.1/rc2/app/"))||(/^http:\/\/127\.0\.0\.1:\d+$/.test(location.origin)&&location.pathname.startsWith("/demo/app/")))&&document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("connect-src 'none'")&&!!document.querySelector(".demo-banner");
  }
  function reviewBatch(draft,household,ticket,command){
   if(!isolated())return message("Les lots sont réservés à la démonstration isolée.");
