@@ -7,6 +7,7 @@
  const mic=document.getElementById("polishMic");
  const voiceStatus=document.getElementById("polishVoiceStatus");
  let generation=0,voice=null;
+ const personalRules=new Map();
  const assets=new Map();
  function loadScript(name){
   if(!assets.has(name)){
@@ -62,7 +63,9 @@
    symbol.append(icon(op.kind==="income"?"income":/mcdonald|restaurant|fast.food/i.test(op.label)?"food":/lidl|aldi|courses/i.test(op.label)?"cart":"card"));
    select.setAttribute("aria-label","Catégorie : "+op.label);select.add(new Option("Choisir une catégorie",""));
    for(const cat of core.availableCategories(op,current))select.add(new Option(cat.name,cat.id));
-   select.value=core.classifyCategory(op,current,{hint:core.contextualCategoryHint(command,op)}).categoryId||op.categoryId||"";
+   const rules=personalRules.get(household)||Object.create(null);
+   const remembered=globalThis.SmartBudgetCategoryRules.match(op,core.availableCategories(op,current),rules);
+   select.value=remembered||core.classifyCategory(op,current,{hint:core.contextualCategoryHint(command,op)}).categoryId||op.categoryId||"";
    edit.type="button";edit.className="btn btn-ghost pilot-compact-action";edit.textContent="Modifier";
    const editor=globalThis.SmartBudgetReviewEditor;
    const panel=document.createElement("div");panel.className="pilot-operation-editor";panel.hidden=true;
@@ -72,6 +75,7 @@
    const owner=document.createElement("select"),ownerWrap=document.createElement("label");ownerWrap.textContent="Propriétaire";
    for(const slot of ["A","B","common",op.owner].filter((v,i,a)=>a.indexOf(v)===i)){if(slot!==op.owner&&!current.categories.some(c=>c.owner===slot))continue;owner.add(new Option(ownerLabel(slot),slot))}
    owner.value=op.owner;ownerWrap.append(owner);panel.append(ownerWrap);
+   const remember=document.createElement("input"),rememberLabel=document.createElement("label");remember.type="checkbox";rememberLabel.append(remember,document.createTextNode("Mémoriser cette association pour la session"));panel.append(rememberLabel);
    const notice=document.createElement("p");notice.setAttribute("role","status");
    const save=document.createElement("button"),back=document.createElement("button");save.type=back.type="button";save.className="btn btn-income";back.className="btn btn-ghost";save.textContent="Appliquer";back.textContent="Annuler les modifications";panel.append(notice,back,save);
    const fillCategories=()=>{const previous=select.value;select.replaceChildren(new Option("Choisir une catégorie",""));for(const cat of core.availableCategories({...op,date:date.value,owner:owner.value},current))select.add(new Option(cat.name,cat.id));select.value=previous};
@@ -80,7 +84,7 @@
    edit.addEventListener("click",()=>{previousCategory=select.value;label.value=op.label;money.value=editor.money(op.amountCents);date.value=op.date;owner.value=op.owner;panel.hidden=false;select.hidden=false;edit.hidden=true;refresh();label.focus()});
    const close=()=>{panel.hidden=true;select.hidden=!!select.value;edit.hidden=false;drawCards();refresh();edit.focus()};
    back.addEventListener("click",()=>{date.value=op.date;owner.value=op.owner;fillCategories();select.value=previousCategory;close()});
-   save.addEventListener("click",()=>{const checked=editor.fromFields({op,ruleKey:null},{name:label.value,detail:"",amount:money.value,date:date.value,owner:owner.value,category:"id:"+select.value,frequency:op.frequency},current);if(!checked.ok){notice.textContent=checked.error;return}Object.assign(op,checked.entry.op);name.textContent=op.label;amount.textContent=(op.kind==="expense"?"−":"+")+euro(op.amountCents/100);notice.textContent="";close()});
+   save.addEventListener("click",()=>{const checked=editor.fromFields({op,ruleKey:null},{name:label.value,detail:"",amount:money.value,date:date.value,owner:owner.value,category:"id:"+select.value,frequency:op.frequency},current);if(!checked.ok){notice.textContent=checked.error;return}Object.assign(op,checked.entry.op);if(remember.checked){const key=core.normalizeCategory(op.label);if(key&&key.length<=80&&household===activeHouseholdId&&ticket===generation){const rules=personalRules.get(household)||Object.create(null);if(Object.hasOwn(rules,key)||Object.keys(rules).length<200){rules[key]="id:"+op.categoryId;personalRules.set(household,rules)}}}remember.checked=false;name.textContent=op.label;amount.textContent=(op.kind==="expense"?"−":"+")+euro(op.amountCents/100);notice.textContent="";close()});
    select.hidden=!!select.value;
    info.append(name,meta);top.append(symbol,info,amount);row.append(top,budget,select,edit,panel);result.append(row);selections.push(select);cards.push({op,select,meta,budget,panel});
   }
@@ -178,7 +182,7 @@
   message("Analyse locale…");
   try{
    await Promise.all([loadScript("assistant-core"),loadScript("assistant-polish-engine")]);
-   await loadScript("assistant-review-editor");
+   await Promise.all([loadScript("assistant-review-editor"),loadScript("assistant-category-rules")]);
    if(ticket!==generation||command!==input.value.trim()||household!==activeHouseholdId)return;
    if(!household)return message("Ouvre un foyer avant de préparer une opération.");
    const current=context(),core=globalThis.SmartBudgetAssistantCore;
