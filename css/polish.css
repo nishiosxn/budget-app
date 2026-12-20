@@ -1016,3 +1016,11 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 #polishAssistantResult :is(button,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:30rem){#polishAssistantResult .pilot-op-top{grid-template-columns:minmax(0,1fr) max-content;gap:.5rem}#polishAssistantResult .pilot-op-icon{display:none}}
 @media(prefers-reduced-motion:reduce){#polishAssistantResult *{animation:none!important;transition:none!important}}
+
+/* 31ao editor, scoped to review cards */
+#polishAssistantResult .pilot-operation-editor:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:.75rem;border-top:1px solid var(--line);background:var(--panel-2);border-radius:.75rem}
+#polishAssistantResult .pilot-operation-editor label{display:grid;gap:.375rem;min-width:0;font-size:.8125rem;color:var(--muted)}
+#polishAssistantResult .pilot-operation-editor input{box-sizing:border-box;min-height:2.75rem;padding:.5rem;border:1px solid var(--line);border-radius:.75rem;background:var(--panel);color:var(--text);width:100%}
+#polishAssistantResult .pilot-operation-editor p{grid-column:1/-1;margin:0}
+#polishAssistantResult .pilot-operation-editor button{min-height:2.75rem;white-space:normal}
+@media(max-width:30rem){#polishAssistantResult .pilot-operation-editor:not([hidden]){grid-template-columns:minmax(0,1fr)}}
