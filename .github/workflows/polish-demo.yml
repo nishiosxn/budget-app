@@ -2,6 +2,9 @@ name: Smart Budget polish — isolated visual recipe
 on:
   push:
     branches: [work/v3.1-polish]
+    paths-ignore:
+      - '.github/workflows/assistant-31ao-targeted.yml'
+      - 'scripts/polish-assistant*.mjs'
   workflow_dispatch:
 permissions:
   contents: read
