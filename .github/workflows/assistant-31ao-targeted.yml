@@ -15,7 +15,7 @@ permissions:
 jobs:
   assistant:
     if: github.ref == 'refs/heads/work/v3.1-polish'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: node --test scripts/polish-assistant.test.mjs
-      - run: npm install --no-save --package-lock=false playwright@1.55.0
+      - run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.55.0
       - run: npx playwright install --with-deps chromium
       - run: node --test scripts/polish-assistant-visual.mjs
         env:
