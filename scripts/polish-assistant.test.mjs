@@ -65,3 +65,20 @@ test("category creation, budgets, income and supported savings transfer retain t
  assert.equal(operation("J’ai transféré 25 € de mon compte courant vers mon livret A").kind,"saving");
  assert.equal(parse("Virement de 50 € vers mon autre compte courant").kind,"clarify");
 });
+
+test("isolated batch opt-in preserves both spoken amounts; default refuses",()=>{
+ const command="Okay J'ai dépensé dix-huit euros chez Mcdo et j'ai reçu vingt-huit euros de Léna";
+ assert.equal(parse(command).kind,"clarify");
+ const draft=scope.SmartBudgetPolishAssistant.parse(command,context,scope.SmartBudgetAssistantCore,true);
+ assert.equal(draft.kind,"draft");
+ assert.equal(draft.operations.length,2);
+ assert.equal(draft.operations[0].kind,"expense");
+ assert.equal(draft.operations[0].amountCents,1800);
+ assert.equal(draft.operations[1].kind,"income");
+ assert.equal(draft.operations[1].amountCents,2800);
+});
+test("isolated batch refuses ambiguous dates and negative amounts",()=>{
+ for(const command of ["Hier j'ai dépensé 18 euros chez Lidl et j'ai reçu 28 euros de Léna","J'ai dépensé -18 euros chez Lidl et j'ai reçu 28 euros de Léna"]){
+  assert.equal(scope.SmartBudgetPolishAssistant.parse(command,context,scope.SmartBudgetAssistantCore,true).kind,"clarify");
+ }
+});
