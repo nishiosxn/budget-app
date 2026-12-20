@@ -151,6 +151,7 @@ if(modular&&exists("js/ui.js")){
 if(modular&&exists("js/calculations.js")){
   try{
     execFileSync(process.execPath,["--test","scripts/polish-finance.test.mjs"],{stdio:"pipe"});
+    execFileSync(process.execPath,["--test","scripts/polish-assistant.test.mjs"],{stdio:"inherit"});
     ok("Rapprochement des montants et des parts en centimes vérifié");
   }catch{fail("Échec des scénarios financiers de rapprochement");}
 }
