@@ -54,7 +54,7 @@
  function reviewBatch(draft,household,ticket,command){
   if(!isolated())return message("Les lots sont réservés à la démonstration isolée.");
   const core=globalThis.SmartBudgetAssistantCore,current=context(),originalState=state;
-  message("Vérifie les "+draft.operations.length+" opérations avant enregistrement.");
+  message(draft.operations.length===1?"Vérifie cette opération avant enregistrement.":"Vérifie les "+draft.operations.length+" opérations avant enregistrement.");
   const selections=[],cards=[];
   for(const op of draft.operations){
    const row=document.createElement("article"),top=document.createElement("div"),symbol=document.createElement("span"),info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small"),amount=document.createElement("strong"),select=document.createElement("select"),edit=document.createElement("button"),budget=document.createElement("div");
@@ -75,7 +75,7 @@
    const owner=document.createElement("select"),ownerWrap=document.createElement("label");ownerWrap.textContent="Propriétaire";
    for(const slot of ["A","B","common",op.owner].filter((v,i,a)=>a.indexOf(v)===i)){if(slot!==op.owner&&!current.categories.some(c=>c.owner===slot))continue;owner.add(new Option(ownerLabel(slot),slot))}
    owner.value=op.owner;ownerWrap.append(owner);panel.append(ownerWrap);
-   const remember=document.createElement("input"),rememberLabel=document.createElement("label");remember.type="checkbox";rememberLabel.append(remember,document.createTextNode("Mémoriser cette association pour la session"));panel.append(rememberLabel);
+   const remember=document.createElement("input"),rememberLabel=document.createElement("label");remember.type="checkbox";rememberLabel.className="pilot-remember";rememberLabel.append(remember,document.createTextNode("Mémoriser cette association pour la session"));panel.append(rememberLabel);
    const notice=document.createElement("p");notice.setAttribute("role","status");
    const save=document.createElement("button"),back=document.createElement("button");save.type=back.type="button";save.className="btn btn-income";back.className="btn btn-ghost";save.textContent="Appliquer";back.textContent="Annuler les modifications";panel.append(notice,back,save);
    const fillCategories=()=>{const previous=select.value;select.replaceChildren(new Option("Choisir une catégorie",""));for(const cat of core.availableCategories({...op,date:date.value,owner:owner.value},current))select.add(new Option(cat.name,cat.id));select.value=previous};
@@ -98,10 +98,10 @@
     const planned=moneyToCents(planForCategoryAtKey(base,month,"expense").budget);
     const actual=transactionsForMonthKey(month).filter(t=>t.type==="expense"&&t.category===cat.id).reduce((sum,t)=>sum+moneyToCents(t.amount),0);
     const proposed=cards.filter(c=>c.op.kind==="expense"&&c.select.value===cat.id&&c.op.date.slice(0,7)===month).reduce((sum,c)=>sum+c.op.amountCents,0);
-    if(!Number.isSafeInteger(planned)||planned<=0)continue;
+    if(!Number.isSafeInteger(planned)||planned<0)continue;
     const used=actual+proposed,head=document.createElement("div"),bar=document.createElement("progress"),foot=document.createElement("div");
     head.className="pilot-budget-line";foot.className="pilot-budget-line";head.textContent="Budget après ajout";const total=document.createElement("strong");total.textContent=euro(planned/100);head.append(total);
-    bar.max=planned;bar.value=Math.min(planned,used);bar.setAttribute("aria-label","Budget utilisé après ajout");
+    bar.max=planned||1;bar.value=planned?Math.min(planned,used):used>0?1:0;bar.setAttribute("aria-label","Budget utilisé après ajout");
     foot.textContent="Utilisé : "+euro(used/100);const remaining=document.createElement("strong");remaining.className=used>planned?"expense":"income";remaining.textContent="Reste : "+euro((planned-used)/100);foot.append(remaining);budget.append(head,bar,foot);budget.hidden=false;
    }
   }
