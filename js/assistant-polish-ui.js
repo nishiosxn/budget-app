@@ -64,9 +64,25 @@
    for(const cat of core.availableCategories(op,current))select.add(new Option(cat.name,cat.id));
    select.value=op.categoryId||"";
    edit.type="button";edit.className="btn btn-ghost pilot-compact-action";edit.textContent="Modifier";
-   edit.addEventListener("click",()=>{select.hidden=!select.hidden;if(!select.hidden)select.focus()});
+   const editor=globalThis.SmartBudgetReviewEditor;
+   const panel=document.createElement("div");panel.className="pilot-operation-editor";panel.hidden=true;
+   const field=(label,type,value)=>{const wrap=document.createElement("label"),el=document.createElement("input");wrap.textContent=label;el.type=type;el.value=value;wrap.append(el);panel.append(wrap);return el};
+   const label=field("Libellé","text",op.label),money=field("Montant (€)","text",editor.money(op.amountCents)),date=field("Date","date",op.date);
+   money.inputMode="decimal";label.maxLength=120;
+   const owner=document.createElement("select"),ownerWrap=document.createElement("label");ownerWrap.textContent="Propriétaire";
+   for(const slot of ["A","B","common",op.owner].filter((v,i,a)=>a.indexOf(v)===i)){if(slot!==op.owner&&!current.categories.some(c=>c.owner===slot))continue;owner.add(new Option(ownerLabel(slot),slot))}
+   owner.value=op.owner;ownerWrap.append(owner);panel.append(ownerWrap);
+   const notice=document.createElement("p");notice.setAttribute("role","status");
+   const save=document.createElement("button"),back=document.createElement("button");save.type=back.type="button";save.className="btn btn-income";back.className="btn btn-ghost";save.textContent="Appliquer";back.textContent="Annuler les modifications";panel.append(notice,back,save);
+   const fillCategories=()=>{const previous=select.value;select.replaceChildren(new Option("Choisir une catégorie",""));for(const cat of core.availableCategories({...op,date:date.value,owner:owner.value},current))select.add(new Option(cat.name,cat.id));select.value=previous};
+   date.addEventListener("change",fillCategories);owner.addEventListener("change",fillCategories);
+   let previousCategory=select.value;
+   edit.addEventListener("click",()=>{previousCategory=select.value;label.value=op.label;money.value=editor.money(op.amountCents);date.value=op.date;owner.value=op.owner;panel.hidden=false;select.hidden=false;edit.hidden=true;refresh();label.focus()});
+   const close=()=>{panel.hidden=true;select.hidden=!!select.value;edit.hidden=false;drawCards();refresh();edit.focus()};
+   back.addEventListener("click",()=>{date.value=op.date;owner.value=op.owner;fillCategories();select.value=previousCategory;close()});
+   save.addEventListener("click",()=>{const checked=editor.fromFields({op,ruleKey:null},{name:label.value,detail:"",amount:money.value,date:date.value,owner:owner.value,category:"id:"+select.value,frequency:op.frequency},current);if(!checked.ok){notice.textContent=checked.error;return}Object.assign(op,checked.entry.op);name.textContent=op.label;amount.textContent=(op.kind==="expense"?"−":"+")+euro(op.amountCents/100);notice.textContent="";close()});
    select.hidden=!!select.value;
-   info.append(name,meta);top.append(symbol,info,amount);row.append(top,budget,select,edit);result.append(row);selections.push(select);cards.push({op,select,meta,budget});
+   info.append(name,meta);top.append(symbol,info,amount);row.append(top,budget,select,edit,panel);result.append(row);selections.push(select);cards.push({op,select,meta,budget,panel});
   }
   function drawCards(){
    for(const {op,select,meta,budget} of cards){
@@ -89,7 +105,7 @@
   const confirm=document.createElement("button"),cancel=document.createElement("button");
   confirm.type=cancel.type="button";confirm.className="btn btn-income";cancel.className="btn btn-ghost";
   confirm.textContent=selections.length===1?"Enregistrer l’opération":"Enregistrer les "+selections.length+" opérations";cancel.textContent="Annuler";
-  const refresh=()=>{confirm.disabled=selections.some(s=>!s.value);};
+  const refresh=()=>{confirm.disabled=selections.some(s=>!s.value)||cards.some(c=>!c.panel.hidden);};
   selections.forEach(s=>s.addEventListener("change",refresh));refresh();
   cancel.addEventListener("click",()=>{generation++;result.hidden=true;input.focus();});
   confirm.addEventListener("click",()=>{
