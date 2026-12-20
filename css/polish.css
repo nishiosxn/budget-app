@@ -1072,3 +1072,9 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 #overview #polishAssistantResult .pilot-review-actions button{width:100%;white-space:normal}
 #overview #polishAssistantResult .pilot-rules-summary p{overflow-wrap:anywhere;font-size:.8125rem}
 @media(max-width:40rem){#overview .polish-assistant :is(button,input,select){scroll-margin-block-end:7rem}#overview #polishAssistantResult .pilot-operation-editor{scroll-margin-block-end:7rem}#overview #polishAssistantResult .pilot-review-actions{scroll-margin-block-end:7rem}}
+
+#overview .pilot-rule-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem}
+#overview .pilot-rule-editor :is(input,select){min-width:0;width:100%;min-height:2.75rem;box-sizing:border-box}
+#overview .pilot-rule-editor button{grid-column:1/-1}
+#overview .pilot-rule-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-block:.5rem;overflow-wrap:anywhere}
+@media(max-width:40rem){#overview .polish-assistant:has(#polishAssistantResult:not([hidden])){padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}#overview .pilot-rule-editor{grid-template-columns:minmax(0,1fr)}}
