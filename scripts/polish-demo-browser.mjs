@@ -414,7 +414,7 @@ test("polish visual demo: isolate and navigate", {timeout:420000},async t=>{
  const proposeBatch=async()=>{await batchInput.fill(batchCommand);await frame.locator("#polishAssistantForm button[type=submit]").click();await batchResult.locator(".pilot-op").nth(1).waitFor();};
  const chooseBatch=async()=>{for(const card of await batchResult.locator(".pilot-op").all()){const select=card.locator("select[aria-label]");await card.getByRole("button",{name:"Modifier"}).click();const value=await select.locator("option").nth(1).getAttribute("value");assert.ok(value);await select.selectOption(value);await card.getByRole("button",{name:"Appliquer",exact:true}).click();}};
  await proposeBatch();
- assert.equal(await batchResult.locator("select[aria-label]").count(),2);
+ assert.equal(await batchResult.locator(".pilot-op select[aria-label]").count(),2);
  const confirmBatch=batchResult.getByRole("button",{name:"Enregistrer les 2 opérations"});
  await chooseBatch();
  await batchResult.getByRole("button",{name:"Annuler",exact:true}).click();
