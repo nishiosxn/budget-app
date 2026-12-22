@@ -36,6 +36,11 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
   await result.locator(".pilot-review-actions").scrollIntoViewIfNeeded();
   await result.getByRole("button",{name:"Annuler",exact:true}).click({trial:true});
   await result.getByRole("button",{name:"Enregistrer l’opération"}).click({trial:true});
+  if(width===390)await inner.waitForFunction(()=>{
+   const actions=document.querySelector(".pilot-review-actions").getBoundingClientRect();
+   const nav=document.querySelector(".mobile-bottom-nav").getBoundingClientRect();
+   return actions.top>=0&&actions.bottom<=nav.top;
+  });
   await snap("assistant-"+theme+"-"+width);
   await result.getByRole("button",{name:"Modifier"}).click();
   await result.locator(".pilot-operation-editor").waitFor();

@@ -1,6 +1,15 @@
 name: Validate application
 
 on:
+  push:
+    branches: [work/v3.1-polish]
+    paths:
+      - '.github/workflows/validate.yml'
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
   pull_request:
     branches:
       - main

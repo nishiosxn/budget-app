@@ -187,6 +187,16 @@
   editor.addEventListener("submit",async event=>{event.preventDefault();if(!active()||ruleBusy||commitBusy)return;const rawKey=core.normalizeCategory(merchant.value),key=/^(?:mcdo|mc do|mc donald s|mcdonalds|mcdonald|mcdonald s)$/.test(rawKey)?core.normalizeCategory("McDonald's"):rawKey,value=category.value;if(!key||key.length>80||!current.categories.some(c=>"id:"+c.id===value))return;add.disabled=true;const saved=await changeRules(rules=>{rules[key]=value},status);add.disabled=false;if(saved&&active()){merchant.value="";status.textContent="Association mémorisée pour les prochaines demandes.";refreshRules()}});
   clear.onclick=async()=>{if(active()&&!ruleBusy&&!commitBusy&&window.confirm(demo?"Effacer toutes les associations de cette session ?":"Effacer toutes les associations de ce foyer ?")){if(await changeRules(rules=>{for(const key of Object.keys(rules))delete rules[key]},status))refreshRules()}};
   editor.append(merchant,category,add);rulesPanel.append(heading,description,editor,status,list,clear,standard);rulesPanel.addEventListener("toggle",refreshRules);refreshRules();result.append(rulesPanel);
+  // Keep the entire single-operation action row above the fixed mobile bar.
+  // Do not jump past cards in multi-operation reviews or change desktop layout.
+  if(cards.length===1&&window.matchMedia("(max-width:40rem)").matches){
+   requestAnimationFrame(()=>{
+    if(!active()||!actions.isConnected)return;
+    const nav=document.querySelector(".mobile-bottom-nav"),bounds=actions.getBoundingClientRect();
+    const navTop=nav?.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+    if(bounds.bottom>navTop-8&&bounds.top<innerHeight*1.25)actions.scrollIntoView({block:"end",behavior:"instant"});
+   });
+  }
  }
  function prepare(draft,household){
   if(household!==activeHouseholdId)return message("Le foyer a changé. Relance la demande.");
