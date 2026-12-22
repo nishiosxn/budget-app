@@ -1,0 +1,56 @@
+name: T2 — Supabase jetable
+on:
+  push:
+    branches:
+      - work/v3.1-finalisation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.90.0'
+      - name: Start fresh disposable stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/t2-stack"
+          cd "$RUNNER_TEMP/t2-stack"
+          supabase init
+          supabase start -x studio,imgproxy,storage-api,inbucket,logflare,vector,supavisor,postgres-meta,edge-runtime
+          supabase status -o json > status.json
+      - name: Rebuild exact catalog fixture and test isolated REST and client engines
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SB_T2_STACK="$RUNNER_TEMP/t2-stack/status.json"
+          db_url=$(node -e '
+            const a=require("node:assert/strict");
+            const s=JSON.parse(require("node:fs").readFileSync(process.env.SB_T2_STACK,"utf8"));
+            const u=new URL(s.DB_URL);
+            a.deepEqual([u.protocol,u.host,u.pathname,u.username,u.password,u.search,u.hash],["postgresql:","127.0.0.1:54322","/postgres","postgres","postgres","",""]);
+            a.equal(s.API_URL,"http://127.0.0.1:54321");
+            process.stdout.write(s.DB_URL);
+          ')
+          psql "$db_url" -X -v ON_ERROR_STOP=1 -f scripts/t2-security/schema.sql
+          node --test scripts/t2-security/connected.test.mjs
+      - name: Stop disposable Supabase
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/t2-stack/supabase/config.toml" ]; then
+            cd "$RUNNER_TEMP/t2-stack"
+            supabase stop --no-backup
+          fi

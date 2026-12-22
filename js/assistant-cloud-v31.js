@@ -4,7 +4,7 @@
  "use strict";
  function create(env){
   let pending=null,busy=false;
-  const same=scope=>scope&&env.scope()?.household===scope.household&&env.scope()?.actor===scope.actor;
+  const same=scope=>scope&&env.scope()?.household===scope.household&&env.scope()?.actor===scope.actor&&env.scope()?.epoch===scope.epoch;
   const requireScope=scope=>{if(!same(scope))throw Error("Le foyer ou la session a changé.")};
   const rulesToLocal=(rules,ids)=>{
    const reverse=new Map([...ids].map(([local,id])=>[id,local])),local=Object.create(null);
@@ -94,30 +94,31 @@
 let cloudAssistantV31Instance=null;
 function connectedAssistantScope(){
  if(typeof window==="undefined"||window.origin==="null"||!cloudClient||!cloudSession?.user?.id||!activeHouseholdId||!cloudSyncReady)return null;
- return {household:activeHouseholdId,actor:cloudSession.user.id};
+ const ctx=cloudContext();if(!cloudContextCurrent(ctx))return null;
+ return {household:ctx.household,actor:ctx.user,epoch:ctx.epoch};
 }
 function cloudAssistantV31(){
  return cloudAssistantV31Instance||(cloudAssistantV31Instance=SmartBudgetAssistantCloudFactory.create({
   scope:connectedAssistantScope,
   uuid:()=>crypto.randomUUID(),
-  categories:scope=>cloudFetchCategoryUuidMap(scope.household),
+  categories:scope=>cloudFetchCategoryUuidMap({household:scope.household,user:scope.actor,epoch:scope.epoch}),
   rpc:async(name,body)=>{const {data,error}=await cloudClient.rpc(name,body);if(error)throw error;return data;},
   acquire:async(scope,retrying)=>{
-   const same=()=>connectedAssistantScope()?.household===scope.household&&connectedAssistantScope()?.actor===scope.actor;
-   if(!same()||!navigator.onLine||cloudSyncConflict)return null;
-   const before=state;
+   const same=()=>connectedAssistantScope()?.household===scope.household&&connectedAssistantScope()?.actor===scope.actor&&connectedAssistantScope()?.epoch===scope.epoch;
+   if(!same()||!navigator.onLine||cloudSyncConflict||cloudOpeningWriteInProgress)return null;
+   const before=state,digest=cloudSyncDigest();
    await cloudFlushPendingSync({wait:true});
-   if(!same()||!navigator.onLine||cloudSyncConflict||cloudPushInProgress||cloudUnsyncedSession||cloudSyncDigest()!==cloudLastSyncedDigest||(!retrying&&before!==state))return null;
+   if(!same()||!navigator.onLine||cloudSyncConflict||cloudOpeningWriteInProgress||cloudHasPendingChanges()||(!retrying&&(before!==state||digest!==cloudSyncDigest())))return null;
    clearCloudSyncSchedule();clearTimeout(cloudRealtimeTimer);
    cloudPushInProgress=true;
    return ()=>{cloudPushInProgress=false;if(cloudPushRequested||cloudUnsyncedSession){cloudPushRequested=false;queueCloudSync();}};
   },
   reconcile:async scope=>{
-   if(connectedAssistantScope()?.household!==scope.household||connectedAssistantScope()?.actor!==scope.actor)throw Error("Foyer changé");
+   if(connectedAssistantScope()?.household!==scope.household||connectedAssistantScope()?.actor!==scope.actor||connectedAssistantScope()?.epoch!==scope.epoch)throw Error("Foyer changé");
    await waitForCloudPush();
-   if(cloudPushInProgress)throw Error("Synchronisation en cours");
+   if(cloudPushInProgress||cloudOpeningWriteInProgress)throw Error("Synchronisation en cours");
    await cloudFlushPendingSync({force:true,wait:true});
-   if(connectedAssistantScope()?.household!==scope.household||connectedAssistantScope()?.actor!==scope.actor||cloudSyncConflict||cloudUnsyncedSession||cloudSyncDigest()!==cloudLastSyncedDigest)throw Error("Synchronisation à reprendre");
+   if(connectedAssistantScope()?.household!==scope.household||connectedAssistantScope()?.actor!==scope.actor||connectedAssistantScope()?.epoch!==scope.epoch||cloudSyncConflict||cloudUnsyncedSession||cloudSyncDigest()!==cloudLastSyncedDigest)throw Error("Synchronisation à reprendre");
   }
  }));
 }

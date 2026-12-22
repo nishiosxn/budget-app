@@ -2,7 +2,9 @@
 
 Application web personnelle de suivi de budget mensuel pour un foyer à deux.
 
-La branche de stabilisation V3.1 rassemble la [checklist RC1 et les preuves](docs/audit/V3_1_POLISH_RC1.md). La recette d'installation par rapport à V3.0.2 et l'exercice de restauration intégrale restent des critères de publication.
+Les preuves historiques de la branche de finalisation V3.1 rassemblent la [recette T5](docs/T5_RECIPE.md) et le [dossier de préparation T6](docs/V3_1_RELEASE_RUNBOOK.md). T1–T5 sont qualifiés en environnement fictif ; aucune autorisation de mise en production. La recette physique, le rapprochement réel du catalogue et des migrations, les preuves privées de sauvegarde et la validation finale T6 restent des portes de publication.
+
+La nouvelle candidate 31ao sur `work/v3.1-polish` reprend les protections de `main` et ajoute les lots atomiques et les règles de catégorisation. Voir [le contrat et les portes de livraison](docs/SMART_ASSISTANT_V31_CLOUD.md).
 
 ## Accès
 

@@ -6,13 +6,58 @@
  const result=document.getElementById("polishAssistantResult");
  const mic=document.getElementById("polishMic");
  const voiceStatus=document.getElementById("polishVoiceStatus");
- let generation=0,voice=null;
+ let generation=0,voice=null,provider=null,gate=null;
+ const gemma=document.getElementById("polishGemmaEnabled");
+ const enabled=document.getElementById("polishAssistantEnabled");
+ const session=()=>({...cloudContext(),ready:cloudSyncReady&&!cloudSyncConflict,digest:cloudSyncDigest(),month:monthKey(state.selectedMonth)});
+ const invalidate=()=>{generation++;provider?.cancel();result.hidden=true;result.replaceChildren()};
+ function current(snapshot){return globalThis.SmartBudgetAssistantSafety?.sessionOK(snapshot,session())===true}
+ function safety(){return globalThis.SmartBudgetAssistantSafety}
+ function ensureGate(){return gate??=safety().createGate({read:session,makeId:()=>globalThis.crypto?.randomUUID?.()||uid()})}
+ function rejectEditor(kind){gate?.clear();if(kind==="transaction")closeModal();else closeCategoryEditor();message("Le foyer ou les données ont changé. Relance la demande.");}
+ globalThis.SmartBudgetAssistantEditor=Object.freeze({
+  clear(kind){if(gate?.has(kind))gate.clear()},
+  reset(){
+   invalidate();
+   if(gate?.has("transaction"))closeModal();
+   if(gate?.has("category"))closeCategoryEditor();
+   gate?.clear();voice?.stop({discard:true});input.value="";if(gemma)gemma.checked=false;voiceStatus.textContent="";
+  },
+  authorize(kind,values){
+   if(!gate?.has(kind))return true;
+   if(!gate.check(kind)){rejectEditor(kind);return false}
+   const core=globalThis.SmartBudgetAssistantCore,ctx=context();
+   if(kind==="transaction"){
+    const op=values,checked=core.validateResult({kind:"draft",operations:[op]},ctx);
+    if(!checked.ok){message("Vérifie les champs du formulaire avant d’enregistrer.");return false}
+    const type=op.kind==="saving"?"expense":op.kind;
+    if(transactionsForMonthKey(op.date.slice(0,7)).some(t=>t.type===type&&t.category===op.categoryId&&transactionOwner(t)===op.owner&&moneyToCents(t.amount)===op.amountCents&&t.date===op.date)){
+     message("Une opération identique existe déjà. Vérifie l’historique.");return false;
+    }
+   }else{
+    if(!Number.isSafeInteger(values.amountCents)||values.amountCents<0||values.amountCents>100000000||!["A","B","common"].includes(values.owner)||ctx.solo&&values.owner!=="B"||!values.name.trim()||values.name.length>100||/[\u0000-\u001f\u007f]/.test(values.name)){
+     message("Vérifie le nom, l’attribution et le budget.");return false;
+    }
+    const selected=ctx.categories.find(c=>c.id===values.id);
+    if(values.mode==="planned"&&(!selected||!core.availableCategories({kind:"plan",date:ctx.selectedMonth+"-01"},ctx).some(c=>c.id===selected.id))){
+     message("La catégorie n’est plus disponible.");return false;
+    }
+    if(ctx.categories.some(c=>c.id!==values.id&&core.normalizeCategory(c.name)===core.normalizeCategory(values.name))){
+     message("Cette catégorie existe déjà.");return false;
+    }
+   }
+   return true
+  },
+  consume(kind){if(!gate?.has(kind))return null;const id=gate.consume(kind);if(!id)rejectEditor(kind);return id||false}
+ });
+ gemma?.addEventListener("change",()=>{invalidate();if(gemma.checked&&!window.confirm("Activer la suggestion Gemma locale ? Le modèle doit être installé sur cet appareil. Aucun texte n’est envoyé à un service IA."))gemma.checked=false});
+ enabled?.addEventListener("change",()=>{if(!enabled.checked){invalidate();voice?.stop();}});
  const personalRules=new Map();
  const assets=new Map();
  const examples=document.createElement("details");examples.className="pilot-examples-inline";const examplesTitle=document.createElement("summary");examplesTitle.textContent="Exemples de demandes";examples.append(examplesTitle);for(const command of ["J’ai dépensé 20 € chez McDonald’s","J’ai reçu 50 €","Ajoute 10 € au budget courses"]){const button=document.createElement("button");button.type="button";button.className="btn btn-ghost";button.textContent=command;button.addEventListener("click",()=>{input.value=command;input.dispatchEvent(new Event("input",{bubbles:true}));examples.open=false;input.focus()});examples.append(button)}form.before(examples);
  function loadScript(name){
   if(!assets.has(name)){
-   const script=document.createElement("script");script.src="js/"+name+".js?v=polish-rc1";
+   const script=document.createElement("script");script.src="js/"+name+".js?v=v31-atomic-2";
    const load=new Promise((resolve,reject)=>{
     script.onload=resolve;
     script.onerror=()=>{assets.delete(name);script.remove();reject(Error("Script indisponible"));};
@@ -52,8 +97,8 @@
  }
  const iconPaths={cart:"M3 3h2l3 12h11l3-8H6M9 20h.01M18 20h.01",food:"M4 3v6a3 3 0 0 0 6 0V3M7 3v18M20 3c-3 0-5 3-5 6v4h5M20 3v18",home:"M3 10l9-7 9 7v10H3zM9 20v-6h6v6",game:"M7 7h10c3 0 5 3 5 7 0 2-1 3-3 3l-4-3H9l-4 3c-2 0-3-1-3-3 0-4 2-7 5-7zM7 9v4M5 11h4M16 10h.01M19 12h.01",transfer:"M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4",income:"M5 5l14 14M5 5v9M5 5h9",card:"M3 5h18v14H3zM3 10h18M6 15h4",fuel:"M4 21V3h10v18M4 11h10M14 13h2l2 3h2V7l-3-3",car:"M4 16l2-8h12l2 8v3H4zM4 16h16M7 19v2M17 19v2",health:"M12 3v18M3 12h18",shirt:"M8 3l4 3 4-3 5 4-4 4v10H7V11L3 7z",gift:"M3 9h18v12H3zM12 9v12M2 5h20v4H2zM12 5C5-3 2 6 12 5c10 1 7-8 0 0",saving:"M12 3l8 5v5c0 5-3 8-8 9-5-1-8-4-8-9V8zM9 13l2 2 4-4"};
  function icon(key){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",iconPaths[key]||iconPaths.card);svg.append(path);return svg}
- function showCloudOutcome(outcome,household){
-  if(household!==activeHouseholdId)return;
+ function showCloudOutcome(outcome,household,scope=connectedAssistantScope()){
+  const now=connectedAssistantScope();if(household!==activeHouseholdId||!scope||now?.epoch!==scope.epoch||now?.actor!==scope.actor)return;
   if(outcome.status==="saved"){
    input.value="";generation++;
    return message(outcome.count+" opération(s) enregistrée(s)."+(outcome.synced?"":" Enregistrées dans le cloud. Relance la synchronisation pour actualiser l’affichage."));
@@ -61,14 +106,16 @@
   if(outcome.status==="unknown"){
    message("Le résultat de l’enregistrement est incertain. Vérifie la même demande sans créer de doublon.");
    const retry=document.createElement("button");retry.type="button";retry.className="btn btn-income";retry.textContent="Vérifier l’enregistrement";
-   retry.onclick=async()=>{retry.disabled=true;const res=await cloudAssistantV31().retry();showCloudOutcome(res,household)};result.append(retry);return;
+   retry.onclick=async()=>{retry.disabled=true;const res=await cloudAssistantV31().retry();showCloudOutcome(res,household,scope)};result.append(retry);return;
   }
   message({conflict:"Doublon possible ou catégorie modifiée. Aucune nouvelle opération enregistrée.",invalid:"Lot invalide. Aucune opération enregistrée.",forbidden:"Accès ou version du client refusé. Recharge l’application.",stale:"Synchronisation ou contexte modifié. Relance l’analyse.",busy:"Un enregistrement est déjà en cours."}[outcome.status]||"Enregistrement indisponible.");
  }
- function reviewBatch(draft,household,ticket,command,cloud=null){
+ function reviewBatch(draft,household,ticket,command,cloud=null,snapshot=session()){
   const demo=isolated();
   if(!demo&&!cloud)return message("Les lots sont indisponibles sans connexion sécurisée.");
   const core=globalThis.SmartBudgetAssistantCore,current=context(),originalState=state;
+  const expires=Date.now()+120000;
+  const validSession=()=>Date.now()<=expires&&globalThis.SmartBudgetAssistantSafety.sessionOK(snapshot,session())&&(!demo||isolated());
   message(draft.operations.length===1?"Vérifie cette opération avant enregistrement.":"Vérifie les "+draft.operations.length+" opérations avant enregistrement.");
   const submitted=document.createElement("section");submitted.className="pilot-submitted";const submittedTitle=document.createElement("strong"),submittedText=document.createElement("p");submittedTitle.textContent="Ta demande";submittedText.textContent=command;submitted.append(submittedTitle,submittedText);result.prepend(submitted);
   const local=document.createElement("small");local.className="pilot-local-note";local.textContent=demo?"Simulation locale · 0 token IA":"Analyse locale · Enregistrement dans ton foyer · 0 token IA";result.append(local);
@@ -156,7 +203,7 @@
   selections.forEach(s=>s.addEventListener("change",refresh));refresh();
   cancel.addEventListener("click",()=>{if(commitBusy)return;generation++;result.hidden=true;input.focus();});
   confirm.addEventListener("click",async()=>{
-   if(confirm.disabled||(!demo&&!connectedAssistantScope())||ticket!==generation||household!==activeHouseholdId||state!==originalState||input.value.trim()!==command)return message("Le contexte a changé. Relance la demande.");
+   if(confirm.disabled||!validSession()||(!demo&&!connectedAssistantScope())||ticket!==generation||household!==activeHouseholdId||state!==originalState||input.value.trim()!==command)return message("Le contexte a changé. Relance la demande.");
    const ops=cards.map(({op,select})=>({...op,categoryId:select.value}));
    const checked=core.validateResult({kind:"draft",operations:ops},context());
    if(!checked.ok||ops.some(op=>!op.categoryId||!["income","expense"].includes(op.kind)||op.frequency!=="once"))return message("Lot invalide. Aucune opération enregistrée.");
@@ -168,7 +215,7 @@
    }
    if(!demo){
     commitBusy=true;refresh();input.disabled=true;
-    try{const response=await cloudAssistantV31().submit(ops,ruleSnapshot);showCloudOutcome(response,household);}
+    try{const response=await cloudAssistantV31().submit(ops,ruleSnapshot);showCloudOutcome(response,household,ruleSnapshot.scope);}
     catch{if(active())message("Enregistrement indisponible. Relance l’analyse.");}
     finally{commitBusy=false;input.disabled=false;refresh();}
     return;
@@ -191,7 +238,7 @@
   const list=document.createElement("div"),clear=document.createElement("button");clear.type="button";clear.className="btn btn-ghost";clear.textContent="Tout effacer";
   const standard=document.createElement("details"),standardTitle=document.createElement("summary");standardTitle.textContent="Voir les règles automatiques";standard.append(standardTitle);
   for(const rule of core.categoryRules){const line=document.createElement("p");line.textContent=rule.name+" : "+rule.aliases.join(", ");standard.append(line)}
-  const active=()=>(demo?isolated():connectedAssistantScope()?.actor===ruleSnapshot.scope.actor)&&household===activeHouseholdId&&ticket===generation;
+  const active=()=>validSession()&&(demo?isolated():connectedAssistantScope()?.epoch===ruleSnapshot.scope.epoch&&connectedAssistantScope()?.actor===ruleSnapshot.scope.actor)&&household===activeHouseholdId&&ticket===generation;
   const refreshRules=()=>{list.replaceChildren();const entries=Object.entries(getRules());clear.disabled=!entries.length||ruleBusy||commitBusy;for(const [key,value] of entries){const line=document.createElement("div"),label=document.createElement("span"),remove=document.createElement("button");line.className="pilot-rule-row";label.textContent=key+" → "+(current.categories.find(c=>"id:"+c.id===value)?.name||"Catégorie indisponible");remove.type="button";remove.className="btn btn-ghost";remove.textContent="Supprimer";remove.setAttribute("aria-label","Supprimer "+key);remove.onclick=async()=>{if(await changeRules(rules=>{delete rules[key]},status)){status.textContent="Association supprimée.";refreshRules()}};line.append(label,remove);list.append(line)}};
   editor.addEventListener("submit",async event=>{event.preventDefault();if(!active()||ruleBusy||commitBusy)return;const rawKey=core.normalizeCategory(merchant.value),key=/^(?:mcdo|mc do|mc donald s|mcdonalds|mcdonald|mcdonald s)$/.test(rawKey)?core.normalizeCategory("McDonald's"):rawKey,value=category.value;if(!key||key.length>80||!current.categories.some(c=>"id:"+c.id===value))return;add.disabled=true;const saved=await changeRules(rules=>{rules[key]=value},status);add.disabled=false;if(saved&&active()){merchant.value="";status.textContent="Association mémorisée pour les prochaines demandes.";refreshRules()}});
   clear.onclick=async()=>{if(active()&&!ruleBusy&&!commitBusy&&window.confirm(demo?"Effacer toutes les associations de cette session ?":"Effacer toutes les associations de ce foyer ?")){if(await changeRules(rules=>{for(const key of Object.keys(rules))delete rules[key]},status))refreshRules()}};
@@ -200,23 +247,27 @@
   // Do not jump past cards in multi-operation reviews or change desktop layout.
   if(cards.length===1)revealMobileActions(actions);
  }
- function prepare(draft,household){
-  if(household!==activeHouseholdId)return message("Le foyer a changé. Relance la demande.");
-  const current=context(),core=globalThis.SmartBudgetAssistantCore;
+ function prepare(draft,snapshot){
+  if(gate?.has("transaction")||gate?.has("category"))return message("Ferme ou valide d’abord le formulaire en cours.");
+  if(!current(snapshot))return message("Le foyer ou les données ont changé. Relance la demande.");
+  const currentContext=context(),core=globalThis.SmartBudgetAssistantCore;
+  const validated=safety().safeDraft(draft,currentContext,core);
+  if(!validated)return message("La proposition n’est plus valide.");
+  draft=validated;
   if(draft.kind==="categoryDraft"){
-   if(!core.validateCategoryDraft(draft,current).ok||current.categories.some(c=>core.normalizeCategory(c.name)===core.normalizeCategory(draft.name))||!focusMonth(draft.month)){
+   if(!core.validateCategoryDraft(draft,currentContext).ok||currentContext.categories.some(c=>core.normalizeCategory(c.name)===core.normalizeCategory(draft.name))||!focusMonth(draft.month)){
     return message("La catégorie ou le mois a changé. Relance la demande.");
    }
    openCategoryEditor(null,"Vie courante","planned","expense");
    categoryNameInput.value=draft.name;
    categoryBudgetInput.value=String((draft.budgetCents||0)/100);
    setCategoryEditOwner(draft.owner);
-   return true;
+   return !!ensureGate().issue("category");
   }
-  const checked=core.validateReview(draft,current);
+  const checked=core.validateReview(draft,currentContext);
   if(!checked.ok)return message("Le contexte a changé. Relance la demande.");
   const op=checked.value.operations[0],month=op.date.slice(0,7);
-  const cat=current.categories.find(c=>c.id===op.categoryId);
+  const cat=currentContext.categories.find(c=>c.id===op.categoryId);
   if(op.kind==="plan"){
    if(!cat)return message("Précise la catégorie à modifier.");
    const type=cat.kind==="income"?"income":"expense",base=catById(cat.id,type);
@@ -226,7 +277,7 @@
    categoryBudgetInput.value=String(amounts.afterCents/100);
    const scope=op.frequency==="monthly"?"forward":"month";
    categoryEditBackdrop.querySelector('[data-plan-scope="'+scope+'"]')?.click();
-   return true;
+   return !!ensureGate().issue("category");
   }
   const type=op.kind==="saving"?"expense":op.kind;
   if(transactionsForMonthKey(month).some(t=>t.type===type&&t.category===op.categoryId
@@ -238,43 +289,54 @@
   amountInput.value=String(op.amountCents/100);
   transactionLabelInput.value=op.label;
   transactionDateInput.value=op.date;
-  if(cat){categorySelect.value=cat.id;syncCustomSelect(categorySelect);}
+  categorySelect.value=cat?.id||"";syncCustomSelect(categorySelect);
   setModalOwner(op.owner);
   setTransactionScope(op.frequency==="monthly"?"forward":"month");
   refreshAmountState();
-  return true;
+  return !!ensureGate().issue("transaction");
  }
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   voice?.stop();
-  const command=input.value.trim(),household=activeHouseholdId,ticket=++generation;
+  provider?.cancel();
+  const command=input.value.trim(),snapshot=session(),ticket=++generation;
   if(!command)return;
   message("Analyse locale…");
   try{
-   await Promise.all([loadScript("assistant-core"),loadScript("assistant-polish-engine")]);
-   await Promise.all([loadScript("assistant-review-editor"),loadScript("assistant-category-rules")]);
-   if(ticket!==generation||command!==input.value.trim()||household!==activeHouseholdId)return;
-   if(!household)return message("Ouvre un foyer avant de préparer une opération.");
+   await Promise.all([loadScript("assistant-core"),loadScript("assistant-polish-engine"),loadScript("assistant-safety"),loadScript("assistant-review-editor"),loadScript("assistant-category-rules")]);
+   if(ticket!==generation||command!==input.value.trim())return;
    const demo=isolated(),connected=!!connectedAssistantScope(),adapter=connected?cloudAssistantV31():null;
-   if(!demo&&!connected)return message("Une session cloud synchronisée est nécessaire pour utiliser Smart Assistant.");
+   if(!current(snapshot)||(!demo&&!connected))return message("Ouvre un foyer synchronisé avant de préparer une opération.");
+   if(gate?.has("transaction")||gate?.has("category"))return message("Ferme ou valide d’abord le formulaire en cours.");
    if(adapter?.isBusy())return message("Un enregistrement est déjà en cours.");
-   if(adapter?.hasPending())return showCloudOutcome({status:"unknown"},household);
-   const current=context(),core=globalThis.SmartBudgetAssistantCore;
-   const draft=globalThis.SmartBudgetPolishAssistant.parse(command,current,core,demo||connected);
+   if(adapter?.hasPending())return showCloudOutcome({status:"unknown"},snapshot.household);
+   const currentContext=context(),core=globalThis.SmartBudgetAssistantCore;
+   let draft=globalThis.SmartBudgetPolishAssistant.parse(command,currentContext,core,demo||connected);
+   let gemmaUsed=false;
+   const task=gemma?.checked&&window.origin!=="null"?safety().categoryTask(draft,currentContext,core):null;
+   if(task){
+    message("Suggestion locale Gemma…");
+    provider??=safety().createProvider({workerFactory:()=>new Worker(new URL("js/assistant-gemma-worker.mjs?v=v31-t4-1",document.baseURI),{type:"module"})});
+    const response=await provider.classify(task.request);
+    if(ticket!==generation||command!==input.value.trim())return;
+    if(!current(snapshot))return message("Les données ont changé. Relance la demande.");
+    const enriched=safety().acceptCategory(response,task,draft,currentContext,core);
+    if(enriched){draft=enriched;gemmaUsed=true}
+   }
    if(draft.kind==="clarify")return message(draft.message);
    if((demo||connected)&&draft.operations?.length&&draft.operations.every(op=>["expense","income"].includes(op.kind)&&op.frequency==="once")){
-    if(demo)return reviewBatch(draft,household,ticket,command);
+    if(demo)return reviewBatch(draft,snapshot.household,ticket,command,null,snapshot);
     let rules;
     try{rules=await adapter.readRules();}catch{
-     if(ticket!==generation||household!==activeHouseholdId)return;
-     // Fail closed on missing RPC, offline or server error. A connected
-     // assistant proposal must never silently become a non-atomic write.
+     if(ticket!==generation||!current(snapshot))return;
      return message("Enregistrement sécurisé indisponible. Réessaie après synchronisation. Les formulaires manuels restent accessibles.");
     }
-    if(ticket!==generation||household!==activeHouseholdId||command!==input.value.trim())return;
-    return reviewBatch(draft,household,ticket,command,rules);
+    if(ticket!==generation||!current(snapshot)||command!==input.value.trim())return;
+    return reviewBatch(draft,snapshot.household,ticket,command,rules,snapshot);
    }
-   const op=draft.operations?.[0],cat=op&&current.categories.find(c=>c.id===op.categoryId);
+   draft=safety().safeDraft(draft,currentContext,core);
+   if(!draft)return message("Précise une seule opération valide.");
+   const op=draft.operations?.[0],cat=op&&currentContext.categories.find(c=>c.id===op.categoryId);
    if(op?.kind==="plan"){
     const type=cat?.kind==="income"?"income":"expense",base=catById(op.categoryId,type);
     const amounts=base&&core.resolvePlanAmount(op,moneyToCents(planForCategoryAtKey(base,op.date.slice(0,7),type).budget));
@@ -282,7 +344,7 @@
     message("Budget · "+cat.name+" · "+euro(amounts.beforeCents/100)+" → "+euro(amounts.afterCents/100)+" · "+op.date.slice(0,7));
    }else if(op){
     const type={expense:"Dépense",income:"Revenu",saving:"Épargne"}[op.kind];
-    message([type,euro(op.amountCents/100),op.label,cat?.name||"Catégorie à choisir",op.date,ownerLabel(op.owner),op.frequency==="monthly"?"Chaque mois":""].filter(Boolean).join(" · "));
+    message([type,euro(op.amountCents/100),op.label,(cat?.name||"Catégorie à choisir")+(gemmaUsed?" (suggestion Gemma)":task?" (moteur local)":"") ,op.date,ownerLabel(op.owner),op.frequency==="monthly"?"Chaque mois":""].filter(Boolean).join(" · "));
    }else message("Créer la catégorie « "+draft.name+" » · Budget "+euro((draft.budgetCents||0)/100)+" · "+draft.month);
    const review=document.createElement("button"),cancel=document.createElement("button");
    review.type=cancel.type="button";review.className="btn btn-income";cancel.className="btn btn-ghost";
@@ -290,26 +352,31 @@
    review.addEventListener("click",()=>{
     if(ticket!==generation||input.value.trim()!==command)return message("La demande a changé. Relance l’analyse.");
     review.disabled=true;
-    if(prepare(draft,household)){generation++;result.hidden=true;input.value="";}
+    if(prepare(draft,snapshot)){invalidate();input.value="";}
    });
-   cancel.addEventListener("click",()=>{generation++;result.hidden=true;input.focus();});
+   cancel.addEventListener("click",()=>{invalidate();input.focus();});
    result.append(review,cancel);
   }catch{if(ticket===generation)message("Analyse locale indisponible. Les formulaires restent accessibles.");}
  });
- input.addEventListener("input",()=>{generation++;result.hidden=true;});
+ input.addEventListener("input",invalidate);
  if(window.origin==="null"||!(window.SpeechRecognition||window.webkitSpeechRecognition)){
   mic.disabled=true;mic.title="Utilise la saisie ou la dictée du clavier.";return;
  }
- mic.addEventListener("click",async()=>{
+ async function initializeVoice(){
+  const snapshot=session();
+  if(!snapshot.ready||!snapshot.household)return message("Ouvre un foyer avant de dicter.");
   mic.disabled=true;
   try{
    await loadScript("assistant-voice");
+   const after=session();
+   if(snapshot.epoch!==after.epoch||snapshot.user!==after.user||snapshot.household!==after.household||!after.ready){mic.disabled=false;return}
    voice=globalThis.SmartBudgetAssistantVoice.bind({
     input,button:mic,status:voiceStatus,
-    authorize:()=>window.confirm("Autoriser la dictée ? Le service de reconnaissance du navigateur peut traiter l’audio."),
-    onTextChange:()=>input.dispatchEvent(new Event("input"))
+    authorize:()=>session().ready&&!!activeHouseholdId&&window.confirm("Autoriser la dictée ? Le service de reconnaissance du navigateur peut traiter l’audio."),
+    onTextChange:invalidate
    });
-   mic.disabled=false;mic.click();
+   mic.removeEventListener("click",initializeVoice);mic.disabled=false;mic.click();
   }catch{voiceStatus.textContent="Dictée indisponible. Tu peux saisir ta demande.";mic.disabled=false;}
- },{once:true});
+ }
+ mic.addEventListener("click",initializeVoice);
 })();

@@ -1,0 +1,58 @@
+name: T3 — Restauration jetable
+on:
+  push:
+    branches:
+      - work/v3.1-finalisation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.90.0'
+      - name: Static backup contracts and import safety
+        run: node --test scripts/backup-sql.test.mjs scripts/offsite-backup.test.mjs scripts/t3-recovery/import.test.mjs
+      - name: Start source fixture and install pinned encryption tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          go install filippo.io/age/cmd/age@v1.3.2
+          go install filippo.io/age/cmd/age-keygen@v1.3.2
+          docker pull postgres:17.6-alpine
+          mkdir "$RUNNER_TEMP/t3-stack"
+          cd "$RUNNER_TEMP/t3-stack"
+          supabase init
+          supabase start -x studio,imgproxy,storage-api,inbucket,logflare,vector,supavisor,postgres-meta,edge-runtime
+          supabase status -o json > status.json
+      - name: Restore eight tables and reconcile on a distinct disposable PostgreSQL instance
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SB_T3_STACK="$RUNNER_TEMP/t3-stack/status.json"
+          export SB_T3_AGE="$(go env GOPATH)/bin/age"
+          export SB_T3_AGE_KEYGEN="$(go env GOPATH)/bin/age-keygen"
+          node scripts/t3-recovery/connected.mjs
+      - name: Stop disposable instances
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/t3-stack/supabase/config.toml" ]; then
+            cd "$RUNNER_TEMP/t3-stack"
+            supabase stop --no-backup
+          fi
+          docker ps -aq --filter name=sb-t3-target- | xargs -r docker rm -f

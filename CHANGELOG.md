@@ -1,9 +1,13 @@
 # Changelog
 
-## V3.1 — RC2 / intégration en validation
+## V3.1 — RC2 et finalisation technique
 
-- Assistant 31ao : lots de dépenses et revenus ponctuels via un RPC atomique pour les foyers seuls et partagés ; reprise idempotente et règles de catégorisation synchronisées par foyer.
-- Synchronisation : pagination des lectures cloud, refus des relectures périmées et réconciliation après confirmation serveur. Migration additive à qualifier avant publication.
+- Candidate 31ao : interface de confirmation mobile/desktop, lot de 1 à 12 dépenses/revenus ponctuels atomiques, reçu idempotent et règles partagées par foyer. Protections T1–T6 conservées ; migration hébergée non appliquée. [Contrat](docs/SMART_ASSISTANT_V31_CLOUD.md).
+
+- T5 : recette isolée, PWA clavier et identité, transition candidate et suspension du reset cloud non atomique ; [preuves](docs/T5_RECIPE.md).
+- T6 : dossier de préparation, comparaison de migrations hors ligne et recette de rollback jetable ; aucune publication ni migration autorisée. [Conditions de publication](docs/V3_1_RELEASE_RUNBOOK.md).
+
+- Finalisation technique T4 : confirmation Assistant liée à la session et à l'état courant, identifiant à usage unique, garde anti-doublon avant sauvegarde, dictée bornée et fallback déterministe. Pilote Gemma local facultatif, non publié; conditions et limites dans [Assistant](docs/ASSISTANT_WORKFLOW.md).
 
 - Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
 - Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).

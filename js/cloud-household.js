@@ -9,6 +9,52 @@ let cloudPushInProgress=false;
 let cloudPushTimer=null;
 let cloudIgnoreRealtimeUntil=0;
 let cloudBootstrapPromise=null;
+let cloudBootstrapUser=null;
+let cloudContextEpoch=0;
+let cloudBoundUserId=null;
+let cloudLoadSequence=0;
+function cloudContext(){
+ return {epoch:cloudContextEpoch,user:cloudSession?.user?.id||null,household:activeHouseholdId};
+}
+function cloudContextCurrent(ctx){
+ return !!ctx?.user&&!!ctx.household&&ctx.epoch===cloudContextEpoch&&ctx.user===cloudSession?.user?.id&&ctx.household===activeHouseholdId;
+}
+function cloudAssertContext(ctx){
+ if(!cloudContextCurrent(ctx)){const error=new Error("La session ou le foyer a changé.");error.code="CLOUD_CONTEXT_CHANGED";throw error}
+}
+function cloudHasPendingChanges(){
+ return cloudSyncReady&&(cloudPushInProgress||cloudUnsyncedSession||cloudSyncDigest()!==cloudLastSyncedDigest||!!cloudSyncConflict);
+}
+function cloudInvalidateContext(){
+ globalThis.SmartBudgetAssistantEditor?.reset();
+ cloudContextEpoch++;cloudLoadSequence++;cloudBoundUserId=null;
+ cloudSyncReady=false;
+ stopCloudRealtime();clearCloudSyncSchedule();
+ cloudPushRequested=false;cloudUnsyncedSession=false;cloudLastSyncedDigest="";
+ cloudSyncBaselineMemory=null;cloudClearConflict();
+}
+async function cloudReadAllRows(table,ctx){
+ const rows=[],keys=new Set();let offset=0,expected=null;
+ while(true){
+  cloudAssertContext(ctx);
+  let query=cloudClient.from(table).select("*",{count:"exact"}).eq("household_id",ctx.household);
+  query=table==="account_opening_balances"?query.order("month").order("owner_slot"):query.order("id");
+  const result=await query.range(offset,offset+499);
+  cloudAssertContext(ctx);
+  if(result.error)throw result.error;
+  const count=result.count,chunk=result.data;
+  if(!Number.isSafeInteger(count)||count<0||!Array.isArray(chunk)||expected!==null&&expected!==count)throw new Error("Lecture cloud incomplète ou modifiée : "+table);
+  expected=count;
+  for(const row of chunk){
+   const key=table==="account_opening_balances"?row.month+"|"+row.owner_slot:row.id;
+   if(!key||keys.has(key)||row.household_id!==ctx.household)throw new Error("Lecture cloud incohérente : "+table);
+   keys.add(key);rows.push(row);
+  }
+  if(rows.length===expected)return rows;
+  if(!chunk.length||rows.length>expected)throw new Error("Lecture cloud tronquée : "+table);
+  offset+=chunk.length;
+ }
+}
 
 function ownerToSlot(owner){return owner==="A"||owner==="B"?owner:null}
 function slotToOwner(slot){return slot==="A"||slot==="B"?slot:"common"}
@@ -41,18 +87,23 @@ async function loadCloudMemberships(){
  if(!userId)return[];
  const {data,error}=await cloudClient.from("household_members").select("*").eq("user_id",userId);
  if(error)throw error;
- cloudMemberships=data||[];
- const ids=cloudMemberships.map(x=>x.household_id);
+ if(cloudSession?.user?.id!==userId)throw new Error("Session modifiée pendant le chargement des foyers.");
+ const memberships=data||[];
+ const ids=memberships.map(x=>x.household_id);
  if(ids.length){
   const res=await cloudClient.from("households").select("*").in("id",ids);
   if(res.error)throw res.error;
+  if(cloudSession?.user?.id!==userId)throw new Error("Session modifiée pendant le chargement des foyers.");
   cloudHouseholds=res.data||[];
  }else cloudHouseholds=[];
+ cloudMemberships=memberships;
  return cloudMemberships;
 }
 function requestCloudBootstrap(){
- if(cloudBootstrapPromise)return cloudBootstrapPromise;
- cloudBootstrapPromise=cloudBootstrap().finally(()=>{cloudBootstrapPromise=null});
+ const user=cloudSession?.user?.id;
+ if(cloudBootstrapPromise)return cloudBootstrapUser===user?cloudBootstrapPromise:cloudBootstrapPromise.then(()=>requestCloudBootstrap());
+ cloudBootstrapUser=user;
+ cloudBootstrapPromise=cloudBootstrap().finally(()=>{cloudBootstrapPromise=null;cloudBootstrapUser=null});
  return cloudBootstrapPromise;
 }
 function selectActiveMembership(){
@@ -61,15 +112,20 @@ function selectActiveMembership(){
   saved=localStorage.getItem(key);
   if(saved){localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,saved);break}
  }
- activeMembership=cloudMemberships.find(m=>m.household_id===saved)||cloudMemberships[0]||null;
- activeHouseholdId=activeMembership?.household_id||null;
+ const membership=cloudMemberships.find(m=>m.household_id===saved)||cloudMemberships[0]||null;
+ const nextId=membership?.household_id||null,userId=cloudSession?.user?.id||null;
+ const same=nextId===activeHouseholdId&&userId===cloudBoundUserId;
+ if(!same){cloudInvalidateContext();cloudBoundUserId=userId;loadAccountOpeningBalanceRows([])}
+ activeMembership=membership;
+ activeHouseholdId=nextId;
  if(activeHouseholdId){
   localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,activeHouseholdId);
-  switchHouseholdCache(activeHouseholdId);
+  if(!same)switchHouseholdCache(activeHouseholdId);
  }
  updateCloudHouseholdUi();
 }
 async function provisionPersonalHousehold(){
+ const userId=cloudSession?.user?.id;
  const profile=pendingPersonalProfile();
  const householdName=String(profile.householdName||"Mon foyer").trim()||"Mon foyer";
  const displayName=String(profile.displayName||cloudSession?.user?.user_metadata?.display_name||"Personne 1").trim()||"Personne 1";
@@ -79,6 +135,7 @@ async function provisionPersonalHousehold(){
   p_display_name:displayName
  });
  if(error)throw error;
+ if(cloudSession?.user?.id!==userId)throw new Error("Session modifiée pendant la création du foyer.");
 
  localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,data);
  if(typeof markSetupBuilderPending==="function")markSetupBuilderPending(data);
@@ -100,6 +157,8 @@ async function provisionPersonalHousehold(){
 }
 async function cloudBootstrap(){
  if(!cloudSession)return;
+ if(cloudSyncReady&&cloudBoundUserId===cloudSession.user?.id&&!pendingInviteToken)return;
+ const bootstrapUser=cloudSession.user?.id;
  window.SmartBudgetMotion?.beginIfNeeded();
  setCloudGateView("loading");
  setCloudGateStatus("Chargement du foyer partagé…");
@@ -111,6 +170,7 @@ async function cloudBootstrap(){
    return;
   }
   await loadCloudMemberships();
+  if(cloudSession?.user?.id!==bootstrapUser)return;
   window.SmartBudgetMotion?.stage("household");
   let provisionedNow=false;
   if(!cloudMemberships.length){
@@ -121,7 +181,8 @@ async function cloudBootstrap(){
 
   // Un foyer tout juste créé n'a encore aucune donnée distante à relire.
   // Évite un push complet suivi immédiatement d'un reload complet avant l'ouverture du builder.
-  if(!provisionedNow)await cloudLoadState();
+  if(cloudSession?.user?.id!==bootstrapUser)return;
+  if(!provisionedNow&&!await cloudLoadState({initial:true}))throw new Error("Chargement interrompu, réessaie.");
   window.SmartBudgetMotion?.stage("data");
   startCloudRealtime();
   cloudSyncReady=true;
@@ -129,6 +190,7 @@ async function cloudBootstrap(){
   hideCloudGate();
   if(typeof setupBuilderNeedsRun==="function"&&setupBuilderNeedsRun(activeHouseholdId)&&typeof openSetupBuilder==="function")openSetupBuilder();
  }catch(error){
+  if(cloudSession?.user?.id!==bootstrapUser)return;
   console.error("Cloud bootstrap",error);
   cloudSyncReady=false;
   setCloudGateView("loading");
@@ -153,14 +215,18 @@ async function acceptCloudInvite(){
  button.disabled=true;
  setCloudGateStatus("Ajout au foyer…");
  try{
+  if(cloudOpeningWriteInProgress)throw new Error("Attends la confirmation du solde avant de changer de foyer.");
+  if(cloudHasPendingChanges()){await cloudFlushPendingSync({wait:true});if(cloudHasPendingChanges())throw new Error("Synchronise les modifications en attente avant de changer de foyer.")}
+  const userId=cloudSession?.user?.id;
   const {data,error}=await cloudClient.rpc("accept_household_invite",{p_token:pendingInviteToken,p_display_name:name});
   if(error)throw error;
+  if(cloudSession?.user?.id!==userId)throw new Error("Session modifiée.");
   clearPendingInvite();
   clearPendingPersonalProfile();
   localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,data);
   await loadCloudMemberships();
   selectActiveMembership();
-  await cloudLoadState();
+  if(!await cloudLoadState({initial:true}))throw new Error("Chargement interrompu, réessaie.");
   startCloudRealtime();
   cloudSyncReady=true;
   setCloudStatus("Synchronisé","ok");

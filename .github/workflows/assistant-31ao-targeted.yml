@@ -6,6 +6,9 @@ on:
       - '.github/workflows/assistant-31ao-targeted.yml'
       - 'css/polish.css'
       - 'js/assistant-*.js'
+      - 'js/cloud-*.js'
+      - 'index.html'
+      - 'scripts/t4-assistant/browser.test.mjs'
       - 'scripts/polish-assistant*.mjs'
       - 'scripts/assistant-cloud-v31.test.mjs'
   workflow_dispatch:
@@ -31,6 +34,9 @@ jobs:
         env:
           BROWSER: chromium
           VISUAL_OUT: ${{ runner.temp }}/assistant-31ao
+      - run: node --test scripts/t4-assistant/browser.test.mjs
+        env:
+          BROWSER: chromium
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -7,7 +7,7 @@ vm.runInContext(fs.readFileSync("js/assistant-cloud-v31.js","utf8"),sandbox);
 const create=sandbox.SmartBudgetAssistantCloudFactory.create;
 const plain=value=>JSON.parse(JSON.stringify(value));
 function fixture(){
- let scope={household:"household-fake",actor:"actor-fake"},lock=false,index=0;
+ let scope={household:"household-fake",actor:"actor-fake",epoch:1},lock=false,index=0;
  let revision=null,rules={},lastResult=null,requests=[],mergeCount=0,mode="normal";
  const ids=new Map([["groceries","00000000-0000-4000-8000-000000000001"],["salary","00000000-0000-4000-8000-000000000002"]]);
  const api=create({scope:()=>scope,uuid:()=>"request-"+(++index),categories:async()=>ids,
@@ -25,7 +25,7 @@ function fixture(){
    if(mode==="lost-response"){lastResult=body.p_request_id;mode="normal";throw Error("lost response")}
    return {status:lastResult===body.p_request_id?"same":"created",count:body.p_actions.length};
   }});
- return {api,ids,requests,setMode:value=>mode=value,mergeCount:()=>mergeCount,changeScope:()=>scope={household:"different-fake",actor:"actor-two"}};
+ return {api,ids,requests,setMode:value=>mode=value,mergeCount:()=>mergeCount,changeScope:()=>scope={household:"different-fake",actor:"actor-two",epoch:2},changeEpoch:()=>scope={...scope,epoch:scope.epoch+1}};
 }
 const op={kind:"expense",categoryId:"groceries",owner:"common",amountCents:1234,date:"2026-12-01",label:"Courses fictives",frequency:"once"};
 test("atomic adapter sends one UUID-mapped batch, then uses ordinary reconciliation",async()=>{
@@ -59,9 +59,11 @@ test("unknown requests cannot cross household or session boundaries",async()=>{
  const f=fixture(),snapshot=await f.api.readRules();f.setMode("lost-response");await f.api.submit([op],snapshot);f.changeScope();assert.equal(f.api.hasPending(),false);assert.equal((await f.api.retry()).status,"stale");assert.equal(f.requests.length,1);
 });
 test("cloud pagination returns all 1,118 rows and refuses a changing snapshot",async()=>{
- let mismatch=false,reads=0;const rows=Array.from({length:1118},(_,i)=>({id:String(i).padStart(4,"0")}));
- const ctx=vm.createContext({cloudClient:{from(table){assert.equal(table,"transactions");return {select(){return this},eq(k,v){assert.equal(v,"fake");return this},order(){return this},async range(start,end){reads++;return {data:rows.slice(start,end+1),count:mismatch&&start>0?1119:1118}}}}}});
- vm.runInContext(fs.readFileSync("js/cloud-load.js","utf8"),ctx);
- const res=await vm.runInContext('cloudReadAllRows("transactions","fake")',ctx);assert.equal(res.data.length,1118);assert.equal(reads,3);
- mismatch=true;await assert.rejects(vm.runInContext('cloudReadAllRows("transactions","fake")',ctx),/instable/);
+ let mismatch=false,reads=0;const rows=Array.from({length:1118},(_,i)=>({id:String(i).padStart(4,"0"),household_id:"fake"}));
+ const ctx=vm.createContext({document:{getElementById:()=>null},cloudSession:{user:{id:"fake-user"}},cloudClient:{from(table){assert.equal(table,"transactions");return {select(){return this},eq(k,v){assert.equal(v,"fake");return this},order(){return this},async range(start,end){reads++;return {data:rows.slice(start,end+1),count:mismatch&&start>0?1119:1118}}}}}});
+ vm.runInContext(fs.readFileSync("js/cloud-household.js","utf8"),ctx);
+ const res=await vm.runInContext('(activeHouseholdId="fake",cloudReadAllRows("transactions",cloudContext()))',ctx);assert.equal(res.length,1118);assert.equal(reads,3);
+ mismatch=true;await assert.rejects(vm.runInContext('(activeHouseholdId="fake",cloudReadAllRows("transactions",cloudContext()))',ctx),/incomplète ou modifiée/);
 });
+
+test("a new session epoch invalidates approvals even for the same actor and household",async()=>{const f=fixture(),snapshot=await f.api.readRules();f.changeEpoch();await assert.rejects(f.api.submit([op],snapshot));await assert.rejects(f.api.writeRules(snapshot,{}));assert.equal(f.requests.length,0);});

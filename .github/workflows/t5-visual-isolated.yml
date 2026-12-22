@@ -1,0 +1,50 @@
+name: T5 — Recette visuelle et PWA
+
+on:
+  push:
+    branches: [work/v3.1-finalisation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    name: Visual demo (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright matching the browser image
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.55.0
+      - name: Exercise the isolated demo
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --test scripts/polish-demo-browser.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          VISUAL_OUT: ${{ runner.temp }}/polish-visual
+          HOME: /root
+      - name: PWA local-only and keyboard accessibility
+        if: success() || failure()
+        run: node --test scripts/t5-recipe/pwa.test.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          HOME: /root
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t5-${{ matrix.browser }}-screenshots
+          path: ${{ runner.temp }}/polish-visual
+          if-no-files-found: warn

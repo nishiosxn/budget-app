@@ -1,0 +1,118 @@
+name: T5 — Lighthouse isolé
+
+on:
+  push:
+    branches: [work/v3.1-finalisation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build and compare both isolated demos
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=5ef201fe8d3c703b4b99531d6dbab7e09b5b99c6
+          work="$RUNNER_TEMP/polish-performance"
+          mkdir -p "$work"/{before,after,reports}
+          git worktree add --detach "$work/source-before" "$baseline"
+          # The CLI of the pinned RC2 ignores its second argument. Invoke the exported
+          # builder explicitly, so both versions use the actual loopback origin.
+          (cd "$work/source-before" && node --input-type=module -e 'import {build} from "./scripts/prepare-polish-demo.mjs";console.log(build(process.argv[1],process.argv[2]))' "$work/before/demo" http://127.0.0.1:8767/demo/app/)
+          node --input-type=module -e 'import {build} from "./scripts/prepare-polish-demo.mjs";console.log(build(process.argv[1],process.argv[2]))' "$work/after/demo" http://127.0.0.1:8768/demo/app/
+          node --input-type=module - "$work" <<'JS'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import assert from "node:assert/strict";
+          for(const version of ["before","after"]){
+            const dir=process.argv[2]+"/"+version+"/demo/app/";
+            const html=readFileSync(dir+"index.html","utf8");
+            assert.ok(html.includes("connect-src 'none'")&&!html.includes('rel="manifest"'));
+            const source=readFileSync(dir+"demo-isolation.js","utf8");
+            const guard='if(self===top||window.origin!=="null"){';
+            assert.ok(source.includes(guard));
+            const profile='location.hostname==="127.0.0.1" && location.pathname==="/demo/app/profile.html"';
+            writeFileSync(dir+"profile-isolation.js",source.replace(guard,'if(!('+profile+')&&(self===top||window.origin!=="null")){'));
+            // The profile is served by a dedicated loopback origin containing only the
+            // sanitized fixture. CSP remains fail-closed for every external connection.
+            const base="http://127.0.0.1:"+(version==="before"?8767:8768)+"/demo/app/";
+            const local=html.replaceAll(base,"'self'");
+            assert.ok(local.includes("script-src 'self'")&&local.includes("connect-src 'none'"));
+            writeFileSync(dir+"profile-proof.js",[
+              'const verify=()=>{',
+              'const title=document.getElementById("householdTitle"),hero=document.querySelector(".balance-card");',
+              'if(title?.textContent==="Foyer fictif"&&hero&&getComputedStyle(hero).backgroundImage.startsWith("linear-gradient(")&&typeof metrics==="function"&&metrics().income>0){',
+              'performance.mark("sb-t5-rendered");return}',
+              'requestAnimationFrame(verify)};requestAnimationFrame(verify);'
+            ].join("\n"));
+            writeFileSync(dir+"profile.html",local.replace('src="demo-isolation.js"','src="profile-isolation.js"').replace("</body>",'<script src="profile-proof.js" defer></script></body>'));
+          }
+          JS
+          npm install --prefix "$work" --no-save lighthouse@12.8.2
+          python3 -m http.server 8767 --bind 127.0.0.1 --directory "$work/before" > "$work/before-server.log" 2>&1 &
+          before_pid=$!
+          python3 -m http.server 8768 --bind 127.0.0.1 --directory "$work/after" > "$work/after-server.log" 2>&1 &
+          after_pid=$!
+          trap 'kill "$before_pid" "$after_pid" 2>/dev/null || true' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:8767/demo/ >/dev/null
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:8768/demo/ >/dev/null
+          export CHROME_PATH
+          CHROME_PATH=$(command -v google-chrome)
+          for sample in 1 2 3; do
+            for entry in before:8767 after:8768; do
+              label="${entry%:*}"
+              port="${entry#*:}"
+              "$work/node_modules/.bin/lighthouse" "http://127.0.0.1:$port/demo/app/profile.html" \
+                --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility \
+                --output=json --output-path="$work/reports/$label-$sample.json" --quiet
+            done
+          done
+          node --input-type=module - "$work/reports" <<'JS' | tee "$work/reports/summary.json"
+          import {readFileSync} from "node:fs";
+          import assert from "node:assert/strict";
+          const dir=process.argv[2];
+          const summary={};
+          for(const version of ["before","after"]){
+            const samples=[1,2,3].map(i=>JSON.parse(readFileSync(dir+"/"+version+"-"+i+".json")));
+            for(const report of samples){
+              assert.equal(report.runtimeError,undefined);
+              assert.equal(report.categories.performance.score>0,true);
+              const requests=report.audits["network-requests"].details.items;
+              const assets=requests.filter(r=>r.resourceType==="Script"||r.resourceType==="Stylesheet");
+              assert.ok(assets.length>=20&&assets.every(r=>r.statusCode===200&&r.resourceSize>0),"Profile assets not loaded");
+              assert.ok(requests.every(r=>r.url.startsWith("http://127.0.0.1:")||r.url.startsWith("data:")),"External profile request");
+              assert.ok(report.audits["user-timings"].details.items.some(r=>r.name==="sb-t5-rendered"),"Actual rendered financial fixture not measured");
+            }
+            const metric=(get)=>samples.map(get).sort((a,b)=>a-b)[1];
+            summary[version]={
+              score:metric(r=>r.categories.performance.score),
+              accessibility:metric(r=>r.categories.accessibility.score),
+              lcpMs:metric(r=>r.audits["largest-contentful-paint"].numericValue),
+              cls:metric(r=>r.audits["cumulative-layout-shift"].numericValue),
+              tbtMs:metric(r=>r.audits["total-blocking-time"].numericValue),
+              accessibilityFailures:samples[1].categories.accessibility.auditRefs.map(x=>samples[1].audits[x.id]).filter(a=>a.score!==null&&a.score<1).map(a=>({id:a.id,selectors:a.details?.items?.map(x=>x.node?.selector).filter(Boolean).slice(0,12)||[]}))
+            };
+            for(const [key,value] of Object.entries(summary[version]))if(key!=="accessibilityFailures")assert.ok(Number.isFinite(value));
+          }
+          console.log(JSON.stringify(summary,null,2));
+          assert.ok(summary.after.score>=summary.before.score-.10,'Performance regression >10 points');
+          assert.ok(summary.after.accessibility>=summary.before.accessibility-.05,'Accessibility regression >5 points');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t5-lighthouse-comparison
+          path: ${{ runner.temp }}/polish-performance/reports/
+          if-no-files-found: warn

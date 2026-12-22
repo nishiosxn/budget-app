@@ -298,14 +298,26 @@ async function sendMagicLink(){
  }finally{cloudSendMagicLinkBtn.disabled=false}
 }
 async function cloudSignOut(){
+ const ctx=cloudContext();
+ const sameSession=()=>ctx.user&&ctx.user===cloudSession?.user?.id&&(!ctx.household||cloudContextCurrent(ctx));
  try{
-  if(typeof cloudFlushPendingSync==="function")await cloudFlushPendingSync({force:true,wait:true});
- }catch(error){console.error("Cloud signout flush",error)}
- if(typeof stopCloudRealtime==="function")stopCloudRealtime();
- cloudSyncReady=false;
- activeHouseholdId=null;
- activeMembership=null;
- await cloudClient.auth.signOut();
+  if(typeof cloudOpeningWriteInProgress!=="undefined"&&cloudOpeningWriteInProgress)throw new Error("Un solde de départ est en cours d’enregistrement.");
+  if(cloudHasPendingChanges())await cloudFlushPendingSync({wait:true});
+  if(cloudHasPendingChanges())throw new Error("Des modifications ne sont pas encore synchronisées.");
+  if(!sameSession())return;
+ }catch(error){
+  if(sameSession())setCloudStatus("Déconnexion annulée · synchronise tes modifications","error");
+  console.error("Cloud signout flush",error);
+  return;
+ }
+ setCloudGateView("loading");setCloudGateStatus("Déconnexion…");
+ let result;
+ try{result=await cloudClient.auth.signOut()}catch(error){result={error}}
+ if(result?.error){if(sameSession()){hideCloudGate();setCloudStatus("Déconnexion impossible · réessayer","error")}return}
+ if(sameSession()){
+  cloudInvalidateContext();activeHouseholdId=null;activeMembership=null;switchHouseholdCache();loadAccountOpeningBalanceRows([]);
+ }
+ if(cloudSession?.user?.id&&cloudSession.user.id!==ctx.user)return;
  if(typeof resetUserAppearance==="function")resetUserAppearance();
 }
 async function initCloudAuth(){
@@ -340,7 +352,9 @@ async function initCloudAuth(){
 
  cloudAuthSubscription?.unsubscribe?.();
  const {data:listener}=cloudClient.auth.onAuthStateChange((event,session)=>{
+  const oldUser=cloudSession?.user?.id;
   cloudSession=session||null;
+  if(oldUser&&oldUser!==cloudSession?.user?.id){cloudInvalidateContext();activeHouseholdId=null;activeMembership=null;switchHouseholdCache();loadAccountOpeningBalanceRows([])}
   if(typeof loadUserAppearanceFromSession==="function"){
    if(cloudSession)loadUserAppearanceFromSession(cloudSession);
    else if(typeof resetUserAppearance==="function")resetUserAppearance();
@@ -352,8 +366,7 @@ async function initCloudAuth(){
    return;
   }
   if(event==="SIGNED_OUT"){
-   if(typeof stopCloudRealtime==="function")stopCloudRealtime();
-   cloudSyncReady=false;
+   cloudInvalidateContext();
    activeHouseholdId=null;
    activeMembership=null;
    setCloudGateView("login");

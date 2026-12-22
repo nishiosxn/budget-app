@@ -7,12 +7,12 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Budget" />
+  <meta name="apple-mobile-web-app-title" content="Smart Budget" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <title>Budget foyer</title>
+  <title>Smart Budget</title>
   <link rel="stylesheet" href="css/style.css?v=20261006-v27a" />
   <link rel="stylesheet" href="css/mobile-ui.css?v=20261116-v28a" />
   <link rel="stylesheet" href="css/history-filters.css?v=20261117-ios-focus" />
@@ -213,7 +213,7 @@
         <div id="settingsAppearancePicker"></div>
         <button id="saveAppearanceBtn" class="btn btn-income" type="button">Enregistrer l’apparence</button>
       </div>
-      </section><section class="card polish-setting-panel" data-polish-panel="assistant" hidden><h3>Smart Assistant</h3><label class="polish-option"><span>Afficher dans la vue d'ensemble</span><input id="polishAssistantEnabled" type="checkbox" checked></label><p>Maquette : commandes locales fictives et validation manuelle. Aucun service IA externe.</p></section><section class="card polish-setting-panel" data-polish-panel="backup" hidden><h3>Sauvegarde des données</h3><p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
+      </section><section class="card polish-setting-panel" data-polish-panel="assistant" hidden><h3>Smart Assistant</h3><label class="polish-option"><span>Afficher dans la vue d'ensemble</span><input id="polishAssistantEnabled" type="checkbox" checked></label><p>Analyse locale gratuite et validation manuelle obligatoire.</p><label class="polish-option"><span>Suggestions Gemma sur cet appareil (optionnel)</span><input id="polishGemmaEnabled" type="checkbox"></label><p>Le modèle local doit être installé. En cas d’indisponibilité, l’analyse locale reste active. La dictée peut utiliser le service de reconnaissance du navigateur.</p></section><section class="card polish-setting-panel" data-polish-panel="backup" hidden><h3>Sauvegarde des données</h3><p class="settings-copy">Les données actives sont chargées depuis Supabase et synchronisées en continu. Aucun mode hors ligne n’est utilisé. Si un envoi échoue, le bouton de relance près de l’état de synchronisation renvoie toute la session vers le cloud.</p>
       <div id="cloudConflictCard" class="cloud-conflict-card" hidden>
         <div>
           <strong>Conflit de synchronisation</strong>
@@ -230,7 +230,7 @@
         <button id="importBtn" class="btn btn-ghost" type="button">Importer une sauvegarde</button>
         <input id="importFile" type="file" accept="application/json,.json" hidden>
       </div>
-      <div class="settings-copy-note">Les anciennes versions locales restent importables uniquement comme source de migration ; elles ne servent plus de cache de travail.</div>
+      <div class="settings-copy-note">Les sauvegardes peuvent être vérifiées sans modifier le foyer cloud. La restauration et la réinitialisation cloud sont suspendues jusqu’à validation de la procédure atomique.</div>
       <div class="settings-danger"><button id="resetBtn" class="btn btn-danger-soft" type="button">Réinitialiser les données</button></div>
       <div class="settings-version">V3.1 <span>RC2 · Synchronisation cloud directe</span></div>
 </section></div></div></section>
@@ -407,30 +407,30 @@
 <script src="js/calculations.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/ui.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/history-filters.js?v=20261116-v29a" defer></script>
-<script src="js/categories.js?v=rc2-local-reset" defer></script>
-<script src="js/transactions.js?v=rc2-forms-final" defer></script>
-<script src="js/settings.js?v=20261006-v27c" defer></script>
+<script src="js/categories.js?v=v31-t4-1" defer></script>
+<script src="js/transactions.js?v=v31-t4-1" defer></script>
+<script src="js/settings.js?v=v31-t5-1" defer></script>
 <script src="js/tracking.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" defer></script>
 <script src="js/supabase-config.js" defer></script>
-<script src="js/supabase-client.js?v=v31-atomic" defer></script>
+<script src="js/supabase-client.js?v=v31-t5-1" defer></script>
 <script src="js/motion.js?v=rc2-motion" defer></script>
-  <script src="js/auth.js?v=20261117-v30c" defer></script>
-<script src="js/cloud-household.js?v=20261006-v27a" defer></script>
-<script src="js/account-balances.js" defer></script>
+  <script src="js/auth.js?v=v31-t1-1" defer></script>
+<script src="js/cloud-household.js?v=v31-t4-1" defer></script>
+<script src="js/account-balances.js?v=v31-t5-1" defer></script>
 <script src="js/cloud-state-core.js?v=20261116-v281" defer></script>
-<script src="js/cloud-load.js?v=v31-atomic" defer></script>
-<script src="js/cloud-save.js?v=20261116-v281" defer></script>
-<script src="js/cloud-sync-v25.js?v=v31-atomic" defer></script>
-<script src="js/cloud-realtime.js" defer></script>
+<script src="js/cloud-load.js?v=v31-t1-1" defer></script>
+<script src="js/cloud-save.js?v=v31-t1-1" defer></script>
+<script src="js/cloud-sync-v25.js?v=v31-t1-1" defer></script>
+<script src="js/cloud-realtime.js?v=v31-t1-1" defer></script>
 <script src="js/setup-builder.js?v=20261006-v27c" defer></script>
 <script src="js/pwa.js" defer></script>
 <script src="js/category-distribution.js?v=rc2-unslop-final-1" defer></script>
 <script src="js/category-pointer.js?v=9" defer></script>
 <script src="js/polish.js?v=rc2-unslop-final-1" defer></script>
-<script src="js/assistant-cloud-v31.js?v=v31-atomic" defer></script>
-<script src="js/assistant-polish-ui.js?v=v31-atomic" defer></script>
+<script src="js/assistant-cloud-v31.js?v=v31-atomic-2" defer></script>
+<script src="js/assistant-polish-ui.js?v=v31-atomic-2" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/mobile-ui.js?v=20261116-v28a" defer></script>
 </body>

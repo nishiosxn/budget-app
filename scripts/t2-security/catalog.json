@@ -1,0 +1,2759 @@
+{
+  "tables": [
+    {
+      "name": "account_opening_balances",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "month",
+          "type": "date",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_slot",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric",
+          "default": "0",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "admin_audit_log",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": "a",
+          "generated": ""
+        },
+        {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "target_user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "target_household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "app_admins",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "budgets",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "month",
+          "type": "date",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "planned_amount",
+          "type": "numeric(12,2)",
+          "default": "0",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "default": "'forward'::text",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_slot",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "categories",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "legacy_id",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "type",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "group_name",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_saving",
+          "type": "boolean",
+          "default": "false",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_from",
+          "type": "date",
+          "default": "(date_trunc('month'::text, (CURRENT_DATE)::timestamp with time zone))::date",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "sort_order",
+          "type": "integer",
+          "default": "0",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_slot",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "excluded_months",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_custom",
+          "type": "boolean",
+          "default": "false",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "household_invites",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "slot",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "default": "(now() + '7 days'::interval)",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "accepted_by",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "household_members",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "default": "'member'::text",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "slot",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "households",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "person_b_label",
+          "type": "text",
+          "default": "'Personne 1'::text",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "person_a_label",
+          "type": "text",
+          "default": "'Personne 2'::text",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "household_mode",
+          "type": "text",
+          "default": "'couple'::text",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "recurrences",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(12,2)",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "start_month",
+          "type": "date",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "end_month",
+          "type": "date",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "excluded_months",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "overrides",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "legacy_id",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_slot",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "start_day",
+          "type": "smallint",
+          "default": "1",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "smart_assistant_pilot_batch_receipts",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "request_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "payload_hash",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "result",
+          "type": "jsonb",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    },
+    {
+      "name": "transactions",
+      "rls": true,
+      "force": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "household_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "category_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "legacy_id",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(12,2)",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "transaction_date",
+          "type": "date",
+          "default": null,
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "recurrence_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_adjustment",
+          "type": "boolean",
+          "default": "false",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "adjustment_label",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "owner_slot",
+          "type": "text",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "notnull": true,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "notnull": false,
+          "identity": "",
+          "generated": ""
+        }
+      ]
+    }
+  ],
+  "indexes": [
+    {
+      "name": "admin_audit_log_actor_user_idx",
+      "table": "admin_audit_log",
+      "definition": "CREATE INDEX admin_audit_log_actor_user_idx ON public.admin_audit_log USING btree (actor_user_id)"
+    },
+    {
+      "name": "admin_audit_log_target_household_idx",
+      "table": "admin_audit_log",
+      "definition": "CREATE INDEX admin_audit_log_target_household_idx ON public.admin_audit_log USING btree (target_household_id)"
+    },
+    {
+      "name": "admin_audit_log_target_user_idx",
+      "table": "admin_audit_log",
+      "definition": "CREATE INDEX admin_audit_log_target_user_idx ON public.admin_audit_log USING btree (target_user_id)"
+    },
+    {
+      "name": "app_admins_created_by_idx",
+      "table": "app_admins",
+      "definition": "CREATE INDEX app_admins_created_by_idx ON public.app_admins USING btree (created_by)"
+    },
+    {
+      "name": "budgets_category_household_idx",
+      "table": "budgets",
+      "definition": "CREATE INDEX budgets_category_household_idx ON public.budgets USING btree (category_id, household_id)"
+    },
+    {
+      "name": "budgets_household_month_idx",
+      "table": "budgets",
+      "definition": "CREATE INDEX budgets_household_month_idx ON public.budgets USING btree (household_id, month)"
+    },
+    {
+      "name": "categories_household_idx",
+      "table": "categories",
+      "definition": "CREATE INDEX categories_household_idx ON public.categories USING btree (household_id)"
+    },
+    {
+      "name": "categories_household_legacy_uidx",
+      "table": "categories",
+      "definition": "CREATE UNIQUE INDEX categories_household_legacy_uidx ON public.categories USING btree (household_id, legacy_id) WHERE (legacy_id IS NOT NULL)"
+    },
+    {
+      "name": "categories_owner_user_idx",
+      "table": "categories",
+      "definition": "CREATE INDEX categories_owner_user_idx ON public.categories USING btree (owner_user_id)"
+    },
+    {
+      "name": "household_invites_accepted_by_idx",
+      "table": "household_invites",
+      "definition": "CREATE INDEX household_invites_accepted_by_idx ON public.household_invites USING btree (accepted_by)"
+    },
+    {
+      "name": "household_invites_created_by_idx",
+      "table": "household_invites",
+      "definition": "CREATE INDEX household_invites_created_by_idx ON public.household_invites USING btree (created_by)"
+    },
+    {
+      "name": "household_invites_household_idx",
+      "table": "household_invites",
+      "definition": "CREATE INDEX household_invites_household_idx ON public.household_invites USING btree (household_id)"
+    },
+    {
+      "name": "household_invites_token_hash_unique",
+      "table": "household_invites",
+      "definition": "CREATE UNIQUE INDEX household_invites_token_hash_unique ON public.household_invites USING btree (token_hash)"
+    },
+    {
+      "name": "household_members_household_slot_unique",
+      "table": "household_members",
+      "definition": "CREATE UNIQUE INDEX household_members_household_slot_unique ON public.household_members USING btree (household_id, slot) WHERE (slot IS NOT NULL)"
+    },
+    {
+      "name": "household_members_user_idx",
+      "table": "household_members",
+      "definition": "CREATE INDEX household_members_user_idx ON public.household_members USING btree (user_id)"
+    },
+    {
+      "name": "households_created_by_idx",
+      "table": "households",
+      "definition": "CREATE INDEX households_created_by_idx ON public.households USING btree (created_by)"
+    },
+    {
+      "name": "recurrences_category_household_idx",
+      "table": "recurrences",
+      "definition": "CREATE INDEX recurrences_category_household_idx ON public.recurrences USING btree (category_id, household_id)"
+    },
+    {
+      "name": "recurrences_household_idx",
+      "table": "recurrences",
+      "definition": "CREATE INDEX recurrences_household_idx ON public.recurrences USING btree (household_id)"
+    },
+    {
+      "name": "recurrences_household_legacy_uidx",
+      "table": "recurrences",
+      "definition": "CREATE UNIQUE INDEX recurrences_household_legacy_uidx ON public.recurrences USING btree (household_id, legacy_id) WHERE (legacy_id IS NOT NULL)"
+    },
+    {
+      "name": "recurrences_owner_user_idx",
+      "table": "recurrences",
+      "definition": "CREATE INDEX recurrences_owner_user_idx ON public.recurrences USING btree (owner_user_id)"
+    },
+    {
+      "name": "transactions_category_household_idx",
+      "table": "transactions",
+      "definition": "CREATE INDEX transactions_category_household_idx ON public.transactions USING btree (category_id, household_id)"
+    },
+    {
+      "name": "transactions_household_date_idx",
+      "table": "transactions",
+      "definition": "CREATE INDEX transactions_household_date_idx ON public.transactions USING btree (household_id, transaction_date)"
+    },
+    {
+      "name": "transactions_household_legacy_uidx",
+      "table": "transactions",
+      "definition": "CREATE UNIQUE INDEX transactions_household_legacy_uidx ON public.transactions USING btree (household_id, legacy_id) WHERE (legacy_id IS NOT NULL)"
+    },
+    {
+      "name": "transactions_owner_user_idx",
+      "table": "transactions",
+      "definition": "CREATE INDEX transactions_owner_user_idx ON public.transactions USING btree (owner_user_id)"
+    },
+    {
+      "name": "transactions_recurrence_idx",
+      "table": "transactions",
+      "definition": "CREATE INDEX transactions_recurrence_idx ON public.transactions USING btree (recurrence_id)"
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "account_opening_balances",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can create account opening balances",
+      "schemaname": "public",
+      "with_check": "private.is_household_member(household_id)"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "account_opening_balances",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can delete account opening balances",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "account_opening_balances",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read account opening balances",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "account_opening_balances",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can update account opening balances",
+      "schemaname": "public",
+      "with_check": "private.is_household_member(household_id)"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "true",
+      "roles": [
+        "service_role"
+      ],
+      "tablename": "admin_audit_log",
+      "permissive": "PERMISSIVE",
+      "policyname": "service role can manage admin audit log",
+      "schemaname": "public",
+      "with_check": "true"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "true",
+      "roles": [
+        "service_role"
+      ],
+      "tablename": "app_admins",
+      "permissive": "PERMISSIVE",
+      "policyname": "service role can manage app admins",
+      "schemaname": "public",
+      "with_check": "true"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "budgets",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can create budgets",
+      "schemaname": "public",
+      "with_check": "private.is_household_member(household_id)"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "budgets",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can delete budgets",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "budgets",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read budgets",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "budgets",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can update budgets",
+      "schemaname": "public",
+      "with_check": "private.is_household_member(household_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "categories",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can create categories",
+      "schemaname": "public",
+      "with_check": "(private.is_household_member(household_id) AND ((owner_user_id IS NULL) OR private.user_is_household_member(household_id, owner_user_id)))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "categories",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can delete categories",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "categories",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read categories",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "categories",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can update categories",
+      "schemaname": "public",
+      "with_check": "(private.is_household_member(household_id) AND ((owner_user_id IS NULL) OR private.user_is_household_member(household_id, owner_user_id)))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_owner(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "household_invites",
+      "permissive": "PERMISSIVE",
+      "policyname": "owners can delete invites",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_owner(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "household_invites",
+      "permissive": "PERMISSIVE",
+      "policyname": "owners can read invites",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "household_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "creator can bootstrap owner membership",
+      "schemaname": "public",
+      "with_check": "(((user_id = ( SELECT auth.uid() AS uid)) AND (role = 'owner'::text) AND private.is_household_creator(household_id)) OR ((role = 'member'::text) AND private.is_household_owner(household_id)))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "household_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read memberships",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_household_owner(household_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "household_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "owner or self can update membership",
+      "schemaname": "public",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_household_owner(household_id))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "(private.is_household_owner(household_id) AND (user_id <> ( SELECT auth.uid() AS uid)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "household_members",
+      "permissive": "PERMISSIVE",
+      "policyname": "owners can remove members",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "households",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read household",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_owner(id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "households",
+      "permissive": "PERMISSIVE",
+      "policyname": "owners can delete household",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.is_household_owner(id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "households",
+      "permissive": "PERMISSIVE",
+      "policyname": "owners can update household",
+      "schemaname": "public",
+      "with_check": "private.is_household_owner(id)"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "households",
+      "permissive": "PERMISSIVE",
+      "policyname": "users can create household",
+      "schemaname": "public",
+      "with_check": "(created_by = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "recurrences",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can create recurrences",
+      "schemaname": "public",
+      "with_check": "(private.is_household_member(household_id) AND ((owner_user_id IS NULL) OR private.user_is_household_member(household_id, owner_user_id)))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "recurrences",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can delete recurrences",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "recurrences",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read recurrences",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "recurrences",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can update recurrences",
+      "schemaname": "public",
+      "with_check": "(private.is_household_member(household_id) AND ((owner_user_id IS NULL) OR private.user_is_household_member(household_id, owner_user_id)))"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "transactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can create transactions",
+      "schemaname": "public",
+      "with_check": "(private.is_household_member(household_id) AND ((owner_user_id IS NULL) OR private.user_is_household_member(household_id, owner_user_id)))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "transactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can delete transactions",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "transactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can read transactions",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "private.is_household_member(household_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "transactions",
+      "permissive": "PERMISSIVE",
+      "policyname": "members can update transactions",
+      "schemaname": "public",
+      "with_check": "(private.is_household_member(household_id) AND ((owner_user_id IS NULL) OR private.user_is_household_member(household_id, owner_user_id)))"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "incident_20261116_maintenance_lock",
+      "table": "account_opening_balances",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER incident_20261116_maintenance_lock BEFORE INSERT OR DELETE OR UPDATE ON public.account_opening_balances FOR EACH ROW EXECUTE FUNCTION incident_backup_20261116.freeze_financial_writes()"
+    },
+    {
+      "name": "budgets_updated_at",
+      "table": "budgets",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER budgets_updated_at BEFORE UPDATE ON public.budgets FOR EACH ROW EXECUTE FUNCTION private.set_updated_at()"
+    },
+    {
+      "name": "incident_20261116_maintenance_lock",
+      "table": "budgets",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER incident_20261116_maintenance_lock BEFORE INSERT OR DELETE OR UPDATE ON public.budgets FOR EACH ROW EXECUTE FUNCTION incident_backup_20261116.freeze_financial_writes()"
+    },
+    {
+      "name": "categories_updated_at",
+      "table": "categories",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER categories_updated_at BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION private.set_updated_at()"
+    },
+    {
+      "name": "incident_20261116_maintenance_lock",
+      "table": "categories",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER incident_20261116_maintenance_lock BEFORE INSERT OR DELETE OR UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION incident_backup_20261116.freeze_financial_writes()"
+    },
+    {
+      "name": "household_members_limit_two",
+      "table": "household_members",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER household_members_limit_two BEFORE INSERT ON public.household_members FOR EACH ROW EXECUTE FUNCTION private.enforce_household_member_limit()"
+    },
+    {
+      "name": "households_updated_at",
+      "table": "households",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER households_updated_at BEFORE UPDATE ON public.households FOR EACH ROW EXECUTE FUNCTION private.set_updated_at()"
+    },
+    {
+      "name": "incident_20261116_maintenance_lock",
+      "table": "households",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER incident_20261116_maintenance_lock BEFORE INSERT OR DELETE OR UPDATE ON public.households FOR EACH ROW EXECUTE FUNCTION incident_backup_20261116.freeze_financial_writes()"
+    },
+    {
+      "name": "incident_20261116_maintenance_lock",
+      "table": "recurrences",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER incident_20261116_maintenance_lock BEFORE INSERT OR DELETE OR UPDATE ON public.recurrences FOR EACH ROW EXECUTE FUNCTION incident_backup_20261116.freeze_financial_writes()"
+    },
+    {
+      "name": "recurrences_updated_at",
+      "table": "recurrences",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER recurrences_updated_at BEFORE UPDATE ON public.recurrences FOR EACH ROW EXECUTE FUNCTION private.set_updated_at()"
+    },
+    {
+      "name": "incident_20261116_maintenance_lock",
+      "table": "transactions",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER incident_20261116_maintenance_lock BEFORE INSERT OR DELETE OR UPDATE ON public.transactions FOR EACH ROW EXECUTE FUNCTION incident_backup_20261116.freeze_financial_writes()"
+    },
+    {
+      "name": "transactions_updated_at",
+      "table": "transactions",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER transactions_updated_at BEFORE UPDATE ON public.transactions FOR EACH ROW EXECUTE FUNCTION private.set_updated_at()"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "account_opening_balances_household_id_fkey",
+      "type": "f",
+      "table": "account_opening_balances",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "account_opening_balances_month_check",
+      "type": "c",
+      "table": "account_opening_balances",
+      "definition": "CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date))"
+    },
+    {
+      "name": "account_opening_balances_owner_slot_check",
+      "type": "c",
+      "table": "account_opening_balances",
+      "definition": "CHECK ((owner_slot = ANY (ARRAY['B'::text, 'A'::text])))"
+    },
+    {
+      "name": "account_opening_balances_pkey",
+      "type": "p",
+      "table": "account_opening_balances",
+      "definition": "PRIMARY KEY (household_id, month, owner_slot)"
+    },
+    {
+      "name": "admin_audit_log_action_check",
+      "type": "c",
+      "table": "admin_audit_log",
+      "definition": "CHECK (((char_length(action) >= 1) AND (char_length(action) <= 80)))"
+    },
+    {
+      "name": "admin_audit_log_actor_user_id_fkey",
+      "type": "f",
+      "table": "admin_audit_log",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "admin_audit_log_pkey",
+      "type": "p",
+      "table": "admin_audit_log",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "admin_audit_log_target_household_id_fkey",
+      "type": "f",
+      "table": "admin_audit_log",
+      "definition": "FOREIGN KEY (target_household_id) REFERENCES households(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "admin_audit_log_target_user_id_fkey",
+      "type": "f",
+      "table": "admin_audit_log",
+      "definition": "FOREIGN KEY (target_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "app_admins_created_by_fkey",
+      "type": "f",
+      "table": "app_admins",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "app_admins_pkey",
+      "type": "p",
+      "table": "app_admins",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "app_admins_user_id_fkey",
+      "type": "f",
+      "table": "app_admins",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "budgets_category_id_household_id_fkey",
+      "type": "f",
+      "table": "budgets",
+      "definition": "FOREIGN KEY (category_id, household_id) REFERENCES categories(id, household_id) ON DELETE CASCADE"
+    },
+    {
+      "name": "budgets_household_id_category_id_month_key",
+      "type": "u",
+      "table": "budgets",
+      "definition": "UNIQUE (household_id, category_id, month)"
+    },
+    {
+      "name": "budgets_household_id_fkey",
+      "type": "f",
+      "table": "budgets",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "budgets_month_check",
+      "type": "c",
+      "table": "budgets",
+      "definition": "CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date))"
+    },
+    {
+      "name": "budgets_owner_slot_check",
+      "type": "c",
+      "table": "budgets",
+      "definition": "CHECK (((owner_slot IS NULL) OR (owner_slot = ANY (ARRAY['B'::text, 'A'::text]))))"
+    },
+    {
+      "name": "budgets_pkey",
+      "type": "p",
+      "table": "budgets",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "budgets_planned_amount_check",
+      "type": "c",
+      "table": "budgets",
+      "definition": "CHECK ((planned_amount >= (0)::numeric))"
+    },
+    {
+      "name": "budgets_scope_check",
+      "type": "c",
+      "table": "budgets",
+      "definition": "CHECK ((scope = ANY (ARRAY['month'::text, 'forward'::text])))"
+    },
+    {
+      "name": "categories_created_from_check",
+      "type": "c",
+      "table": "categories",
+      "definition": "CHECK ((created_from = (date_trunc('month'::text, (created_from)::timestamp with time zone))::date))"
+    },
+    {
+      "name": "categories_household_id_fkey",
+      "type": "f",
+      "table": "categories",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "categories_id_household_id_key",
+      "type": "u",
+      "table": "categories",
+      "definition": "UNIQUE (id, household_id)"
+    },
+    {
+      "name": "categories_name_check",
+      "type": "c",
+      "table": "categories",
+      "definition": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100)))"
+    },
+    {
+      "name": "categories_owner_slot_check",
+      "type": "c",
+      "table": "categories",
+      "definition": "CHECK (((owner_slot IS NULL) OR (owner_slot = ANY (ARRAY['B'::text, 'A'::text]))))"
+    },
+    {
+      "name": "categories_owner_user_id_fkey",
+      "type": "f",
+      "table": "categories",
+      "definition": "FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "categories_pkey",
+      "type": "p",
+      "table": "categories",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "categories_type_check",
+      "type": "c",
+      "table": "categories",
+      "definition": "CHECK ((type = ANY (ARRAY['income'::text, 'expense'::text])))"
+    },
+    {
+      "name": "household_invites_accepted_by_fkey",
+      "type": "f",
+      "table": "household_invites",
+      "definition": "FOREIGN KEY (accepted_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "household_invites_created_by_fkey",
+      "type": "f",
+      "table": "household_invites",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "household_invites_household_id_fkey",
+      "type": "f",
+      "table": "household_invites",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "household_invites_pkey",
+      "type": "p",
+      "table": "household_invites",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "household_invites_slot_check",
+      "type": "c",
+      "table": "household_invites",
+      "definition": "CHECK ((slot = ANY (ARRAY['B'::text, 'A'::text])))"
+    },
+    {
+      "name": "household_invites_token_hash_format",
+      "type": "c",
+      "table": "household_invites",
+      "definition": "CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))"
+    },
+    {
+      "name": "household_members_display_name_check",
+      "type": "c",
+      "table": "household_members",
+      "definition": "CHECK (((char_length(display_name) >= 1) AND (char_length(display_name) <= 60)))"
+    },
+    {
+      "name": "household_members_household_id_fkey",
+      "type": "f",
+      "table": "household_members",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "household_members_pkey",
+      "type": "p",
+      "table": "household_members",
+      "definition": "PRIMARY KEY (household_id, user_id)"
+    },
+    {
+      "name": "household_members_role_check",
+      "type": "c",
+      "table": "household_members",
+      "definition": "CHECK ((role = ANY (ARRAY['owner'::text, 'member'::text])))"
+    },
+    {
+      "name": "household_members_slot_check",
+      "type": "c",
+      "table": "household_members",
+      "definition": "CHECK (((slot IS NULL) OR (slot = ANY (ARRAY['B'::text, 'A'::text]))))"
+    },
+    {
+      "name": "household_members_user_id_fkey",
+      "type": "f",
+      "table": "household_members",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "households_created_by_fkey",
+      "type": "f",
+      "table": "households",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "households_household_mode_check",
+      "type": "c",
+      "table": "households",
+      "definition": "CHECK ((household_mode = ANY (ARRAY['solo'::text, 'couple'::text])))"
+    },
+    {
+      "name": "households_name_check",
+      "type": "c",
+      "table": "households",
+      "definition": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 80)))"
+    },
+    {
+      "name": "households_pkey",
+      "type": "p",
+      "table": "households",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "recurrences_category_id_household_id_fkey",
+      "type": "f",
+      "table": "recurrences",
+      "definition": "FOREIGN KEY (category_id, household_id) REFERENCES categories(id, household_id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "recurrences_check",
+      "type": "c",
+      "table": "recurrences",
+      "definition": "CHECK (((end_month IS NULL) OR (end_month >= start_month)))"
+    },
+    {
+      "name": "recurrences_end_month_check",
+      "type": "c",
+      "table": "recurrences",
+      "definition": "CHECK (((end_month IS NULL) OR (end_month = (date_trunc('month'::text, (end_month)::timestamp with time zone))::date)))"
+    },
+    {
+      "name": "recurrences_household_id_fkey",
+      "type": "f",
+      "table": "recurrences",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "recurrences_id_household_id_key",
+      "type": "u",
+      "table": "recurrences",
+      "definition": "UNIQUE (id, household_id)"
+    },
+    {
+      "name": "recurrences_owner_slot_check",
+      "type": "c",
+      "table": "recurrences",
+      "definition": "CHECK (((owner_slot IS NULL) OR (owner_slot = ANY (ARRAY['B'::text, 'A'::text]))))"
+    },
+    {
+      "name": "recurrences_owner_user_id_fkey",
+      "type": "f",
+      "table": "recurrences",
+      "definition": "FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "recurrences_pkey",
+      "type": "p",
+      "table": "recurrences",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "recurrences_start_day_check",
+      "type": "c",
+      "table": "recurrences",
+      "definition": "CHECK (((start_day >= 1) AND (start_day <= 31)))"
+    },
+    {
+      "name": "recurrences_start_month_check",
+      "type": "c",
+      "table": "recurrences",
+      "definition": "CHECK ((start_month = (date_trunc('month'::text, (start_month)::timestamp with time zone))::date))"
+    },
+    {
+      "name": "smart_assistant_pilot_batch_receipts_household_id_fkey",
+      "type": "f",
+      "table": "smart_assistant_pilot_batch_receipts",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "smart_assistant_pilot_batch_receipts_pkey",
+      "type": "p",
+      "table": "smart_assistant_pilot_batch_receipts",
+      "definition": "PRIMARY KEY (household_id, request_id)"
+    },
+    {
+      "name": "transactions_category_id_household_id_fkey",
+      "type": "f",
+      "table": "transactions",
+      "definition": "FOREIGN KEY (category_id, household_id) REFERENCES categories(id, household_id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "transactions_household_id_fkey",
+      "type": "f",
+      "table": "transactions",
+      "definition": "FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "transactions_owner_slot_check",
+      "type": "c",
+      "table": "transactions",
+      "definition": "CHECK (((owner_slot IS NULL) OR (owner_slot = ANY (ARRAY['B'::text, 'A'::text]))))"
+    },
+    {
+      "name": "transactions_owner_user_id_fkey",
+      "type": "f",
+      "table": "transactions",
+      "definition": "FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "transactions_pkey",
+      "type": "p",
+      "table": "transactions",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "transactions_recurrence_id_fkey",
+      "type": "f",
+      "table": "transactions",
+      "definition": "FOREIGN KEY (recurrence_id) REFERENCES recurrences(id) ON DELETE SET NULL"
+    }
+  ],
+  "publication": [
+    "account_opening_balances",
+    "budgets",
+    "categories",
+    "household_members",
+    "households",
+    "recurrences",
+    "transactions"
+  ],
+  "table_grants": [
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "account_opening_balances",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "account_opening_balances",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "account_opening_balances",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "account_opening_balances",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "admin_audit_log",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "admin_audit_log",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "admin_audit_log",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "admin_audit_log",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "admin_audit_log",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "app_admins",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "app_admins",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "app_admins",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "app_admins",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "budgets",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "budgets",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "budgets",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "budgets",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "categories",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "categories",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "categories",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "categories",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "household_invites",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "household_invites",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_invites",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_invites",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_invites",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_invites",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "household_members",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_members",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_members",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_members",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "household_members",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "households",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "households",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "households",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "households",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "households",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "households",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "households",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "recurrences",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "recurrences",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "recurrences",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "recurrences",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "smart_assistant_pilot_batch_receipts",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "smart_assistant_pilot_batch_receipts",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "smart_assistant_pilot_batch_receipts",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "smart_assistant_pilot_batch_receipts",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "smart_assistant_pilot_batch_receipts",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "transactions",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "transactions",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "transactions",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "table_name": "transactions",
+      "privilege_type": "TRUNCATE"
+    }
+  ],
+  "column_grants": [
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "column_name": "archived_at",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "column_name": "owner_slot",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "column_name": "planned_amount",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "budgets",
+      "column_name": "scope",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "archived_at",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "excluded_months",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "group_name",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "is_custom",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "is_saving",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "name",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "owner_slot",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "owner_user_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "categories",
+      "column_name": "sort_order",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "households",
+      "column_name": "household_mode",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "households",
+      "column_name": "name",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "households",
+      "column_name": "person_a_label",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "households",
+      "column_name": "person_b_label",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "amount",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "archived_at",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "category_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "end_month",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "excluded_months",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "label",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "legacy_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "metadata",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "overrides",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "owner_slot",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "owner_user_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "start_day",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "recurrences",
+      "column_name": "start_month",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "adjustment_label",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "amount",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "archived_at",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "category_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "is_adjustment",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "label",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "metadata",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "owner_slot",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "owner_user_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "recurrence_id",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "table_name": "transactions",
+      "column_name": "transaction_date",
+      "privilege_type": "UPDATE"
+    }
+  ],
+  "schema_grants": [
+    {
+      "role": "anon",
+      "usage": false,
+      "schema": "private"
+    },
+    {
+      "role": "anon",
+      "usage": false,
+      "schema": "incident_backup_20261116"
+    },
+    {
+      "role": "authenticated",
+      "usage": true,
+      "schema": "private"
+    },
+    {
+      "role": "authenticated",
+      "usage": false,
+      "schema": "incident_backup_20261116"
+    },
+    {
+      "role": "service_role",
+      "usage": false,
+      "schema": "private"
+    },
+    {
+      "role": "service_role",
+      "usage": false,
+      "schema": "incident_backup_20261116"
+    }
+  ],
+  "functions": [
+    {
+      "schema": "incident_backup_20261116",
+      "name": "freeze_financial_writes",
+      "args": "",
+      "definer": false,
+      "config": null,
+      "anon": true,
+      "authenticated": true,
+      "service_role": true,
+      "public": true,
+      "definition": "CREATE OR REPLACE FUNCTION incident_backup_20261116.freeze_financial_writes()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\ndeclare\n v_headers text;\n v_client_version text;\nbegin\n if current_user in ('authenticated','anon') then\n  v_headers:=current_setting('request.headers',true);\n  if v_headers is not null and v_headers<>'' then\n   begin\n    v_client_version:=(v_headers::jsonb)->>'x-smart-budget-sync-version';\n   exception when others then\n    v_client_version:=null;\n   end;\n  end if;\n  if v_client_version is distinct from '20261116-hf1' then\n   raise exception 'Smart Budget : version obsolète bloquée pour protéger les données restaurées. Rechargez la version officielle.' using errcode='P0001';\n  end if;\n end if;\n if TG_OP='DELETE' then return OLD; end if;\n return NEW;\nend;\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "enforce_household_member_limit",
+      "args": "",
+      "definer": false,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": true,
+      "authenticated": true,
+      "service_role": true,
+      "public": true,
+      "definition": "CREATE OR REPLACE FUNCTION private.enforce_household_member_limit()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n  if (select count(*) from public.household_members where household_id = new.household_id) >= 2 then\n    raise exception 'Household already has two members';\n  end if;\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "grant_app_admin_by_email",
+      "args": "p_email text",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION private.grant_app_admin_by_email(p_email text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid;\nbegin\n  select id into v_user\n  from auth.users\n  where lower(email) = lower(trim(p_email))\n  limit 1;\n\n  if v_user is null then\n    raise exception 'No account exists for this email';\n  end if;\n\n  insert into public.app_admins(user_id)\n  values (v_user)\n  on conflict (user_id) do nothing;\n\n  return v_user;\nend;\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "is_household_creator",
+      "args": "p_household_id uuid",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION private.is_household_creator(p_household_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.households h\r\n    where h.id = p_household_id\r\n      and h.created_by = (select auth.uid())\r\n  );\r\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "is_household_member",
+      "args": "p_household_id uuid",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION private.is_household_member(p_household_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.household_members hm\r\n    where hm.household_id = p_household_id\r\n      and hm.user_id = (select auth.uid())\r\n  );\r\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "is_household_owner",
+      "args": "p_household_id uuid",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION private.is_household_owner(p_household_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.household_members hm\r\n    where hm.household_id = p_household_id\r\n      and hm.user_id = (select auth.uid())\r\n      and hm.role = 'owner'\r\n  );\r\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "set_updated_at",
+      "args": "",
+      "definer": false,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": true,
+      "authenticated": true,
+      "service_role": true,
+      "public": true,
+      "definition": "CREATE OR REPLACE FUNCTION private.set_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\r\nbegin\r\n  new.updated_at = now();\r\n  return new;\r\nend;\r\n$function$\n"
+    },
+    {
+      "schema": "private",
+      "name": "user_is_household_member",
+      "args": "p_household_id uuid, p_user_id uuid",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION private.user_is_household_member(p_household_id uuid, p_user_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.household_members hm\r\n    where hm.household_id = p_household_id\r\n      and hm.user_id = p_user_id\r\n  );\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "name": "accept_household_invite",
+      "args": "p_token text, p_display_name text",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION public.accept_household_invite(p_token text, p_display_name text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_invite public.household_invites%rowtype;\nbegin\n  if v_user is null then\n    raise exception 'Authentication required';\n  end if;\n  if p_token is null or char_length(p_token) < 32 then\n    raise exception 'Invite invalid or expired';\n  end if;\n  if p_display_name is null or char_length(trim(p_display_name)) = 0 then\n    raise exception 'Display name required';\n  end if;\n\n  select * into v_invite\n  from public.household_invites\n  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')\n    and accepted_at is null\n    and expires_at > now()\n  for update;\n\n  if not found then\n    raise exception 'Invite invalid or expired';\n  end if;\n\n  if exists (\n    select 1 from public.household_members\n    where household_id = v_invite.household_id and user_id = v_user\n  ) then\n    update public.household_invites\n    set accepted_by = v_user, accepted_at = now()\n    where id = v_invite.id;\n    return v_invite.household_id;\n  end if;\n\n  if (select count(*) from public.household_members where household_id = v_invite.household_id) >= 2 then\n    raise exception 'Household already has two members';\n  end if;\n  if exists (\n    select 1 from public.household_members\n    where household_id = v_invite.household_id and slot = v_invite.slot\n  ) then\n    raise exception 'Slot already occupied';\n  end if;\n\n  insert into public.household_members(household_id, user_id, display_name, role, slot)\n  values (v_invite.household_id, v_user, left(trim(p_display_name), 60), 'member', v_invite.slot);\n\n  update public.household_invites\n  set accepted_by = v_user, accepted_at = now()\n  where id = v_invite.id;\n\n  return v_invite.household_id;\nend;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "name": "create_household",
+      "args": "p_name text, p_display_name text",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION public.create_household(p_name text, p_display_name text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_household uuid := gen_random_uuid();\nbegin\n  if v_user is null then\n    raise exception 'Authentication required';\n  end if;\n  if p_name is null or char_length(trim(p_name)) = 0 then\n    raise exception 'Household name required';\n  end if;\n  if p_display_name is null or char_length(trim(p_display_name)) = 0 then\n    raise exception 'Display name required';\n  end if;\n\n  insert into public.households(id,name,created_by)\n  values(v_household,trim(p_name),v_user);\n\n  insert into public.household_members(household_id,user_id,display_name,role,slot)\n  values(v_household,v_user,trim(p_display_name),'owner','B');\n\n  return v_household;\nend;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "name": "create_household_invite",
+      "args": "p_household_id uuid, p_slot text",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION public.create_household_invite(p_household_id uuid, p_slot text DEFAULT 'A'::text)\n RETURNS text\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_token text := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');\nbegin\n  if v_user is null then\n    raise exception 'Authentication required';\n  end if;\n  if not private.is_household_owner(p_household_id) then\n    raise exception 'Owner required';\n  end if;\n  if p_slot not in ('B', 'A') then\n    raise exception 'Invalid slot';\n  end if;\n  if (select count(*) from public.household_members where household_id = p_household_id) >= 2 then\n    raise exception 'Household already has two members';\n  end if;\n  if exists (\n    select 1 from public.household_members\n    where household_id = p_household_id and slot = p_slot\n  ) then\n    raise exception 'Slot already occupied';\n  end if;\n\n  delete from public.household_invites\n  where household_id = p_household_id\n    and slot = p_slot\n    and accepted_at is null;\n\n  insert into public.household_invites(household_id, token_hash, slot, created_by)\n  values (p_household_id, encode(extensions.digest(v_token, 'sha256'), 'hex'), p_slot, v_user);\n\n  return v_token;\nend;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "name": "ensure_personal_household",
+      "args": "p_household_name text, p_display_name text",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "public": false,
+      "definition": "CREATE OR REPLACE FUNCTION public.ensure_personal_household(p_household_name text DEFAULT 'Mon foyer'::text, p_display_name text DEFAULT 'Personne 1'::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_household uuid;\n  v_household_name text := left(coalesce(nullif(trim(p_household_name), ''), 'Mon foyer'), 80);\n  v_display_name text := left(coalesce(nullif(trim(p_display_name), ''), 'Personne 1'), 60);\nbegin\n  if v_user is null then\n    raise exception 'Authentication required';\n  end if;\n\n  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user::text, 0));\n\n  select hm.household_id into v_household\n  from public.household_members hm\n  where hm.user_id = v_user\n  order by hm.joined_at, hm.household_id\n  limit 1;\n\n  if v_household is not null then\n    return v_household;\n  end if;\n\n  v_household := gen_random_uuid();\n  insert into public.households(id, name, created_by, person_b_label, person_a_label)\n  values (v_household, v_household_name, v_user, v_display_name, 'Personne 2');\n\n  insert into public.household_members(household_id, user_id, display_name, role, slot)\n  values (v_household, v_user, v_display_name, 'owner', 'B');\n\n  return v_household;\nend;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "name": "reserve_smart_assistant_quota_v1",
+      "args": "p_units integer",
+      "definer": false,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "public": false,
+      "definition": null
+    },
+    {
+      "schema": "public",
+      "name": "rls_auto_enable",
+      "args": "",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog"
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "public": false,
+      "definition": null
+    },
+    {
+      "schema": "public",
+      "name": "smart_assistant_commit_batch_pilot_v1",
+      "args": "p_household_id uuid, p_actor_user_id uuid, p_request_id uuid, p_actions jsonb",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "public": false,
+      "definition": null
+    },
+    {
+      "schema": "public",
+      "name": "smart_assistant_create_category_pilot_v1",
+      "args": "p_household_id uuid, p_actor_user_id uuid, p_request_id uuid, p_name text, p_month date, p_budget_cents bigint",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "public": false,
+      "definition": null
+    },
+    {
+      "schema": "public",
+      "name": "smart_assistant_create_category_pilot_v2",
+      "args": "p_household_id uuid, p_actor_user_id uuid, p_request_id uuid, p_name text, p_month date, p_budget_cents bigint, p_expense_cents bigint, p_expense_date date",
+      "definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "public": false,
+      "definition": null
+    },
+    {
+      "schema": "public",
+      "name": "smart_assistant_quota_status_v1",
+      "args": "",
+      "definer": false,
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "public": false,
+      "definition": null
+    }
+  ]
+}

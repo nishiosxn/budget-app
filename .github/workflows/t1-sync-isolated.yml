@@ -1,0 +1,26 @@
+name: T1 — Synchronisation isolée
+on:
+  push:
+    branches:
+      - work/v3.1-finalisation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  t1:
+    if: github.ref == 'refs/heads/work/v3.1-finalisation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Scénarios T1 sans accès au backend
+        run: node --test scripts/t1-sync.test.mjs
+      - name: Contrôles financiers en centimes
+        run: node --test scripts/polish-finance.test.mjs
+      - name: Intégrité de l'application
+        run: node scripts/validate.mjs
