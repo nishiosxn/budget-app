@@ -303,7 +303,9 @@
   if(!command)return;
   message("Analyse locale…");
   try{
-   await Promise.all([loadScript("assistant-core"),loadScript("assistant-polish-engine"),loadScript("assistant-safety"),loadScript("assistant-review-editor"),loadScript("assistant-category-rules")]);
+   await Promise.all([loadScript("assistant-core"),loadScript("assistant-polish-engine"),loadScript("assistant-safety")]);
+   // Both review modules capture the core at evaluation time.
+   await Promise.all([loadScript("assistant-review-editor"),loadScript("assistant-category-rules")]);
    if(ticket!==generation||command!==input.value.trim())return;
    const demo=isolated(),connected=!!connectedAssistantScope(),adapter=connected?cloudAssistantV31():null;
    if(!current(snapshot)||(!demo&&!connected))return message("Ouvre un foyer synchronisé avant de préparer une opération.");

@@ -2,7 +2,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const modules=["storage","auth","cloud-household","account-balances","cloud-state-core","cloud-load","cloud-save","cloud-sync-v25","cloud-realtime"];
+const modules=["storage","auth","cloud-household","account-balances","cloud-state-core","cloud-load","cloud-save","cloud-sync-v25","cloud-realtime","assistant-cloud-v31"];
 const source=modules.map(name=>readFileSync(new URL("../js/"+name+".js",import.meta.url),"utf8")).join("\n");
 const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const pending=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve}};
@@ -63,7 +63,7 @@ function fixture({many=0,shared=null}={}){
    return {error:null,data:copy(this.shape==="single"?changed[0]||null:changed)};
   }
  }
- env.cloudClient={from:table=>new Query(table),auth:{signOut:async()=>{env.signouts++;return {error:null}}},removeChannel(){}};
+ env.cloudClient={from:table=>new Query(table),rpc:async(name,body)=>hooks.rpc?.(name,body),auth:{signOut:async()=>{env.signouts++;return {error:null}}},removeChannel(){}};
  env.document={getElementById:()=>null,addEventListener:(name,fn)=>{listeners["document:"+name]=fn}};
  env.window={addEventListener:(name,fn)=>{listeners[name]=fn}};
  env.localStorage={get length(){return storage.size},key:i=>[...storage.keys()][i],getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
@@ -81,7 +81,7 @@ function fixture({many=0,shared=null}={}){
   'setCloudStatus=(message,status)=>{env.status={message,status}};setCloudGateView=()=>{};setCloudGateStatus=()=>{};hideCloudGate=()=>{};',
   'function bind(h="h1",u="u1"){cloudInvalidateContext();cloudSession={user:{id:u}};activeHouseholdId=h;activeMembership={household_id:h,role:"owner"};cloudBoundUserId=u;state=seedState();applyCategoryState();loadAccountOpeningBalanceRows([])}',
   'bind();',
-  'return {get state(){return state},get pending(){return cloudHasPendingChanges()},get conflict(){return cloudSyncConflict},get baseline(){return cloudReadSyncBaseline()},get ready(){return cloudSyncReady},bind,context:cloudContext,async boot(){const result=await cloudLoadState({initial:true});if(!result)throw Error("Boot failed");cloudSyncReady=true;return result},load:cloudLoadState,push:cloudPushLocalStateV25,edit(fn){fn(state);saveState()},signOut:cloudSignOut,opening:writeAccountOpeningBalance,openingEdit(){return {ctx:cloudContext(),key:"2026-11|B",month:"2026-11-01",slot:"B",exists:accountOpeningBalances.has("2026-11|B"),version:accountOpeningVersions.get("2026-11|B"),amount:accountOpeningBalances.get("2026-11|B")}},refresh:scheduleCloudRealtimeReload,async selectSame(){cloudMemberships=[activeMembership];localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,activeHouseholdId);selectActiveMembership();await requestCloudBootstrap()},guard:cloudGuardedUpdate,plan:cloudBuildSyncPlan,merge:cloudMergeKnownPayload,snapshot:cloudBuildLocalSnapshot};'
+  'return {get state(){return state},get pending(){return cloudHasPendingChanges()},get conflict(){return cloudSyncConflict},get baseline(){return cloudReadSyncBaseline()},get ready(){return cloudSyncReady},bind,context:cloudContext,async boot(){const result=await cloudLoadState({initial:true});if(!result)throw Error("Boot failed");cloudSyncReady=true;return result},load:cloudLoadState,push:cloudPushLocalStateV25,edit(fn){fn(state);saveState()},signOut:cloudSignOut,opening:writeAccountOpeningBalance,openingEdit(){return {ctx:cloudContext(),key:"2026-11|B",month:"2026-11-01",slot:"B",exists:accountOpeningBalances.has("2026-11|B"),version:accountOpeningVersions.get("2026-11|B"),amount:accountOpeningBalances.get("2026-11|B")}},refresh:scheduleCloudRealtimeReload,async selectSame(){cloudMemberships=[activeMembership];localStorage.setItem(ACTIVE_HOUSEHOLD_KEY,activeHouseholdId);selectActiveMembership();await requestCloudBootstrap()},guard:cloudGuardedUpdate,plan:cloudBuildSyncPlan,merge:cloudMergeKnownPayload,snapshot:cloudBuildLocalSnapshot,assistant:cloudAssistantV31};'
  ].join("\n"))(env,copy);
  return {api,env,db,hooks,writes,reads,counter};
 }
@@ -291,4 +291,28 @@ test("a fresh opening-balance insert conflicts with another device's insert",asy
  await assert.rejects(b.api.opening(editB,222.22),e=>e.code==="CLOUD_OPENING_CONFLICT");
  const rows=a.db.account_opening_balances.filter(row=>row.household_id==="h1");
  assert.equal(rows.length,1);assert.equal(rows[0].amount,123.45);
+});
+
+
+test("atomic Assistant reconciles the actual production sync engine without re-inserting remote rows",async()=>{
+ const {api,db,hooks,writes}=fixture();await api.boot();
+ let calls=0;
+ hooks.rpc=async(name,body)=>{
+  assert.equal(body.p_household_id,"h1");
+  if(name==="smart_assistant_read_rules_v31")return {data:{status:"ok",revision:null,rules:{}}};
+  assert.equal(name,"smart_assistant_commit_batch_v31");calls++;
+  assert.equal(body.p_actions[0].categoryId,"cat-h1");
+  db.transactions.push(txn("atomic",body.p_actions[0].amountCents/100,"Fictif"));
+  // A separate device writes another movement between the RPC and read-back.
+  db.transactions.push(txn("other-device",12.34));
+  return {data:{status:"created",count:1}};
+ };
+ const assistant=api.assistant(),snapshot=await assistant.readRules();
+ const reply=await assistant.submit([{kind:"expense",categoryId:"food",owner:"B",amountCents:4321,date:"2026-11-02",label:"Fictif",frequency:"once"}],snapshot);
+ assert.deepEqual(reply,{status:"saved",count:1,synced:true});
+ assert.equal(calls,1);
+ assert.equal(api.state.transactions.find(t=>t.id==="atomic").amount,43.21);
+ assert.equal(api.state.transactions.find(t=>t.id==="other-device").amount,12.34);
+ assert.equal(writes.length,0);
+ assert.equal(api.pending,false);
 });

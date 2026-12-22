@@ -24,7 +24,7 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
 
  await selectTab("overview");
  const input=frame.locator("#polishAssistantInput"),result=frame.locator("#polishAssistantResult");
- const submit=async command=>{await input.fill(command);await frame.locator("#polishAssistantForm button[type=submit]").click();await result.locator(".pilot-op").first().waitFor()};
+ const submit=async command=>{await input.fill(command);await frame.locator("#polishAssistantForm button[type=submit]").click();try{await result.locator(".pilot-op").first().waitFor({timeout:10000})}catch(e){throw Error("Assistant: "+JSON.stringify({result:await result.innerText(),errors,messages,external}),{cause:e})}};
  const before=await inner.evaluate(()=>cloneData(state.transactions));
  for(const theme of ["light","dark"])for(const width of [390,1440]){
   await page.setViewportSize({width,height:width===390?844:960});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
