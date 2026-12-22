@@ -170,7 +170,7 @@ if(modular){
   const realtime=read("js/cloud-realtime.js");
   if(!html.includes('id="accountBalanceB"')||!html.includes('id="accountBalanceA"')||!html.includes('id="accountBalanceBackdrop"'))fail("Interface de solde de compte incomplète");
   else ok("Interface Répartition du mois basée sur les soldes de compte présente");
-  if(!cloudLoad.includes('from("account_opening_balances")')||!realtime.includes('table:"account_opening_balances"'))fail("Synchronisation des soldes d'ouverture incomplète");
+  if((!cloudLoad.includes('from("account_opening_balances")')&&!cloudLoad.includes('cloudReadAllRows("account_opening_balances",householdId)'))||!realtime.includes('table:"account_opening_balances"'))fail("Synchronisation des soldes d'ouverture incomplète");
   else ok("Chargement et Realtime des soldes d'ouverture présents");
   if(!exists("supabase/migrations/20261003121500_v2_6_account_opening_balances.sql"))fail("Migration des soldes d'ouverture absente");
   else ok("Migration V2.6 des soldes d'ouverture présente");

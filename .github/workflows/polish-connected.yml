@@ -1,6 +1,16 @@
 name: Polish isolated Supabase checks
 
 on:
+  push:
+    branches: [work/v3.1-polish]
+    paths:
+      - '.github/workflows/polish-connected.yml'
+      - 'supabase/migrations/**'
+      - 'scripts/polish-connected/**'
+      - 'js/assistant-cloud-v31.js'
+      - 'js/cloud-load.js'
+      - 'js/cloud-sync-v25.js'
+      - 'js/supabase-client.js'
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -10,7 +20,7 @@ permissions:
 
 jobs:
   synthetic:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'work/v3.1-polish'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/work/v3.1-polish' || github.head_ref == 'work/v3.1-polish'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:

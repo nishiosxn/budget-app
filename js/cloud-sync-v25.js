@@ -215,14 +215,12 @@ function cloudBuildRemoteSnapshot(rows){
 
 async function cloudFetchRemoteSyncSnapshot(){
  if(!activeHouseholdId)throw new Error("Aucun foyer actif.");
- const requests=[
-  cloudClient.from("households").select("*").eq("id",activeHouseholdId).single(),
-  cloudClient.from("categories").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("budgets").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("transactions").select("*").eq("household_id",activeHouseholdId),
-  cloudClient.from("recurrences").select("*").eq("household_id",activeHouseholdId)
- ];
- const results=await Promise.all(requests);
+ const household=activeHouseholdId,actor=cloudSession?.user?.id;
+ const results=await Promise.all([
+  cloudClient.from("households").select("*").eq("id",household).single(),
+  ...["categories","budgets","transactions","recurrences"].map(table=>cloudReadAllRows(table,household))
+ ]);
+ if(household!==activeHouseholdId||actor!==cloudSession?.user?.id)throw Error("Le foyer a changé pendant la synchronisation.");
  for(const result of results)if(result.error)throw result.error;
  return cloudBuildRemoteSnapshot({
   household:results[0].data,
@@ -400,8 +398,8 @@ async function cloudInsertRow(table,row,key){
  }
  return result.data?.[0]||null;
 }
-async function cloudFetchCategoryUuidMap(){
- const result=await cloudClient.from("categories").select("id,legacy_id").eq("household_id",activeHouseholdId);
+async function cloudFetchCategoryUuidMap(household=activeHouseholdId){
+ const result=await cloudReadAllRows("categories",household,"id,legacy_id");
  if(result.error)throw result.error;
  return new Map((result.data||[]).map(row=>[row.legacy_id||row.id,row.id]));
 }

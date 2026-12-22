@@ -1,6 +1,9 @@
 # Changelog
 
-## V3.1 — RC1 en validation
+## V3.1 — RC2 / intégration en validation
+
+- Assistant 31ao : lots de dépenses et revenus ponctuels via un RPC atomique pour les foyers seuls et partagés ; reprise idempotente et règles de catégorisation synchronisées par foyer.
+- Synchronisation : pagination des lectures cloud, refus des relectures périmées et réconciliation après confirmation serveur. Migration additive à qualifier avant publication.
 
 - Parts du foyer et totaux calculés en centimes. Le slot A reçoit le centime résiduel à parts égales.
 - Smart Assistant local relié aux formulaires de confirmation et contrôle des dates et montants signés. Les limites du périmètre figurent dans le [dossier RC1](docs/audit/V3_1_POLISH_RC1.md).

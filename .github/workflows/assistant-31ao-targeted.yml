@@ -7,6 +7,7 @@ on:
       - 'css/polish.css'
       - 'js/assistant-*.js'
       - 'scripts/polish-assistant*.mjs'
+      - 'scripts/assistant-cloud-v31.test.mjs'
   workflow_dispatch:
 concurrency:
   group: assistant-31ao-${{ github.ref }}
@@ -23,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/polish-assistant.test.mjs
+      - run: node --test scripts/polish-assistant.test.mjs scripts/assistant-cloud-v31.test.mjs
       - run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.55.0
       - run: npx playwright install --with-deps chromium
       - run: node --test scripts/polish-assistant-visual.mjs
