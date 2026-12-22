@@ -256,6 +256,7 @@
    if(ticket!==generation||command!==input.value.trim()||household!==activeHouseholdId)return;
    if(!household)return message("Ouvre un foyer avant de préparer une opération.");
    const demo=isolated(),connected=!!connectedAssistantScope(),adapter=connected?cloudAssistantV31():null;
+   if(!demo&&!connected)return message("Une session cloud synchronisée est nécessaire pour utiliser Smart Assistant.");
    if(adapter?.isBusy())return message("Un enregistrement est déjà en cours.");
    if(adapter?.hasPending())return showCloudOutcome({status:"unknown"},household);
    const current=context(),core=globalThis.SmartBudgetAssistantCore;
@@ -266,12 +267,12 @@
     let rules;
     try{rules=await adapter.readRules();}catch{
      if(ticket!==generation||household!==activeHouseholdId)return;
-     // Pre-migration compatibility: preserve the historical one-operation form,
-     // never convert a proposed atomic batch to a sequence of writes.
-     if(draft.operations.length>1)return message("Les lots sécurisés ne sont pas encore disponibles dans ce foyer.");
+     // Fail closed on missing RPC, offline or server error. A connected
+     // assistant proposal must never silently become a non-atomic write.
+     return message("Enregistrement sécurisé indisponible. Réessaie après synchronisation. Les formulaires manuels restent accessibles.");
     }
     if(ticket!==generation||household!==activeHouseholdId||command!==input.value.trim())return;
-    if(rules)return reviewBatch(draft,household,ticket,command,rules);
+    return reviewBatch(draft,household,ticket,command,rules);
    }
    const op=draft.operations?.[0],cat=op&&current.categories.find(c=>c.id===op.categoryId);
    if(op?.kind==="plan"){
