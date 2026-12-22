@@ -73,6 +73,15 @@
   const submitted=document.createElement("section");submitted.className="pilot-submitted";const submittedTitle=document.createElement("strong"),submittedText=document.createElement("p");submittedTitle.textContent="Ta demande";submittedText.textContent=command;submitted.append(submittedTitle,submittedText);result.prepend(submitted);
   const local=document.createElement("small");local.className="pilot-local-note";local.textContent=demo?"Simulation locale · 0 token IA":"Analyse locale · Enregistrement dans ton foyer · 0 token IA";result.append(local);
   const selections=[],cards=[];
+  function revealMobileActions(element){
+   if(!window.matchMedia("(max-width:40rem)").matches)return;
+   requestAnimationFrame(()=>{
+    if(!active()||!element.isConnected)return;
+    const nav=document.querySelector(".mobile-bottom-nav"),bounds=element.getBoundingClientRect();
+    const navTop=nav?.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+    if(bounds.bottom>navTop-8&&bounds.top<innerHeight*1.25)element.scrollIntoView({block:"end",behavior:"instant"});
+   });
+  }
   let ruleSnapshot=cloud,ruleBusy=false,commitBusy=false;
   const getRules=()=>demo?(personalRules.get(household)||Object.create(null)):ruleSnapshot.rules;
   async function changeRules(change,notice){
@@ -115,7 +124,7 @@
    const fillCategories=()=>{const previous=select.value;select.replaceChildren(new Option("Choisir une catégorie",""));for(const cat of core.availableCategories({...op,date:date.value,owner:owner.value},current))select.add(new Option(cat.name,cat.id));select.value=previous};
    date.addEventListener("change",fillCategories);owner.addEventListener("change",fillCategories);
    let previousCategory=select.value;
-   edit.addEventListener("click",()=>{previousCategory=select.value;label.value=op.label;money.value=editor.money(op.amountCents);date.value=op.date;owner.value=op.owner;panel.hidden=false;select.hidden=false;edit.hidden=true;refresh();label.focus()});
+   edit.addEventListener("click",()=>{previousCategory=select.value;label.value=op.label;money.value=editor.money(op.amountCents);date.value=op.date;owner.value=op.owner;panel.hidden=false;select.hidden=false;edit.hidden=true;refresh();label.focus();revealMobileActions(save)});
    const close=()=>{panel.hidden=true;select.hidden=!!select.value;edit.hidden=false;drawCards();refresh();edit.focus()};
    back.addEventListener("click",()=>{date.value=op.date;owner.value=op.owner;fillCategories();select.value=previousCategory;close()});
    save.addEventListener("click",async()=>{if(ruleBusy||commitBusy||!active())return;const checked=editor.fromFields({op,ruleKey:null},{name:label.value,detail:"",amount:money.value,date:date.value,owner:owner.value,category:"id:"+select.value,frequency:op.frequency},current);if(!checked.ok){notice.textContent=checked.error;return}const next=checked.entry.op;if(remember.checked){const key=core.normalizeCategory(next.label);if(key&&key.length<=80){save.disabled=true;const saved=await changeRules(rules=>{rules[key]="id:"+next.categoryId},notice);save.disabled=false;if(!saved||!active())return;}}Object.assign(op,next);remember.checked=false;name.textContent=op.label;amount.textContent=(op.kind==="expense"?"−":"+")+euro(op.amountCents/100);notice.textContent="";close()});
@@ -189,14 +198,7 @@
   editor.append(merchant,category,add);rulesPanel.append(heading,description,editor,status,list,clear,standard);rulesPanel.addEventListener("toggle",refreshRules);refreshRules();result.append(rulesPanel);
   // Keep the entire single-operation action row above the fixed mobile bar.
   // Do not jump past cards in multi-operation reviews or change desktop layout.
-  if(cards.length===1&&window.matchMedia("(max-width:40rem)").matches){
-   requestAnimationFrame(()=>{
-    if(!active()||!actions.isConnected)return;
-    const nav=document.querySelector(".mobile-bottom-nav"),bounds=actions.getBoundingClientRect();
-    const navTop=nav?.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
-    if(bounds.bottom>navTop-8&&bounds.top<innerHeight*1.25)actions.scrollIntoView({block:"end",behavior:"instant"});
-   });
-  }
+  if(cards.length===1)revealMobileActions(actions);
  }
  function prepare(draft,household){
   if(household!==activeHouseholdId)return message("Le foyer a changé. Relance la demande.");

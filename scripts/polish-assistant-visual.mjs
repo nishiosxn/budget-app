@@ -44,7 +44,12 @@ test("31ao targeted assistant review", {timeout:420000},async t=>{
   await snap("assistant-"+theme+"-"+width);
   await result.getByRole("button",{name:"Modifier"}).click();
   await result.locator(".pilot-operation-editor").waitFor();
-  await result.locator(".pilot-operation-editor").scrollIntoViewIfNeeded();await snap("assistant-editor-"+theme+"-"+width);
+  if(width!==390)await result.locator(".pilot-operation-editor").scrollIntoViewIfNeeded();
+  if(width===390)await inner.waitForFunction(()=>{
+   const nav=document.querySelector(".mobile-bottom-nav").getBoundingClientRect();
+   return [...document.querySelectorAll(".pilot-operation-editor:not([hidden]) button")].every(button=>{const box=button.getBoundingClientRect();return box.top>=0&&box.bottom<=nav.top});
+  });
+  await snap("assistant-editor-"+theme+"-"+width);
   assert.ok(await inner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   await result.getByRole("button",{name:"Annuler les modifications"}).click();
   await result.getByRole("button",{name:"Annuler",exact:true}).click();
