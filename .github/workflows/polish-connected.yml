@@ -45,6 +45,8 @@ jobs:
             process.stdout.write(url.href);
           ')
           psql "$db_url" -X -f scripts/polish-connected/schema.sql
+          psql "$db_url" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261222202118_v3_1_smart_assistant_atomic.sql
+          psql "$db_url" -X -v ON_ERROR_STOP=1 -f scripts/polish-connected/smart-assistant-v31.sql
           node --test scripts/polish-connected/roundtrip.mjs
       - name: Restore all fixture tables into a separate database
         env:
