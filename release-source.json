@@ -1,0 +1,6 @@
+{
+  "sourceSha": "6c567403fa9998f3e449c0266c03191a205631c5",
+  "production": true,
+  "migration": "20261222202118_v3_1_smart_assistant_atomic.sql",
+  "previousPagesSha": "486cda15bf38fc9c1b2d99af0879093062242812"
+}

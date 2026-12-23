@@ -124,12 +124,14 @@
    "fast food",
    "restauration",
    "sorties restaurant",
+   "Restaurants / sorties",
    "restauration rapide"
   ],
   "terms": [
    "mcdo",
    "mc donald s",
    "mcdonalds",
+   "mcdonald s",
    "mcdonald",
    "burger king",
    "kfc",
