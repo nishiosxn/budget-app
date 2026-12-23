@@ -1,6 +1,15 @@
 name: Validate application
 
 on:
+  push:
+    branches: [work/v3.1-polish]
+    paths:
+      - '.github/workflows/validate.yml'
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
   pull_request:
     branches:
       - main
@@ -26,5 +35,5 @@ jobs:
 
       - name: Run application audit
         run: |
-          node --test scripts/validate-docs.test.mjs scripts/cloud-sync-roundtrip.test.mjs scripts/subscriptions-overview.test.mjs scripts/backup-sql.test.mjs scripts/offsite-backup.test.mjs scripts/motion-v3.test.mjs scripts/polish-finance.test.mjs scripts/polish-assistant.test.mjs
+          node --test scripts/validate-docs.test.mjs scripts/cloud-sync-roundtrip.test.mjs scripts/subscriptions-overview.test.mjs scripts/backup-sql.test.mjs scripts/offsite-backup.test.mjs scripts/motion-v3.test.mjs scripts/polish-finance.test.mjs scripts/polish-assistant.test.mjs scripts/assistant-cloud-v31.test.mjs scripts/t3-recovery/import.test.mjs scripts/t4-assistant/safety.test.mjs scripts/t6-release/migration-ledger.test.mjs
           node scripts/validate.mjs

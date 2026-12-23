@@ -1,6 +1,16 @@
 name: Polish isolated Supabase checks
 
 on:
+  push:
+    branches: [work/v3.1-polish]
+    paths:
+      - '.github/workflows/polish-connected.yml'
+      - 'supabase/migrations/**'
+      - 'scripts/polish-connected/**'
+      - 'js/assistant-cloud-v31.js'
+      - 'js/cloud-load.js'
+      - 'js/cloud-sync-v25.js'
+      - 'js/supabase-client.js'
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -10,7 +20,11 @@ permissions:
 
 jobs:
   synthetic:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'work/v3.1-polish'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/work/v3.1-polish' || github.head_ref == 'work/v3.1-polish'
+    strategy:
+      fail-fast: false
+      matrix:
+        schema: [fixture, catalog]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -44,9 +58,19 @@ jobs:
             assert.equal(url.search+url.hash,"");
             process.stdout.write(url.href);
           ')
-          psql "$db_url" -X -f scripts/polish-connected/schema.sql
-          node --test scripts/polish-connected/roundtrip.mjs
+          if [[ "${{ matrix.schema }}" == catalog ]]; then
+            psql "$db_url" -X -v ON_ERROR_STOP=1 -f scripts/t2-security/schema.sql
+            psql "$db_url" -X -v ON_ERROR_STOP=1 -f scripts/polish-connected/catalog-bridge.sql
+          else
+            psql "$db_url" -X -f scripts/polish-connected/schema.sql
+          fi
+          psql "$db_url" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261222202118_v3_1_smart_assistant_atomic.sql
+          psql "$db_url" -X -v ON_ERROR_STOP=1 -f scripts/polish-connected/smart-assistant-v31.sql
+          if [[ "${{ matrix.schema }}" == fixture ]]; then
+            node --test scripts/polish-connected/roundtrip.mjs
+          fi
       - name: Restore all fixture tables into a separate database
+        if: matrix.schema == 'fixture'
         env:
           SB_POLISH_STACK: ${{ runner.temp }}/polish-stack/status.json
         run: node scripts/polish-connected/restore.mjs

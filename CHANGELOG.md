@@ -2,6 +2,8 @@
 
 ## V3.1 — RC2 et finalisation technique
 
+- Candidate 31ao : interface de confirmation mobile/desktop, lot de 1 à 12 dépenses/revenus ponctuels atomiques, reçu idempotent et règles partagées par foyer. Protections T1–T6 conservées ; migration hébergée non appliquée. [Contrat](docs/SMART_ASSISTANT_V31_CLOUD.md).
+
 - T5 : recette isolée, PWA clavier et identité, transition candidate et suspension du reset cloud non atomique ; [preuves](docs/T5_RECIPE.md).
 - T6 : dossier de préparation, comparaison de migrations hors ligne et recette de rollback jetable ; aucune publication ni migration autorisée. [Conditions de publication](docs/V3_1_RELEASE_RUNBOOK.md).
 

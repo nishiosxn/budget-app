@@ -1,5 +1,16 @@
 # Workstate — Budget foyer
 
+## Smart Assistant 31ao — intégration cloud V3.1
+
+- Base RC2 `8fcc651`, branche `work/v3.1-polish`. Premier commit SQL `5dd38a4` (aucune migration hébergée appliquée).
+- Lot : dépenses/revenus ponctuels (1–12), reçu atomique par foyer et requête, règles partagées à révision optimiste, adaptation de l’interface 31ao et réconciliation par le moteur V2.5. Le chargement est paginé et refuse les relectures périmées.
+- Contrats locaux fictifs : migration exécutée dans PostgreSQL WASM, tests de rollback/doublons/isolation/centimes/règles et adaptateur Node. CI connectée jetable réussie sur `6bb1bd8` ([51162289469](https://github.com/nishiosxn/budget-app/actions/runs/51162289469)), incluant courses concurrentes via PostgREST et restauration des dix tables. App integrity et contrôle 31ao verts sur `4f4d360` ; correction de défilement ciblée pour garder aussi les actions de l’éditeur au-dessus de la barre mobile.
+- Sauvegarde chiffrée `51037653918` réussie, artefact `17537788433` non expiré. Clé de récupération à conserver hors GitHub. Plan Free confirmé, base ~47,2 Mo au 22 décembre 2026 ; quotas egress et facturation GitHub non certifiés par ces métadonnées. Points de retour vérifiés `backup/v3.1-preproduction-2026-12-22-code` (215065e) et `backup/v3.1-preproduction-2026-12-22-pages` (486cda1).
+- Réconciliation avec la production `215065e` : restauration des protections T1–T6, des éditeurs sécurisés, du pilote local facultatif, du contrôle PWA et des outils historiques. Vérification du contexte (époque, utilisateur, foyer, empreinte et mois) pour les nouveaux lots. Tests unitaires locaux : 89 réussis (dont un test de réconciliation du moteur T1 par le nouvel adaptateur). CI Supabase fixture et catalogue réussie sur 98ad40d, run 51165785616 ; correction ciblée du chargement des scripts après échec navigateur.
+- Prochaine action : vérifier les nouvelles CI, la conformité du catalogue hébergé et les portes de publication. Les récurrences, budgets, épargne et catégories unitaires gardent les formulaires historiques ; les virements arbitraires entre comptes ne sont pas pris en charge.
+- [Contrat et livraison sécurisée](docs/SMART_ASSISTANT_V31_CLOUD.md).
+
+
 ## Stabilisation V3.1 Polish RC1
 
 - Base auditée `60a519b`, branche `work/v3.1-polish`, PR #58. Références de sauvegarde et procédure décrites dans le dossier RC1.

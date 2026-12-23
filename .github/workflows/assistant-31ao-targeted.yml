@@ -1,0 +1,45 @@
+name: Smart Assistant 31ao targeted validation
+on:
+  push:
+    branches: [work/v3.1-polish]
+    paths:
+      - '.github/workflows/assistant-31ao-targeted.yml'
+      - 'css/polish.css'
+      - 'js/assistant-*.js'
+      - 'js/cloud-*.js'
+      - 'index.html'
+      - 'scripts/t4-assistant/browser.test.mjs'
+      - 'scripts/polish-assistant*.mjs'
+      - 'scripts/assistant-cloud-v31.test.mjs'
+  workflow_dispatch:
+concurrency:
+  group: assistant-31ao-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  assistant:
+    if: github.ref == 'refs/heads/work/v3.1-polish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/polish-assistant.test.mjs scripts/assistant-cloud-v31.test.mjs
+      - run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --test scripts/polish-assistant-visual.mjs
+        env:
+          BROWSER: chromium
+          VISUAL_OUT: ${{ runner.temp }}/assistant-31ao
+      - run: node --test scripts/t4-assistant/browser.test.mjs
+        env:
+          BROWSER: chromium
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assistant-31ao-captures
+          path: ${{ runner.temp }}/assistant-31ao
+          retention-days: 3

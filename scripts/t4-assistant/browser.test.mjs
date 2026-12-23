@@ -32,7 +32,17 @@ test("T4 actual editor confirmation, stale state, session switch and no network"
   assert.equal(await snapshot(),before,"Opening editor must not write");
   return before;
  };
- const command=amount=>"J’ai dépensé "+amount+" € chez Lidl le 12 novembre 2026";
+ const command=amount=>"J’ai dépensé "+amount+" € chez Lidl le 12 novembre 2026 chaque mois";
+ const initialBatch=await snapshot();
+ await frame.locator("#polishAssistantInput").fill("Le 12 novembre 2026, j’ai dépensé 28 € chez Lidl");
+ await frame.locator("#polishAssistantForm button[type=submit]").click();
+ await frame.locator(".pilot-op").waitFor();
+ assert.equal(await snapshot(),initialBatch);
+ await inner.evaluate(()=>{state.transactions[0].label="Changed during batch review"});
+ const afterEdit=await snapshot();
+ await frame.getByRole("button",{name:"Enregistrer l’opération",exact:true}).click();
+ await frame.locator("#polishAssistantResult").filter({hasText:"contexte a changé"}).waitFor();
+ assert.equal(await snapshot(),afterEdit);
  const initial=await prepare(command("31,27"),"31.27");
  await frame.locator("#saveTransaction").click();
  await frame.locator("#modalBackdrop.open").waitFor({state:"detached"});

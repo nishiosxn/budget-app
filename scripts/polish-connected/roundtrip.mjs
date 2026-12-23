@@ -12,10 +12,11 @@ test("disposable Supabase: Auth, invitation, household isolation and snapshot re
  assert.ok(stack.ANON_KEY&&stack.SERVICE_ROLE_KEY&&stack.ANON_KEY!==stack.SERVICE_ROLE_KEY);
 
  async function request(path,{method="GET",token=stack.ANON_KEY,key=stack.ANON_KEY,body,
-  syncVersion="20261116-hf1"}={}){
+  syncVersion="20261116-hf1",generation="v31-t1"}={}){
   const headers={apikey:key,Authorization:"Bearer "+token,
    "Content-Type":"application/json",Prefer:"return=representation"};
   if(syncVersion)headers["x-smart-budget-sync-version"]=syncVersion;
+  if(generation)headers["x-smart-budget-client-generation"]=generation;
   const response=await fetch(origin+path,{
    method,redirect:"error",headers,
    body:body===undefined?undefined:JSON.stringify(body)
@@ -127,4 +128,26 @@ test("disposable Supabase: Auth, invitation, household isolation and snapshot re
  assert.deepEqual(updates.map(items=>items.length).sort(),[0,1]);
  const [latest]=await verified(table(partner,"transactions","?id=eq."+row.id),"read winning revision");
  assert.equal(latest.amount,updates.flat()[0].amount);
+
+ // Real PostgREST/JWT calls from two authenticated clients on the disposable stack.
+ const action=(amountCents,owner="common")=>({kind:"expense",categoryId:categoryFirst,owner,amountCents,date:"2026-11-09",label:"Assistant fictif"});
+ const batch=(session,request,actions,household=first)=>session.rpc("smart_assistant_commit_batch_v31",{p_household_id:household,p_request_id:request,p_actions:actions});
+ const requestId=randomUUID();
+ const same=await Promise.all([batch(otherDevice,requestId,[action(1234)]),batch(otherDevice,requestId,[action(1234)])]);
+ assert.deepEqual(same.map(x=>x.status).sort(),["created","same"]);
+ const racing=await Promise.all([batch(otherDevice,randomUUID(),[action(5678,"A")]),batch(partner,randomUUID(),[action(5678,"A")])]);
+ assert.deepEqual(racing.map(x=>x.status).sort(),["conflict","created"]);
+ assert.equal((await batch(partner,randomUUID(),[action(5679),action(5679)])).status,"conflict");
+ assert.equal((await batch(outsider,randomUUID(),[action(5677)])).status,"forbidden");
+ const rules=await otherDevice.rpc("smart_assistant_write_rules_v31",{p_household_id:first,p_revision:null,p_rules:{courses:categoryFirst}});
+ assert.equal(rules.status,"ok");
+ assert.deepEqual(await partner.rpc("smart_assistant_read_rules_v31",{p_household_id:first}),rules);
+ assert.equal((await outsider.rpc("smart_assistant_read_rules_v31",{p_household_id:first})).status,"forbidden");
+ const [editA,editB]=await Promise.all([otherDevice,partner].map((session,i)=>session.rpc("smart_assistant_write_rules_v31",{p_household_id:first,p_revision:rules.revision,p_rules:{["enseigne "+i]:categoryFirst}})));
+ assert.deepEqual([editA.status,editB.status].sort(),["conflict","ok"]);
+ const afterBatch=await verified(table(partner,"transactions",filter(first)),"assistant rows on other device");
+ assert.deepEqual(afterBatch.filter(row=>row.metadata?.origin==="smart-assistant-v31").map(row=>Number(row.amount)).sort((a,b)=>a-b),[12.34,56.78]);
+ const noReceiptAccess=await table(partner,"smart_assistant_v31_receipts",filter(first));
+ assert.equal(noReceiptAccess.ok,false);
+
 });

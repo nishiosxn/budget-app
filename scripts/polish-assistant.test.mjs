@@ -4,7 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const scope=vm.createContext({});
-for(const file of ["assistant-core.js","assistant-polish-engine.js"]){
+for(const file of ["assistant-core.js","assistant-polish-engine.js","assistant-category-rules.js","assistant-review-editor.js"]){
  vm.runInContext(fs.readFileSync(new URL("../js/"+file,import.meta.url),"utf8"),scope);
 }
 const context={"today":"2026-12-01","selectedMonth":"2026-11","firstMonth":"2026-09","lastMonth":"2027-12","solo":false,"actor":"B","members":{"A":"Camille","B":"Alex"},"categories":[{"id":"groceries","name":"Courses","owner":"B","kind":"expense","plannedCents":10000},{"id":"salary-b","name":"Salaire","owner":"B","kind":"income"},{"id":"saving-b","name":"Livret A","owner":"B","kind":"saving"}]};
@@ -64,4 +64,28 @@ test("category creation, budgets, income and supported savings transfer retain t
  assert.equal(operation("Ajoute un abonnement de 12 € par mois").frequency,"monthly");
  assert.equal(operation("J’ai transféré 25 € de mon compte courant vers mon livret A").kind,"saving");
  assert.equal(parse("Virement de 50 € vers mon autre compte courant").kind,"clarify");
+});
+
+test("isolated batch opt-in preserves both spoken amounts; default refuses",()=>{
+ const command="Okay J'ai dépensé dix-huit euros chez Mcdo et j'ai reçu vingt-huit euros de Léna";
+ assert.equal(parse(command).kind,"clarify");
+ const draft=scope.SmartBudgetPolishAssistant.parse(command,context,scope.SmartBudgetAssistantCore,true);
+ assert.equal(draft.kind,"draft");
+ assert.equal(draft.operations.length,2);
+ assert.equal(draft.operations[0].kind,"expense");
+ assert.equal(draft.operations[0].amountCents,1800);
+ assert.equal(draft.operations[1].kind,"income");
+ assert.equal(draft.operations[1].amountCents,2800);
+});
+test("isolated batch refuses ambiguous dates and negative amounts",()=>{
+ for(const command of ["Hier j'ai dépensé 18 euros chez Lidl et j'ai reçu 28 euros de Léna","J'ai dépensé -18 euros chez Lidl et j'ai reçu 28 euros de Léna"]){
+  assert.equal(scope.SmartBudgetPolishAssistant.parse(command,context,scope.SmartBudgetAssistantCore,true).kind,"clarify");
+ }
+});
+
+test("personal rules respect movement kind, availability and exact match",()=>{
+ const rules=scope.SmartBudgetCategoryRules,op=operation("J'ai dépensé 28 euros chez Lidl");
+ assert.equal(rules.match(op,context.categories,{"lidl":"id:groceries"}),"groceries");
+ assert.equal(rules.match(op,context.categories,{"lidl":"id:salary-b"}),null);
+ assert.equal(rules.match(op,[{...context.categories[0],hiddenMonths:[op.date.slice(0,7)]}],{"lidl":"id:groceries"}),null);
 });
