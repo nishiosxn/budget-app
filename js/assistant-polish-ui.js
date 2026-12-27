@@ -2,6 +2,31 @@
 (()=>{
  const form=document.getElementById("polishAssistantForm");
  if(!form)return;
+
+ // C.1 presentation only: retain the original form, result and listeners.
+ const floating=form.parentElement;
+ floating.classList.add("assistant-floating");
+ const launcher=document.createElement("button");
+ launcher.type="button";launcher.className="assistant-launcher";
+ launcher.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z"/></svg><span>Smart Assistant</span>';
+ launcher.setAttribute("aria-label","Ouvrir Smart Assistant");
+ launcher.setAttribute("aria-expanded","false");
+ floating.id="assistantFloatingPanel";launcher.setAttribute("aria-controls",floating.id);
+ floating.before(launcher);
+ const header=document.createElement("div");header.className="assistant-floating-header";
+ const title=document.createElement("strong");title.textContent="Smart Assistant";
+ const reduce=document.createElement("button");reduce.type="button";reduce.textContent="−";reduce.setAttribute("aria-label","Réduire Smart Assistant");
+ header.append(title,reduce);floating.prepend(header);
+ function setFloatingOpen(open){
+  floating.classList.toggle("assistant-open",open);
+  launcher.setAttribute("aria-expanded",String(open));
+  if(open)reduce.focus();else launcher.focus();
+ }
+ launcher.addEventListener("click",()=>setFloatingOpen(true));
+ reduce.addEventListener("click",()=>setFloatingOpen(false));
+ floating.addEventListener("keydown",event=>{if(event.key==="Escape"){event.stopPropagation();setFloatingOpen(false)}});
+ new MutationObserver(()=>{launcher.hidden=floating.hidden;if(floating.hidden)floating.classList.remove("assistant-open");if(floating.hidden)launcher.setAttribute("aria-expanded","false")}).observe(floating,{attributes:true,attributeFilter:["hidden"]});
+ launcher.hidden=floating.hidden;
  const input=document.getElementById("polishAssistantInput");
  const result=document.getElementById("polishAssistantResult");
  const mic=document.getElementById("polishMic");
