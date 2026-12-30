@@ -17,15 +17,18 @@
  const title=document.createElement("strong");title.textContent="Smart Assistant";
  const reduce=document.createElement("button");reduce.type="button";reduce.textContent="−";reduce.setAttribute("aria-label","Réduire Smart Assistant");
  header.append(title,reduce);floating.prepend(header);
+ const shade=document.createElement("div");shade.className="assistant-mobile-shade";shade.hidden=true;floating.before(shade);
+ shade.addEventListener("click",()=>setFloatingOpen(false));
  function setFloatingOpen(open){
   floating.classList.toggle("assistant-open",open);
+  shade.hidden=!open;
   launcher.setAttribute("aria-expanded",String(open));
   if(open)reduce.focus();else launcher.focus();
  }
  launcher.addEventListener("click",()=>setFloatingOpen(true));
  reduce.addEventListener("click",()=>setFloatingOpen(false));
  floating.addEventListener("keydown",event=>{if(event.key==="Escape"){event.stopPropagation();setFloatingOpen(false)}});
- new MutationObserver(()=>{launcher.hidden=floating.hidden;if(floating.hidden)floating.classList.remove("assistant-open");if(floating.hidden)launcher.setAttribute("aria-expanded","false")}).observe(floating,{attributes:true,attributeFilter:["hidden"]});
+ new MutationObserver(()=>{launcher.hidden=floating.hidden;if(floating.hidden){floating.classList.remove("assistant-open");shade.hidden=true;}if(floating.hidden)launcher.setAttribute("aria-expanded","false")}).observe(floating,{attributes:true,attributeFilter:["hidden"]});
  launcher.hidden=floating.hidden;
  const input=document.getElementById("polishAssistantInput");
  const result=document.getElementById("polishAssistantResult");
