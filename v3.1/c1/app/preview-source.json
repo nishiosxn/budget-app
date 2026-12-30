@@ -1,5 +1,6 @@
 {
-  "sourceSha": "505abd0748b35f362dfeace919b7667ac9c8da35",
+  "sourceSha": "92e9328254a6e62d4d84b64f5a5ce4bb4db3a0bf",
+  "ciBaseSha": "505abd0748b35f362dfeace919b7667ac9c8da35",
   "production": false,
   "storage": "memory-only",
   "network": "blocked",
@@ -11,5 +12,6 @@
   "hostingAdjustments": [
     "app/index.html: hosted CSP asset prefix",
     "app/js/assistant-polish-ui.js: exact C1 sandbox path"
-  ]
+  ],
+  "postCiFix": "css/polish.css: exclude floating assistant from historical mobile review padding"
 }
