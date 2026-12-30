@@ -1,0 +1,49 @@
+name: Floating C1 isolated preview
+on:
+  push:
+    branches: [work/v3.1-floating-c1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    env:
+      HOME: /root
+      BROWSER: ${{ matrix.browser }}
+      VISUAL_OUT: /tmp/c1-captures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npm install --no-save --no-package-lock playwright@1.55.0
+          node scripts/validate.mjs
+          node --test scripts/polish-demo-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1-captures-${{ matrix.browser }}
+          path: /tmp/c1-captures
+          retention-days: 3
+      - name: Build isolated local preview
+        if: matrix.browser == 'chromium'
+        run: |
+          node --input-type=module - <<'JS'
+          import {build} from "./scripts/prepare-polish-demo.mjs";
+          build("/tmp/c1-preview","http://127.0.0.1:8080/demo/app/");
+          JS
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chromium'
+        with:
+          name: c1-isolated-preview
+          path: /tmp/c1-preview
+          retention-days: 3
