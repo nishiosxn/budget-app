@@ -1112,3 +1112,19 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
 #overview .assistant-floating-header{flex:none}
 #overview .assistant-floating #polishAssistantForm .polish-send{border-radius:.625rem}
 #overview .assistant-floating #polishAssistantResult .pilot-local-note{display:block}
+
+/* C.1 targeted refinement: native disclosure without decorative arrows. */
+#overview .polish-assistant summary{list-style:none}
+#overview .polish-assistant summary::-webkit-details-marker{display:none}
+#overview .polish-assistant summary::marker{content:""}
+#overview .polish-assistant summary::after{content:none}
+#overview .polish-assistant summary:hover{text-decoration:underline;text-underline-offset:.2em}
+#polishAssistantResult .pilot-plan-card{display:grid;gap:.5rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--panel-2);margin-block:.5rem .75rem;min-width:0}
+#polishAssistantResult .pilot-plan-title{font-size:1rem;overflow-wrap:anywhere}
+#polishAssistantResult .pilot-plan-caption{font-size:.8125rem;color:var(--muted)}
+#polishAssistantResult .pilot-plan-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#polishAssistantResult .pilot-plan-values>div{display:grid;gap:.375rem;padding:.75rem;border:1px solid var(--line);border-radius:.75rem;background:var(--panel)}
+#polishAssistantResult .pilot-plan-values span{font-size:.75rem;color:var(--muted)}
+#polishAssistantResult .pilot-plan-values strong{font-size:clamp(1rem,3vw,1.375rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#polishAssistantResult .pilot-plan-values>div:last-child{border-color:var(--accent)}
+#polishAssistantResult .pilot-plan-delta{font-size:.8125rem;font-weight:600;color:var(--text)}
