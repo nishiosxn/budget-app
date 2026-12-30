@@ -1102,3 +1102,13 @@ body:has(.modal-backdrop.open) #undoToast{display:none!important;visibility:hidd
  #overview .assistant-floating #polishAssistantResult :is(.pilot-operation-editor,.pilot-review-actions){scroll-margin-block-end:.75rem}
 }
 @media(prefers-reduced-motion:no-preference){#overview .assistant-floating.assistant-open{animation:assistant-c1-in .18s ease-out}@keyframes assistant-c1-in{from{opacity:0;translate:0 .5rem}to{opacity:1;translate:0 0}}}
+
+#overview .assistant-mobile-shade{display:none}
+@media(max-width:40rem){#overview .assistant-mobile-shade:not([hidden]){display:block;position:fixed;inset:0;background:#0006;z-index:89}}
+#overview .assistant-floating.assistant-open:not([hidden]){display:flex;flex-direction:column;gap:.5rem;overflow:hidden}
+#overview .assistant-floating #polishAssistantForm{order:3;flex:none;margin:0}
+#overview .assistant-floating #polishAssistantResult:not([hidden]){order:2;overflow:auto;min-height:0;overscroll-behavior:contain}
+#overview .assistant-floating .pilot-examples-inline{flex:none;margin:0}
+#overview .assistant-floating-header{flex:none}
+#overview .assistant-floating #polishAssistantForm .polish-send{border-radius:.625rem}
+#overview .assistant-floating #polishAssistantResult .pilot-local-note{display:block}
