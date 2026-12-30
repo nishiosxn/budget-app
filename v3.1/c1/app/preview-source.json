@@ -1,0 +1,15 @@
+{
+  "sourceSha": "505abd0748b35f362dfeace919b7667ac9c8da35",
+  "production": false,
+  "storage": "memory-only",
+  "network": "blocked",
+  "kind": "sandboxed-fictitious-polish-demo",
+  "preview": "C.1",
+  "path": "/v3.1/c1/",
+  "ciRun": 52745351630,
+  "artifactSha256": "2d04304b0546ce33f050b5307cafb48cfe8cb99a65acbe2cf32981c16a47a8f6",
+  "hostingAdjustments": [
+    "app/index.html: hosted CSP asset prefix",
+    "app/js/assistant-polish-ui.js: exact C1 sandbox path"
+  ]
+}
