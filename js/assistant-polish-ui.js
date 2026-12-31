@@ -354,6 +354,24 @@
     if(enriched){draft=enriched;gemmaUsed=true}
    }
    if(draft.kind==="clarify")return message(draft.message);
+   if(draft.kind==="answer")return message(draft.message);
+   if(draft.kind==="query"){
+    const checked=core.validateResult(draft,currentContext);
+    if(!checked.ok||!current(snapshot)||ticket!==generation)return message("Consultation indisponible.");
+    const q=checked.value;
+    if(q.owner!==null||!["categories","comparison"].includes(q.query))return message("Cette consultation n’est pas encore disponible.");
+    const total=(month,id=null)=>transactionsForMonthKey(month).filter(t=>t.type==="expense"&&(id===null||t.category===id)).reduce((sum,t)=>sum+moneyToCents(t.amount),0);
+    if(q.query==="comparison"){
+     const a=total(q.month),b=total(q.compareMonth);
+     if(![a,b,a-b].every(Number.isSafeInteger))return message("Montants indisponibles.");
+     return message("Dépenses · "+q.month+" : "+euro(a/100)+" · "+q.compareMonth+" : "+euro(b/100)+" · Variation : "+euro((a-b)/100)+" · Lecture seule");
+    }
+    const cat=core.availableCategories({kind:"expense",date:q.month+"-01"},currentContext).find(c=>c.id===q.categoryId),base=cat&&catById(cat.id,"expense");
+    if(!base)return message("Catégorie indisponible pour ce mois.");
+    const planned=moneyToCents(planForCategoryAtKey(base,q.month,"expense").budget),actual=total(q.month,cat.id);
+    if(![planned,actual,planned-actual].every(Number.isSafeInteger))return message("Montants indisponibles.");
+    return message(cat.name+" · "+q.month+" · Prévu : "+euro(planned/100)+" · Dépensé : "+euro(actual/100)+" · Restant : "+euro((planned-actual)/100)+" · Lecture seule");
+   }
    if((demo||connected)&&draft.operations?.length&&draft.operations.every(op=>["expense","income"].includes(op.kind)&&op.frequency==="once")){
     if(demo)return reviewBatch(draft,snapshot.household,ticket,command,null,snapshot);
     let rules;
