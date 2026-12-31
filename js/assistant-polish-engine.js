@@ -13,7 +13,7 @@
   text=text.replace(/\d{1,3}(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?\b))/giu,amount=>amount.replace(/ /g,""));
   const normalized=core.normalizeCategory(text);
   const period=normalized.match(/^(?:combien (?:me )?reste t il (?:pour |en |dans )|quel est le budget restant (?:pour |de ))(.+?) (ce mois ci|le mois dernier)$/);
-  if(period)text="combien ai-je dépensé en "+period[1]+" "+period[2];
+  if(period)text="combien ai-je dépensé en "+period[1].replace(/^(?:les|des|la|le)\s+/,"")+" "+period[2];
   const comparison=normalized.match(/^compare (?:mes |les )?depenses (?:de )?ce mois ci (?:avec|et) (?:celles du |le )mois dernier$/);
   if(comparison){
    const month=context.today.slice(0,7),d=new Date(month+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()-1);
@@ -93,6 +93,7 @@
   }
   if(parsed?.ok&&["clarify","answer","query"].includes(parsed.value.kind)){
    if(date)return clarify("Précise le mois à consulter.");
+   if(parsed.value.kind!=="query")return parsed.value;
    const checked=core.validateResult(parsed.value,context);
    return checked.ok?checked.value:clarify("Consultation invalide.");
   }
