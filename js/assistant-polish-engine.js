@@ -82,7 +82,11 @@
    const batch=core.validateReview(parsed.value,context);
    return batch.ok?batch.value:clarify("Lot invalide.");
   }
-  if(parsed?.ok&&parsed.value.kind==="clarify")return parsed.value;
+  if(parsed?.ok&&["clarify","answer","query"].includes(parsed.value.kind)){
+   if(date)return clarify("Précise le mois à consulter.");
+   const checked=core.validateResult(parsed.value,context);
+   return checked.ok?checked.value:clarify("Consultation invalide.");
+  }
   if(parsed?.ok&&parsed.value.kind==="categoryDraft"&&parsed.value.expenseCents==null&&!date){
    const result=core.validateCategoryDraft(parsed.value,context);
    if(result.ok)return result.value;
