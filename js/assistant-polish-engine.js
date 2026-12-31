@@ -5,7 +5,7 @@
  function parse(command,context,core=root.SmartBudgetAssistantCore,allowBatch=false){
   if(typeof command!=="string"||!core)return clarify("Le moteur local est indisponible.");
   let text=core.normalizeLanguage(command).replace(/^(?:ok(?:ay)?|d'accord)[,.:!]?\s+(?=j'ai\s)/iu, "");
-  text=text.replace(/^\s*(?:peux-tu|pourrais-tu|tu peux)\s+(?:noter|enregistrer)\s+(?:que\s+)?(?=j'ai\s)/iu,"").replace(/\s*,?\s+s'il te plaît[.!?]?$/iu,"");
+  text=text.replace(/^\s*(?:(?:peux-tu|pourrais-tu|tu peux)\s+)?(?:noter|enregistrer)\s+(?:que\s+)?(?=j'ai\s)/iu,"").replace(/\s*,?\s+s'il te plaît[.!?]?$/iu,"");
   if(!text||text.length>1600)return clarify("Saisis une demande courte.");
   if(/(?:[-−]\s*|\bmoins\s+)\d+(?:[,.]\d+)?\s*(?:€|euros?\b)/iu.test(text)){
    return clarify("Précise s’il s’agit d’un remboursement ou d’un ajustement. Ta demande contient un montant négatif.");
@@ -15,12 +15,13 @@
   const relativeDate=/\b(?:avant-hier|hier|aujourd'hui|il y a (\d{1,4}) jours?)\b/giu;
   // Split only explicit independent movements; never guess a shared date.
   if(allowBatch){
-   const parts=text.split(/(?:;\s*|[.!?]\s+|\s+(?:et puis|puis|ensuite|et)\s+)(?=j['’]ai\s+)/iu);
+   const parts=text.split(/(?:[,;]\s*|[.!?]\s+|\s+(?:et puis|puis|ensuite|et)\s+)(?=(?:j['’]ai\s+|(?:payé|paye|dépensé|depense|reçu|recu|acheté|achete)\s+))/iu);
    if(parts.length>1 && parts.some(part=>[...part.matchAll(explicitDate),...part.matchAll(relativeDate)].length)){
     if(parts.length>8)return clarify("Limite la demande à huit opérations.");
     const operations=[];
     for(const part of parts){
-     const result=parse(part,context,core,false);
+     const clause=part.replace(/^(?=(?:payé|paye|dépensé|depense|reçu|recu|acheté|achete)\s+)/iu,"J'ai ");
+     const result=parse(clause,context,core,false);
      const op=result.kind==="draft"&&result.operations.length===1?result.operations[0]:null;
      if(!op||!["expense","income"].includes(op.kind)||op.frequency!=="once")return clarify("Précise chaque opération et sa date séparément. Aucune opération proposée.");
      operations.push(op);
