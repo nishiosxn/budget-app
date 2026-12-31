@@ -11,6 +11,15 @@
    return clarify("Précise s’il s’agit d’un remboursement ou d’un ajustement. Ta demande contient un montant négatif.");
   }
   text=text.replace(/\d{1,3}(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?\b))/giu,amount=>amount.replace(/ /g,""));
+  const normalized=core.normalizeCategory(text);
+  const period=normalized.match(/^(?:combien (?:me )?reste t il (?:pour |en |dans )|quel est le budget restant (?:pour |de ))(.+?) (ce mois ci|le mois dernier)$/);
+  if(period)text="combien ai-je dépensé en "+period[1]+" "+period[2];
+  const comparison=normalized.match(/^compare (?:mes |les )?depenses (?:de )?ce mois ci (?:avec|et) (?:celles du |le )mois dernier$/);
+  if(comparison){
+   const month=context.today.slice(0,7),d=new Date(month+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()-1);
+   const checked=core.validateResult({kind:"query",query:"comparison",month,compareMonth:d.toISOString().slice(0,7),categoryId:null,owner:null},context);
+   return checked.ok?checked.value:clarify("Période indisponible.");
+  }
   const explicitDate=/\ble\s+(?:(\d{1,2})\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)(?:\s+(\d{4}))?|(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?)(?![\p{L}\d/])/giu;
   const relativeDate=/\b(?:avant-hier|hier|aujourd'hui|il y a (\d{1,4}) jours?)\b/giu;
   // Split only explicit independent movements; never guess a shared date.
