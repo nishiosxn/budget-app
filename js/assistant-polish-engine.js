@@ -5,6 +5,7 @@
  function parse(command,context,core=root.SmartBudgetAssistantCore,allowBatch=false){
   if(typeof command!=="string"||!core)return clarify("Le moteur local est indisponible.");
   let text=core.normalizeLanguage(command).replace(/^(?:ok(?:ay)?|d'accord)[,.:!]?\s+(?=j'ai\s)/iu, "");
+  text=text.replace(/^\s*(?:peux-tu|pourrais-tu|tu peux)\s+(?:noter|enregistrer)\s+(?:que\s+)?(?=j'ai\s)/iu,"").replace(/\s*,?\s+s'il te plaît[.!?]?$/iu,"");
   if(!text||text.length>1600)return clarify("Saisis une demande courte.");
   if(/(?:[-−]\s*|\bmoins\s+)\d+(?:[,.]\d+)?\s*(?:€|euros?\b)/iu.test(text)){
    return clarify("Précise s’il s’agit d’un remboursement ou d’un ajustement. Ta demande contient un montant négatif.");
@@ -12,6 +13,22 @@
   text=text.replace(/\d{1,3}(?: \d{3})+(?=(?:[,.]\d{1,2})?\s*(?:€|euros?\b))/giu,amount=>amount.replace(/ /g,""));
   const explicitDate=/\ble\s+(?:(\d{1,2})\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)(?:\s+(\d{4}))?|(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?)(?![\p{L}\d/])/giu;
   const relativeDate=/\b(?:avant-hier|hier|aujourd'hui|il y a (\d{1,4}) jours?)\b/giu;
+  // Split only explicit independent movements; never guess a shared date.
+  if(allowBatch){
+   const parts=text.split(/(?:;\s*|[.!?]\s+|\s+(?:et puis|puis|ensuite|et)\s+)(?=j['’]ai\s+)/iu);
+   if(parts.length>1 && parts.some(part=>[...part.matchAll(explicitDate),...part.matchAll(relativeDate)].length)){
+    if(parts.length>8)return clarify("Limite la demande à huit opérations.");
+    const operations=[];
+    for(const part of parts){
+     const result=parse(part,context,core,false);
+     const op=result.kind==="draft"&&result.operations.length===1?result.operations[0]:null;
+     if(!op||!["expense","income"].includes(op.kind)||op.frequency!=="once")return clarify("Précise chaque opération et sa date séparément. Aucune opération proposée.");
+     operations.push(op);
+    }
+    const batch=core.validateReview({kind:"draft",operations},context);
+    return batch.ok?batch.value:clarify("Lot invalide.");
+   }
+  }
   const dates=[...text.matchAll(explicitDate)];
   const relatives=[...text.matchAll(relativeDate)];
   if(dates.length+relatives.length>1)return clarify("Indique une seule date pour cette opération.");
