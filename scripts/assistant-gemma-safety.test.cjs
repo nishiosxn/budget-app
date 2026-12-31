@@ -1,0 +1,12 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+require("../js/assistant-core.js");
+require("../js/assistant-safety.js");
+const core=globalThis.SmartBudgetAssistantCore,safety=globalThis.SmartBudgetAssistantSafety;
+const context={today:"2026-12-31",actor:"B",solo:false,firstMonth:"2026-01",lastMonth:"2027-12",categories:[{id:"food",name:"Courses",kind:"expense",owner:"B"}]};
+const draft={kind:"draft",operations:[{kind:"expense",categoryId:null,owner:"B",amountCents:2000,date:"2026-12-31",label:"Commerce fictif",frequency:"once"}]};
+test("model sees only label and category choices",()=>{const t=safety.categoryTask(draft,context,core);assert.deepEqual(t.request,{label:"Commerce fictif",choices:[{index:1,name:"Courses"}]});assert.equal(safety.acceptCategory('{"choice":1}',t,draft,context,core).operations[0].categoryId,"food");});
+test("reject malformed and unauthorized model outputs",()=>{const t=safety.categoryTask(draft,context,core);for(const raw of ['{"choice":0}','{"choice":2}','{"choice":1,"amount":999}','invalid'])assert.equal(safety.acceptCategory(raw,t,draft,context,core),null);});
+test("worker unavailable falls back without model",async()=>{const p=safety.createProvider({workerFactory:()=>{throw Error("unsupported")}});assert.equal(await p.classify({}),null);assert.equal(core.quickCommand("j'ai dépensé 20 euros chez Lidl",context).value.kind,"draft");});
+test("timeout terminates worker and returns no suggestion",async()=>{let terminated=false;const p=safety.createProvider({workerFactory:()=>({postMessage(){},terminate(){terminated=true}}),timeout:5});assert.equal(await p.classify({}),null);assert.equal(terminated,true);});
+test("queries are never sent to Gemma",()=>assert.equal(safety.categoryTask({kind:"query"},context,core),null));
