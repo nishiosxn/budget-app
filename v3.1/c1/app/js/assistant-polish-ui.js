@@ -371,7 +371,16 @@
     const type=cat?.kind==="income"?"income":"expense",base=catById(op.categoryId,type);
     const amounts=base&&core.resolvePlanAmount(op,moneyToCents(planForCategoryAtKey(base,op.date.slice(0,7),type).budget));
     if(!amounts)return message("Précise la catégorie ou un budget valide.");
-    message("Budget · "+cat.name+" · "+euro(amounts.beforeCents/100)+" → "+euro(amounts.afterCents/100)+" · "+op.date.slice(0,7));
+    message("");
+    const card=document.createElement("section");card.className="pilot-plan-card";card.setAttribute("aria-label","Modification du budget");
+    const title=document.createElement("strong");title.className="pilot-plan-title";title.textContent=cat.name;
+    const caption=document.createElement("span");caption.className="pilot-plan-caption";caption.textContent="Budget prévisionnel · "+op.date.slice(0,7);
+    const values=document.createElement("div");values.className="pilot-plan-values";
+    for(const [label,cents] of [["Budget actuel",amounts.beforeCents],["Nouveau budget",amounts.afterCents]]){
+     const item=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=euro(cents/100);item.append(name,value);values.append(item);
+    }
+    const delta=document.createElement("span");delta.className="pilot-plan-delta";const change=amounts.afterCents-amounts.beforeCents;delta.textContent="Variation : "+(change>0?"+":"")+euro(change/100);
+    card.append(title,caption,values,delta);result.append(card);
    }else if(op){
     const type={expense:"Dépense",income:"Revenu",saving:"Épargne"}[op.kind];
     message([type,euro(op.amountCents/100),op.label,(cat?.name||"Catégorie à choisir")+(gemmaUsed?" (suggestion Gemma)":task?" (moteur local)":"") ,op.date,ownerLabel(op.owner),op.frequency==="monthly"?"Chaque mois":""].filter(Boolean).join(" · "));

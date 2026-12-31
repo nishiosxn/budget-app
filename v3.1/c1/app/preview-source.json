@@ -1,17 +1,15 @@
 {
-  "sourceSha": "92e9328254a6e62d4d84b64f5a5ce4bb4db3a0bf",
-  "ciBaseSha": "505abd0748b35f362dfeace919b7667ac9c8da35",
+  "sourceSha": "0db80e1d6b974021ebf8264f5d25379d1ab7b1d9",
+  "ciBaseSha": "0db80e1d6b974021ebf8264f5d25379d1ab7b1d9",
   "production": false,
   "storage": "memory-only",
   "network": "blocked",
   "kind": "sandboxed-fictitious-polish-demo",
   "preview": "C.1",
   "path": "/v3.1/c1/",
-  "ciRun": 52745351630,
-  "artifactSha256": "2d04304b0546ce33f050b5307cafb48cfe8cb99a65acbe2cf32981c16a47a8f6",
+  "ciRun": 52748990628,
   "hostingAdjustments": [
     "app/index.html: hosted CSP asset prefix",
     "app/js/assistant-polish-ui.js: exact C1 sandbox path"
-  ],
-  "postCiFix": "css/polish.css: exclude floating assistant from historical mobile review padding"
+  ]
 }
