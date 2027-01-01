@@ -1,0 +1,12 @@
+{
+  "sourceSha": "9ba1a794928b5d8ad459a611e7312fe2d9d0fa4c",
+  "ciRun": 53148896175,
+  "production": false,
+  "storage": "memory-only",
+  "network": "blocked",
+  "kind": "sandboxed-fictitious-polish-demo",
+  "hostingAdjustments": [
+    "CSP asset path",
+    "exact isolated assistant path"
+  ]
+}
