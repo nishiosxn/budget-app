@@ -814,6 +814,14 @@
    }
   }
   t=t.replace(/’/g,"'");
+  // Only normalize explicit action prefixes and numeric currency tokens.
+  // Never fuzzy-match merchants, amounts, dates or account owners.
+  t=t.replace(/(\d)(?:\s*)(euros?|eur|balles?)(?=\s|[.!?,;]|$)/giu,"$1 euros")
+   .replace(/(\d)\s*€(?=\s|[.!?,;]|$)/gu,"$1 €");
+  t=t.replace(/(^|(?:[,;]\s*|[.!?]\s+|\s+(?:puis|ensuite|et)\s+))(?:(?:j[' ]?ai|jai|g)\s+)(d[ée]pens(?:er|[ée]e?s?|s[ée]?)|d[ée]pans[ée]|d[ée]p[ée]ns[ée]|pay(?:er|[ée]e?s?|ais)|r[ée]gl(?:er|[ée])|claqu(?:er|[ée])|l[aâ]ch(?:er|[ée]))\s+(?=(?:pour\s+)?\d)/giu,"$1J'ai dépensé ")
+   .replace(/^(?:je viens de (?:payer|dépenser|depenser)|(?:payé|paye|dépensé|depense|dépenser|depenser))\s+(?=\d)/iu,"J'ai dépensé ")
+   .replace(/^j'ai dépensé pour (?=\d)/iu,"J'ai dépensé ");
+
   t=t.replace(spokenMoney,(all,words,currency,offset,source)=>{
    if(foldMoney(words).endsWith(" et"))return all;
    // Never partially convert a mixed numeral or a negative expression.
