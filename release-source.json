@@ -1,6 +1,11 @@
 {
-  "sourceSha": "6c567403fa9998f3e449c0266c03191a205631c5",
+  "sourceSha": "3c4304a4faf8a7f7f11fe6569474e8960d976f9c",
   "production": true,
-  "migration": "20261222202118_v3_1_smart_assistant_atomic.sql",
-  "previousPagesSha": "486cda15bf38fc9c1b2d99af0879093062242812"
+  "previousPagesSha": "bb11b3ac3cc34fce12194e9b4b869e55d0e43ff4",
+  "migration": null,
+  "qualification": [
+    53217094964,
+    53217094918,
+    53217094910
+  ]
 }

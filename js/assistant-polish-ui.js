@@ -2,6 +2,34 @@
 (()=>{
  const form=document.getElementById("polishAssistantForm");
  if(!form)return;
+
+ // C.1 presentation only: retain the original form, result and listeners.
+ const floating=form.parentElement;
+ floating.classList.add("assistant-floating");
+ const launcher=document.createElement("button");
+ launcher.type="button";launcher.className="assistant-launcher";
+ launcher.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z"/></svg><span>Smart Assistant</span>';
+ launcher.setAttribute("aria-label","Ouvrir Smart Assistant");
+ launcher.setAttribute("aria-expanded","false");
+ floating.id="assistantFloatingPanel";launcher.setAttribute("aria-controls",floating.id);
+ floating.before(launcher);
+ const header=document.createElement("div");header.className="assistant-floating-header";
+ const title=document.createElement("strong");title.textContent="Smart Assistant";
+ const reduce=document.createElement("button");reduce.type="button";reduce.textContent="−";reduce.setAttribute("aria-label","Réduire Smart Assistant");
+ header.append(title,reduce);floating.prepend(header);
+ const shade=document.createElement("div");shade.className="assistant-mobile-shade";shade.hidden=true;floating.before(shade);
+ shade.addEventListener("click",()=>setFloatingOpen(false));
+ function setFloatingOpen(open){
+  floating.classList.toggle("assistant-open",open);
+  shade.hidden=!open;
+  launcher.setAttribute("aria-expanded",String(open));
+  if(open)reduce.focus();else launcher.focus();
+ }
+ launcher.addEventListener("click",()=>setFloatingOpen(true));
+ reduce.addEventListener("click",()=>setFloatingOpen(false));
+ floating.addEventListener("keydown",event=>{if(event.key==="Escape"){event.stopPropagation();setFloatingOpen(false)}});
+ new MutationObserver(()=>{launcher.hidden=floating.hidden;if(floating.hidden){floating.classList.remove("assistant-open");shade.hidden=true;}if(floating.hidden)launcher.setAttribute("aria-expanded","false")}).observe(floating,{attributes:true,attributeFilter:["hidden"]});
+ launcher.hidden=floating.hidden;
  const input=document.getElementById("polishAssistantInput");
  const result=document.getElementById("polishAssistantResult");
  const mic=document.getElementById("polishMic");
@@ -93,7 +121,7 @@
   return true;
  }
  function isolated(){
-  return window.origin==="null"&&self!==top&&globalThis.SmartBudgetDemo?.household===activeHouseholdId&&((location.origin==="https://nishiosxn.github.io"&&location.pathname.startsWith("/budget-app/v3.1/rc2/app/"))||(/^http:\/\/127\.0\.0\.1:\d+$/.test(location.origin)&&location.pathname.startsWith("/demo/app/")))&&document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("connect-src 'none'")&&!!document.querySelector(".demo-banner");
+  return window.origin==="null"&&self!==top&&globalThis.SmartBudgetDemo?.household===activeHouseholdId&&((location.origin==="https://nishiosxn.github.io"&&(location.pathname.startsWith("/budget-app/v3.1/rc2/app/")||location.pathname.startsWith("/budget-app/v3.1/c1/app/")))||(/^http:\/\/127\.0\.0\.1:\d+$/.test(location.origin)&&location.pathname.startsWith("/demo/app/")))&&document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("connect-src 'none'")&&!!document.querySelector(".demo-banner");
  }
  const iconPaths={cart:"M3 3h2l3 12h11l3-8H6M9 20h.01M18 20h.01",food:"M4 3v6a3 3 0 0 0 6 0V3M7 3v18M20 3c-3 0-5 3-5 6v4h5M20 3v18",home:"M3 10l9-7 9 7v10H3zM9 20v-6h6v6",game:"M7 7h10c3 0 5 3 5 7 0 2-1 3-3 3l-4-3H9l-4 3c-2 0-3-1-3-3 0-4 2-7 5-7zM7 9v4M5 11h4M16 10h.01M19 12h.01",transfer:"M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4",income:"M5 5l14 14M5 5v9M5 5h9",card:"M3 5h18v14H3zM3 10h18M6 15h4",fuel:"M4 21V3h10v18M4 11h10M14 13h2l2 3h2V7l-3-3",car:"M4 16l2-8h12l2 8v3H4zM4 16h16M7 19v2M17 19v2",health:"M12 3v18M3 12h18",shirt:"M8 3l4 3 4-3 5 4-4 4v10H7V11L3 7z",gift:"M3 9h18v12H3zM12 9v12M2 5h20v4H2zM12 5C5-3 2 6 12 5c10 1 7-8 0 0",saving:"M12 3l8 5v5c0 5-3 8-8 9-5-1-8-4-8-9V8zM9 13l2 2 4-4"};
  function icon(key){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",iconPaths[key]||iconPaths.card);svg.append(path);return svg}
@@ -326,6 +354,24 @@
     if(enriched){draft=enriched;gemmaUsed=true}
    }
    if(draft.kind==="clarify")return message(draft.message);
+   if(draft.kind==="answer")return message(draft.message);
+   if(draft.kind==="query"){
+    const checked=core.validateResult(draft,currentContext);
+    if(!checked.ok||!current(snapshot)||ticket!==generation)return message("Consultation indisponible.");
+    const q=checked.value;
+    if(q.owner!==null||!["categories","comparison"].includes(q.query))return message("Cette consultation n’est pas encore disponible.");
+    const total=(month,id=null)=>transactionsForMonthKey(month).filter(t=>t.type==="expense"&&(id===null||t.category===id)).reduce((sum,t)=>sum+moneyToCents(t.amount),0);
+    if(q.query==="comparison"){
+     const a=total(q.month),b=total(q.compareMonth);
+     if(![a,b,a-b].every(Number.isSafeInteger))return message("Montants indisponibles.");
+     return message("Dépenses · "+q.month+" : "+euro(a/100)+" · "+q.compareMonth+" : "+euro(b/100)+" · Variation : "+euro((a-b)/100)+" · Lecture seule");
+    }
+    const cat=core.availableCategories({kind:"expense",date:q.month+"-01"},currentContext).find(c=>c.id===q.categoryId),base=cat&&catById(cat.id,"expense");
+    if(!base)return message("Catégorie indisponible pour ce mois.");
+    const planned=moneyToCents(planForCategoryAtKey(base,q.month,"expense").budget),actual=total(q.month,cat.id);
+    if(![planned,actual,planned-actual].every(Number.isSafeInteger))return message("Montants indisponibles.");
+    return message(cat.name+" · "+q.month+" · Prévu : "+euro(planned/100)+" · Dépensé : "+euro(actual/100)+" · Restant : "+euro((planned-actual)/100)+" · Lecture seule");
+   }
    if((demo||connected)&&draft.operations?.length&&draft.operations.every(op=>["expense","income"].includes(op.kind)&&op.frequency==="once")){
     if(demo)return reviewBatch(draft,snapshot.household,ticket,command,null,snapshot);
     let rules;
@@ -343,7 +389,16 @@
     const type=cat?.kind==="income"?"income":"expense",base=catById(op.categoryId,type);
     const amounts=base&&core.resolvePlanAmount(op,moneyToCents(planForCategoryAtKey(base,op.date.slice(0,7),type).budget));
     if(!amounts)return message("Précise la catégorie ou un budget valide.");
-    message("Budget · "+cat.name+" · "+euro(amounts.beforeCents/100)+" → "+euro(amounts.afterCents/100)+" · "+op.date.slice(0,7));
+    message("");
+    const card=document.createElement("section");card.className="pilot-plan-card";card.setAttribute("aria-label","Modification du budget");
+    const title=document.createElement("strong");title.className="pilot-plan-title";title.textContent=cat.name;
+    const caption=document.createElement("span");caption.className="pilot-plan-caption";caption.textContent="Budget prévisionnel · "+op.date.slice(0,7);
+    const values=document.createElement("div");values.className="pilot-plan-values";
+    for(const [label,cents] of [["Budget actuel",amounts.beforeCents],["Nouveau budget",amounts.afterCents]]){
+     const item=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=euro(cents/100);item.append(name,value);values.append(item);
+    }
+    const delta=document.createElement("span");delta.className="pilot-plan-delta";const change=amounts.afterCents-amounts.beforeCents;delta.textContent="Variation : "+(change>0?"+":"")+euro(change/100);
+    card.append(title,caption,values,delta);result.append(card);
    }else if(op){
     const type={expense:"Dépense",income:"Revenu",saving:"Épargne"}[op.kind];
     message([type,euro(op.amountCents/100),op.label,(cat?.name||"Catégorie à choisir")+(gemmaUsed?" (suggestion Gemma)":task?" (moteur local)":"") ,op.date,ownerLabel(op.owner),op.frequency==="monthly"?"Chaque mois":""].filter(Boolean).join(" · "));
