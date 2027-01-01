@@ -25,7 +25,7 @@
   // Split only explicit independent movements; never guess a shared date.
   if(allowBatch){
    const parts=text.split(/(?:[,;]\s*|[.!?]\s+|\s+(?:et puis|puis|ensuite|et)\s+)(?=(?:j['’]ai\s+|(?:payé|paye|dépensé|depense|reçu|recu|acheté|achete)\s+))/iu);
-   if(parts.length>1 && parts.some(part=>[...part.matchAll(explicitDate),...part.matchAll(relativeDate)].length)){
+   if(parts.length>1 && parts.every(part=>/\d+(?:[,.]\d+)?\s*(?:€|euros?\b)/iu.test(part)) && parts.some(part=>[...part.matchAll(explicitDate),...part.matchAll(relativeDate)].length)){
     if(parts.length>8)return clarify("Limite la demande à huit opérations.");
     const operations=[];
     for(const part of parts){
