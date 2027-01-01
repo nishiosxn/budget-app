@@ -1,0 +1,72 @@
+name: Assistant isolated qualification
+on:
+  push:
+    branches: [work/v3.1-assistant-language]
+    paths: ['.github/workflows/assistant-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    env:
+      HOME: /root
+      BROWSER: ${{ matrix.browser }}
+      VISUAL_OUT: /tmp/assistant-captures
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.55.0
+          node scripts/validate.mjs
+          node --test scripts/polish-demo-browser.mjs
+      - name: Build unpublished preview
+        if: matrix.browser == 'chromium'
+        run: |
+          node --input-type=module -e 'import {build} from "./scripts/prepare-polish-demo.mjs"; build("/tmp/assistant-preview","http://127.0.0.1:8080/demo/app/")'
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chromium'
+        with:
+          name: assistant-isolated-preview
+          path: /tmp/assistant-preview
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assistant-captures-${{ matrix.browser }}
+          path: /tmp/assistant-captures
+          retention-days: 2
+  gemma:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    env:
+      HOME: /root
+      BROWSER: ${{ matrix.browser }}
+      SB_GEMMA_LOCAL: /tmp/sb-gemma-local
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.55.0
+      - run: node scripts/t4-assistant/provision-gemma.mjs "$SB_GEMMA_LOCAL"
+      - run: node scripts/t4-assistant/gemma-smoke.mjs
+      - if: always()
+        run: rm -rf "$SB_GEMMA_LOCAL"
