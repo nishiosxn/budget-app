@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import {chromium,webkit} from "playwright";
+const engine=process.env.BROWSER==="webkit"?webkit:chromium;
 const out=path.resolve(process.env.SB_GEMMA_LOCAL||"");
 assert.ok(process.env.SB_GEMMA_LOCAL&&fs.existsSync(path.join(out,"vendor/gemma/provisioning-receipt.json")));
 fs.mkdirSync(path.join(out,"js"));
@@ -20,7 +21,7 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(file).pipe(res);
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
-const origin="http://127.0.0.1:"+server.address().port,browser=await chromium.launch();
+const origin="http://127.0.0.1:"+server.address().port,browser=await engine.launch();
 try{
  const page=await browser.newPage(),external=[];
  await page.context().route("**/*",route=>{if(!route.request().url().startsWith(origin+"/")){external.push(route.request().url());return route.abort()}return route.continue()});
