@@ -17,3 +17,6 @@ Existing main workflow .github/workflows/offsite-backup.yml streams pg_dump of p
 - Fresh encrypted backup and owner-side decryption/restore verification.
 - Exact production release diff and connected runtime qualification.
 - Explicit publication authorization.
+
+## Final candidate evidence
+Runtime 3c4304a4faf8a7f7f11fe6569474e8960d976f9c; 14 changed files, no SQL migration or Gemma worker changes. Integrity 53217094964: 166/166. Browser 53217094918: Chromium and WebKit each 69 unit + 1 browser suite passed. Eight actual assistant-open screenshots inspected from artifacts 18431194227 and 18431383985 (1440/390, light/dark); no obvious panel overflow, desktop floating and mobile sheet preserved. Connected 53217094910: both jobs passed; fixture restore 10 tables exact rows in separate disposable database. Latest observed encrypted backup run 53134341942, artifact 18399112449, 2027-01-01 11:50 UTC; encrypted dump SHA256 38ca8de9d0da7f8a879c178e6b08ca15b6985c0d4e32f60b39c3c26f24ff7f66. No fresh manual run or actual decryption verified. Browser suite uses isolated demo, not live connected UI; physical device and real account smoke remain pending. No production authorization or publication. Technical CI qualification complete; backup and production gates remain open.
