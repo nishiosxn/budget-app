@@ -1,0 +1,31 @@
+name: Validate application
+
+on:
+  push:
+    branches: [work/v3.1-assistant-release]
+permissions:
+  contents: read
+
+concurrency:
+  group: budget-integrity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: App integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run application audit
+        run: |
+          node --test scripts/validate-docs.test.mjs scripts/cloud-sync-roundtrip.test.mjs scripts/subscriptions-overview.test.mjs scripts/backup-sql.test.mjs scripts/offsite-backup.test.mjs scripts/motion-v3.test.mjs scripts/polish-finance.test.mjs scripts/polish-assistant.test.mjs scripts/assistant-cloud-v31.test.mjs scripts/t3-recovery/import.test.mjs scripts/t4-assistant/safety.test.mjs scripts/t6-release/migration-ledger.test.mjs
+          node --test scripts/assistant-language.test.cjs scripts/assistant-merchant-rules.test.cjs scripts/assistant-rules-persistence.test.cjs scripts/t1-sync.test.mjs
+          node scripts/validate.mjs
