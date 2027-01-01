@@ -3,10 +3,12 @@ on:
   push:
     branches: [work/v3.1-assistant-language]
     paths: ['.github/workflows/assistant-qualification.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   browser:
+    if: github.ref == 'refs/heads/work/v3.1-assistant-language'
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +49,7 @@ jobs:
           path: /tmp/assistant-captures
           retention-days: 2
   gemma:
+    if: github.ref == 'refs/heads/work/v3.1-assistant-language'
     strategy:
       fail-fast: false
       matrix:
