@@ -1,0 +1,14 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+require("../js/assistant-core.js");
+require("../js/assistant-category-rules.js");
+const rules=globalThis.SmartBudgetCategoryRules;
+const categories=[{id:"food",name:"Courses",kind:"expense"},{id:"home",name:"Maison",kind:"expense"},{id:"income",name:"Salaire",kind:"income"},{id:"hidden",name:"Autre",kind:"expense",hiddenMonths:["2026-12"]}];
+const op={kind:"expense",label:"Lidl",date:"2026-12-31"};
+test("explicit remembered merchant overrides standard category",()=>assert.equal(rules.match(op,categories,{lidl:"id:home"}),"home"));
+test("separate household rule snapshots",()=>{assert.equal(rules.match(op,categories,{lidl:"id:home"}),"home");assert.equal(rules.match(op,categories,{}),null);assert.equal(rules.match(op,categories,{lidl:"id:food"}),"food");});
+test("whole words and case normalization",()=>{assert.equal(rules.match({...op,label:"LIDL courses"},categories,{lidl:"id:food"}),"food");assert.equal(rules.match({...op,label:"Lidland"},categories,{lidl:"id:food"}),null);});
+test("reject unavailable and incompatible categories",()=>{for(const id of ["hidden","income","missing"])assert.equal(rules.match(op,categories,{lidl:"id:"+id}),null);});
+test("never apply merchant rule to planned budget",()=>assert.equal(rules.match({...op,kind:"plan"},categories,{lidl:"id:food"}),null));
+test("conflicting equal priority rules require review",()=>assert.equal(rules.match({...op,label:"Lidl Aldi"},categories,{lidl:"id:food",aldi:"id:home"}),null));
+test("longer explicit rule takes priority",()=>assert.equal(rules.match({...op,label:"Lidl courses"},categories,{lidl:"id:home","lidl courses":"id:food"}),"food"));
